@@ -8,7 +8,7 @@ Dynamic Resonance Rooting (DRR) is an open-source Python research framework for 
 [![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-0B5D63)](pyproject.toml)
 [![MIT license](https://img.shields.io/badge/license-MIT-0B5D63)](LICENSE)
 
-**[Run your first analysis](#quick-start)** · **[Explore the browser lab](#live-lab)** · **[Inspect the evidence](#what-the-evidence-says)** · **[Read the paper](https://github.com/topherchris420/dynamic-resonance-rooting/blob/1b1ab6b7372d3457c5a2760789f60d2def3dc49d/paper/drr-v3/main.pdf)**
+**[Run your first analysis](#quick-start)** · **[Open the browser lab](https://dynamic-resonance-rooting.vercel.app/#lab)** · **[Inspect the evidence](#what-the-evidence-says)** · **[Read the paper](https://github.com/topherchris420/dynamic-resonance-rooting/blob/1b1ab6b7372d3457c5a2760789f60d2def3dc49d/paper/drr-v3/main.pdf)**
 
 [![Dynamic Resonance Rooting: resonance detection, rooting analysis, and stability diagnostics](assets/drr-hero.svg)](#live-lab)
 
@@ -103,7 +103,7 @@ On this seeded fixture, look for a dominant frequency near **12.5 Hz** and `dim_
 
 **Set the truth. See what DRR finds.** The browser lab streams three channels while you control coupling, delay, rhythm, and noise. Compare the detected graph with the known relationship and watch the tally of recovered edges, misses, and false alarms.
 
-After cloning the repository, run this from its root directory. The lab does not require installing the Python package:
+**[Open the live browser lab](https://dynamic-resonance-rooting.vercel.app/#lab)** without installing anything. To run a cloned copy locally, start this from the repository root:
 
 ```bash
 python -m http.server 8000 --bind 127.0.0.1
@@ -116,6 +116,14 @@ Try this short experiment:
 1. **Observe the default system.** Compare “DRR found” with “Ground truth” as new windows arrive.
 2. **Change the delay.** Set it to four samples, click **New window**, and check the estimated lag.
 3. **Cut the link.** Every reported edge is now a false alarm. Collect several windows, then raise the noise and see how the results change.
+
+Select **Save window JSON** to keep the last completed analysis: all three sampled channels, slider settings, the surrogate seed and test options, and the outputs. In a checkout with Node.js installed, replay the downloaded record without installing dependencies:
+
+```bash
+node scripts/replay_browser_window.cjs ~/Downloads/drr-window-1.json
+```
+
+A matching replay reports `"reproduced": true`. It checks the saved candidate and significant edges, resonance depths, and Welch spectrum. One saved window shows what this simulated run produced, not a general error rate.
 
 Each 512-sample window runs through a [JavaScript port of the operators](assets/web-demo/drr-engine.js), with [parity tests against the Python package](tests/test_web_engine_parity.py). The evidence charts use committed benchmark artifacts, including the external result that did not support the claim.
 

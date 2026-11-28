@@ -102,13 +102,12 @@
     const columns = LANES.map((_, c) => chronological(c));
     const started = performance.now();
     windowsAnalyzed += 1;
-    const rooting = DRR.rooting(columns, { maxLag: MAX_LAG, nSurrogates: SURROGATES, alpha: ALPHA, seed: windowsAnalyzed });
+    const rootingOptions = { maxLag: MAX_LAG, nSurrogates: SURROGATES, alpha: ALPHA, seed: windowsAnalyzed };
+    const rooting = DRR.rooting(columns, rootingOptions);
     const depths = columns.map((column) => DRR.depth(column, DEPTH_WINDOW, FS, null));
     const spectrum = DRR.welch(columns[0], FS, 256);
     const elapsed = performance.now() - started;
     sinceAnalysis = 0;
-    latest = { rooting, depths, spectrum };
-
     const truth = params.coupling > 0 ? { source: 0, target: 1, lag: params.lag } : null;
     const significant = rooting.significant_edges;
     const isTruthPair = (e) => truth && e.source === 0 && e.target === 1;
@@ -134,6 +133,12 @@
     } else if (!exact) {
       state = 'partial'; status = 'Missed in this window';
     }
+
+    latest = {
+      rooting, depths, spectrum, columns, rootingOptions, truth,
+      parameters: { ...params }, verdict: status, index: windowsAnalyzed,
+    };
+    $('#save-window').disabled = false;
 
     const found = $('#verdict-found');
     found.replaceChildren();
@@ -161,6 +166,39 @@
     renderGraph(rooting);
     renderDepth(depths);
     drawSpectrum();
+  }
+
+  function saveWindow() {
+    if (!latest || restartTimer) return;
+    const snapshot = latest;
+    const record = {
+      schema: 'drr-browser-window-v1',
+      scope: 'One synthetic browser window. This is not a benchmark or evidence of causation.',
+      window_index: snapshot.index,
+      sampling_rate_hz: FS,
+      depth_window: DEPTH_WINDOW,
+      welch_segment: 256,
+      parameters: snapshot.parameters,
+      ground_truth: snapshot.truth,
+      channels: LANES.map((lane, i) => ({ name: lane.name, samples: Array.from(snapshot.columns[i]) })),
+      analysis: {
+        rooting_options: snapshot.rootingOptions,
+        candidate_edges: snapshot.rooting.candidate_edges,
+        significant_edges: snapshot.rooting.significant_edges,
+        depths: snapshot.depths,
+        welch_dim_0: { frequencies_hz: Array.from(snapshot.spectrum.freqs), psd: Array.from(snapshot.spectrum.psd) },
+        verdict: snapshot.verdict,
+      },
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(record, null, 2) + '\n'], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `drr-window-${snapshot.index}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    $('#save-window-status').textContent = `Saved analyzed window ${snapshot.index}.`;
   }
 
   function updateTruthAndNote() {
@@ -427,6 +465,12 @@
   function tick(time) {
     const dt = lastTime ? Math.min(0.1, (time - lastTime) / 1000) : 0;
     lastTime = time;
+    // Don't advance or score a buffer under newly changed conditions until
+    // it has been replaced with a complete window at those settings.
+    if (restartTimer) {
+      if (running) frame = requestAnimationFrame(tick);
+      return;
+    }
     carry += dt * SAMPLES_PER_SECOND;
     const steps = Math.floor(carry);
     carry -= steps;
@@ -458,6 +502,8 @@
   }
 
   function restart() {
+    clearTimeout(restartTimer);
+    restartTimer = 0;
     tally.runs = 0; tally.hit = 0; tally.miss = 0; tally.falseAlarm = 0;
     freshWindow();
     analyze();
@@ -484,6 +530,7 @@
       output.textContent = format(params[name]);
       updateTruthAndNote();
       clearTimeout(restartTimer);
+      $('#save-window').disabled = true;
       restartTimer = setTimeout(restart, 120);
     });
   }
@@ -492,7 +539,11 @@
     input.value = '0';
     input.dispatchEvent(new Event('input'));
   });
-  $('#new-window').addEventListener('click', () => { freshWindow(); analyze(); drawTraces(); drawHero(); updateProgress(); });
+  $('#new-window').addEventListener('click', () => {
+    if (restartTimer) { restart(); return; }
+    freshWindow(); analyze(); drawTraces(); drawHero(); updateProgress();
+  });
+  $('#save-window').addEventListener('click', saveWindow);
   $('#lab-controls').addEventListener('submit', (event) => event.preventDefault());
   $('#motion-button').addEventListener('click', () => setRunning(!running));
   reducedMotion.addEventListener('change', (event) => setRunning(!event.matches));
