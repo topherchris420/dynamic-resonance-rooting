@@ -10,6 +10,37 @@ Demonstrates how to load the checked-in sample dataset, detect resonance,
 compute resonance-depth metrics, save a visualization, and export JSON/CSV
 summary artifacts.
 
+## Same samples, different rhythm
+
+The [Studio listening study](https://bell-labs.vercel.app/#two-paths) plays the same notes in
+two orders. The companion below uses the literal digits, not the audio, to show
+why the choice of lag matters.
+
+```bash
+python examples/cyclic_lag_controls.py
+```
+
+| Loop | One-step cyclic correlation | Three-step cyclic correlation |
+| --- | ---: | ---: |
+| Repeating decimal digits of 1/7 | −23/75 | −1 |
+| Repeated doubling modulo 9 | +11/25 | −1 |
+
+For one known period, subtract the mean (4.5), multiply each value by the value
+that many steps away with wraparound, sum the products, and divide by the sum of
+squared centered values. The two loops have the same digits and opposite pairs:
+1 with 8, 2 with 7, and 4 with 5. Three steps always send a digit to its
+complement about 4.5, so the three-step result agrees even though the neighboring
+values behave differently. Try rotating either loop: the result does not depend
+on which digit is first.
+
+The wrap is valid here because the sequences are defined as loops. Do not
+silently wrap a measured time window in the same way. This is a descriptive
+control, not a significance test, evidence of a physical resonance, or a change
+to DRR’s estimators. The original visual comparison is described in
+[Dylan Stephens’s essay](https://www.gurdjieff.justwizard.com/Enneagram.html);
+the Enneagram construction appears in
+[Ouspensky, Chapter XIV](https://gurdjieff.work/texts/isotm.pdf#page=296).
+
 ## Physics Lab
 
 ```bash
