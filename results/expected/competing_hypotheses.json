@@ -1,0 +1,535 @@
+{
+  "schema": 1,
+  "synthetic_only": true,
+  "trials_per_row": 32,
+  "seed_start": 6200,
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "observational": [
+    {
+      "case": "direct",
+      "samples": 1024,
+      "strength": 1.0,
+      "any_shift_rejection": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "prespecified_direction_lag_rejection": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "prespecified_rejection_with_positive_holdout_gain": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "opposite_rejection_with_positive_holdout_gain": {
+        "rate": 0.0,
+        "count": 0,
+        "trials": 32,
+        "ci95": [
+          0.0,
+          0.1071791982550706
+        ]
+      },
+      "descriptive_source_gain_absorbed_by_measured_control": null,
+      "median_abs_pearson_r": 0.23781169908202737,
+      "median_plv": null,
+      "median_seconds": 0.09941014349988109,
+      "p95_seconds": 0.107546888950219
+    },
+    {
+      "case": "reverse",
+      "samples": 1024,
+      "strength": 1.0,
+      "any_shift_rejection": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "prespecified_direction_lag_rejection": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "prespecified_rejection_with_positive_holdout_gain": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "opposite_rejection_with_positive_holdout_gain": {
+        "rate": 0.0,
+        "count": 0,
+        "trials": 32,
+        "ci95": [
+          0.0,
+          0.1071791982550706
+        ]
+      },
+      "descriptive_source_gain_absorbed_by_measured_control": null,
+      "median_abs_pearson_r": 0.23781169908202737,
+      "median_plv": null,
+      "median_seconds": 0.09824879000007058,
+      "p95_seconds": 0.11177200055008144
+    },
+    {
+      "case": "mediated",
+      "samples": 1024,
+      "strength": 1.0,
+      "any_shift_rejection": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "prespecified_direction_lag_rejection": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "prespecified_rejection_with_positive_holdout_gain": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "opposite_rejection_with_positive_holdout_gain": {
+        "rate": 0.0,
+        "count": 0,
+        "trials": 32,
+        "ci95": [
+          0.0,
+          0.1071791982550706
+        ]
+      },
+      "descriptive_source_gain_absorbed_by_measured_control": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "median_abs_pearson_r": 0.022678167435446848,
+      "median_plv": null,
+      "median_seconds": 0.09923152250030398,
+      "p95_seconds": 0.11103775579999818
+    },
+    {
+      "case": "common_driver",
+      "samples": 1024,
+      "strength": 1.0,
+      "any_shift_rejection": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "prespecified_direction_lag_rejection": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "prespecified_rejection_with_positive_holdout_gain": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "opposite_rejection_with_positive_holdout_gain": null,
+      "descriptive_source_gain_absorbed_by_measured_control": {
+        "rate": 0.90625,
+        "count": 29,
+        "trials": 32,
+        "ci95": [
+          0.7578184527161212,
+          0.9675984487016337
+        ]
+      },
+      "median_abs_pearson_r": 0.033931856465998424,
+      "median_plv": null,
+      "median_seconds": 0.0995380045001184,
+      "p95_seconds": 0.10846287975004998
+    },
+    {
+      "case": "latent_driver",
+      "samples": 1024,
+      "strength": 1.0,
+      "any_shift_rejection": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "prespecified_direction_lag_rejection": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "prespecified_rejection_with_positive_holdout_gain": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "opposite_rejection_with_positive_holdout_gain": null,
+      "descriptive_source_gain_absorbed_by_measured_control": null,
+      "median_abs_pearson_r": 0.033931856465998424,
+      "median_plv": null,
+      "median_seconds": 0.09747916350033847,
+      "p95_seconds": 0.10592184680012906
+    },
+    {
+      "case": "nonlinear",
+      "samples": 1024,
+      "strength": 1.0,
+      "any_shift_rejection": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "prespecified_direction_lag_rejection": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "prespecified_rejection_with_positive_holdout_gain": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "opposite_rejection_with_positive_holdout_gain": {
+        "rate": 0.0,
+        "count": 0,
+        "trials": 32,
+        "ci95": [
+          0.0,
+          0.1071791982550706
+        ]
+      },
+      "descriptive_source_gain_absorbed_by_measured_control": null,
+      "median_abs_pearson_r": 0.018111482488481774,
+      "median_plv": null,
+      "median_seconds": 0.09740502399972684,
+      "p95_seconds": 0.10066260344988223
+    },
+    {
+      "case": "independent",
+      "samples": 1024,
+      "strength": 1.0,
+      "any_shift_rejection": {
+        "rate": 0.03125,
+        "count": 1,
+        "trials": 32,
+        "ci95": [
+          0.005537860164003122,
+          0.15744263820012558
+        ]
+      },
+      "prespecified_direction_lag_rejection": null,
+      "prespecified_rejection_with_positive_holdout_gain": null,
+      "opposite_rejection_with_positive_holdout_gain": null,
+      "descriptive_source_gain_absorbed_by_measured_control": null,
+      "median_abs_pearson_r": 0.012662429512415864,
+      "median_plv": null,
+      "median_seconds": 0.09714455249968523,
+      "p95_seconds": 0.10382364354986748
+    },
+    {
+      "case": "shared_frequency",
+      "samples": 1024,
+      "strength": 1.0,
+      "any_shift_rejection": {
+        "rate": 0.0,
+        "count": 0,
+        "trials": 32,
+        "ci95": [
+          0.0,
+          0.1071791982550706
+        ]
+      },
+      "prespecified_direction_lag_rejection": null,
+      "prespecified_rejection_with_positive_holdout_gain": null,
+      "opposite_rejection_with_positive_holdout_gain": null,
+      "descriptive_source_gain_absorbed_by_measured_control": null,
+      "median_abs_pearson_r": 0.6720919614686175,
+      "median_plv": 0.9846337767486384,
+      "median_seconds": 0.09574705449995236,
+      "p95_seconds": 0.09916935989967897
+    },
+    {
+      "case": "independent_drift",
+      "samples": 1024,
+      "strength": 1.0,
+      "any_shift_rejection": {
+        "rate": 0.0,
+        "count": 0,
+        "trials": 32,
+        "ci95": [
+          0.0,
+          0.1071791982550706
+        ]
+      },
+      "prespecified_direction_lag_rejection": null,
+      "prespecified_rejection_with_positive_holdout_gain": null,
+      "opposite_rejection_with_positive_holdout_gain": null,
+      "descriptive_source_gain_absorbed_by_measured_control": null,
+      "median_abs_pearson_r": 0.5343613202412363,
+      "median_plv": null,
+      "median_seconds": 0.09132159000000684,
+      "p95_seconds": 0.10478814469984171
+    },
+    {
+      "case": "independent",
+      "samples": 512,
+      "strength": 1.0,
+      "any_shift_rejection": {
+        "rate": 0.0,
+        "count": 0,
+        "trials": 32,
+        "ci95": [
+          0.0,
+          0.1071791982550706
+        ]
+      },
+      "prespecified_direction_lag_rejection": null,
+      "prespecified_rejection_with_positive_holdout_gain": null,
+      "opposite_rejection_with_positive_holdout_gain": null,
+      "descriptive_source_gain_absorbed_by_measured_control": null,
+      "median_abs_pearson_r": 0.01849230515347315,
+      "median_plv": null,
+      "median_seconds": 0.053851471499910986,
+      "p95_seconds": 0.06597485335014425
+    },
+    {
+      "case": "direct",
+      "samples": 512,
+      "strength": 0.35,
+      "any_shift_rejection": {
+        "rate": 0.90625,
+        "count": 29,
+        "trials": 32,
+        "ci95": [
+          0.7578184527161212,
+          0.9675984487016337
+        ]
+      },
+      "prespecified_direction_lag_rejection": {
+        "rate": 0.90625,
+        "count": 29,
+        "trials": 32,
+        "ci95": [
+          0.7578184527161212,
+          0.9675984487016337
+        ]
+      },
+      "prespecified_rejection_with_positive_holdout_gain": {
+        "rate": 0.8125,
+        "count": 26,
+        "trials": 32,
+        "ci95": [
+          0.6469084479862404,
+          0.9111045531043405
+        ]
+      },
+      "opposite_rejection_with_positive_holdout_gain": {
+        "rate": 0.0,
+        "count": 0,
+        "trials": 32,
+        "ci95": [
+          0.0,
+          0.1071791982550706
+        ]
+      },
+      "descriptive_source_gain_absorbed_by_measured_control": null,
+      "median_abs_pearson_r": 0.1366067936168251,
+      "median_plv": null,
+      "median_seconds": 0.05343717750020005,
+      "p95_seconds": 0.05859236074975342
+    },
+    {
+      "case": "nonlinear",
+      "samples": 512,
+      "strength": 0.35,
+      "any_shift_rejection": {
+        "rate": 0.75,
+        "count": 24,
+        "trials": 32,
+        "ci95": [
+          0.5789344100575552,
+          0.8674759908149096
+        ]
+      },
+      "prespecified_direction_lag_rejection": {
+        "rate": 0.75,
+        "count": 24,
+        "trials": 32,
+        "ci95": [
+          0.5789344100575552,
+          0.8674759908149096
+        ]
+      },
+      "prespecified_rejection_with_positive_holdout_gain": {
+        "rate": 0.71875,
+        "count": 23,
+        "trials": 32,
+        "ci95": [
+          0.5462549057408342,
+          0.8443541950225723
+        ]
+      },
+      "opposite_rejection_with_positive_holdout_gain": {
+        "rate": 0.0,
+        "count": 0,
+        "trials": 32,
+        "ci95": [
+          0.0,
+          0.1071791982550706
+        ]
+      },
+      "descriptive_source_gain_absorbed_by_measured_control": null,
+      "median_abs_pearson_r": 0.03840702201337609,
+      "median_plv": null,
+      "median_seconds": 0.053276565500254947,
+      "p95_seconds": 0.05718270465035857
+    }
+  ],
+  "spring_perturbation": [
+    {
+      "coupling": 0.0,
+      "time": 2.0,
+      "pairs": 12,
+      "sharp_null_rejection": {
+        "rate": 0.15625,
+        "count": 5,
+        "trials": 32,
+        "ci95": [
+          0.0686442028250571,
+          0.3175414959753039
+        ]
+      },
+      "mean_absolute_effect_error": 0.014477077210467433
+    },
+    {
+      "coupling": 0.6,
+      "time": 2.0,
+      "pairs": 12,
+      "sharp_null_rejection": {
+        "rate": 1.0,
+        "count": 32,
+        "trials": 32,
+        "ci95": [
+          0.8928208017449293,
+          1.0
+        ]
+      },
+      "mean_absolute_effect_error": 0.01447707721046742
+    }
+  ],
+  "spring_perturbation_repeat": {
+    "seed_start": 9000,
+    "rows": [
+      {
+        "coupling": 0.0,
+        "time": 2.0,
+        "pairs": 12,
+        "sharp_null_rejection": {
+          "rate": 0.0625,
+          "count": 16,
+          "trials": 256,
+          "ci95": [
+            0.03883364112851165,
+            0.09910223324412587
+          ]
+        },
+        "mean_absolute_effect_error": 0.013656577158566401
+      },
+      {
+        "coupling": 0.6,
+        "time": 2.0,
+        "pairs": 12,
+        "sharp_null_rejection": {
+          "rate": 1.0,
+          "count": 256,
+          "trials": 256,
+          "ci95": [
+            0.9852161435741286,
+            0.9999999999999999
+          ]
+        },
+        "mean_absolute_effect_error": 0.013656577158566403
+      }
+    ]
+  }
+}

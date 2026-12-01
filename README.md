@@ -33,6 +33,7 @@ Start with a simulated oscillator, a sensor recording, or your own regularly sam
 | --- | --- | --- |
 | **What repeats?** | FFT, Welch, wavelets, and resonance depth | Dominant frequencies, spectral power, and depth components |
 | **What tends to lead?** | Lagged correlation or transfer entropy with surrogate tests | Candidate edges, significant edges, lags, and p-values |
+| **What else could explain it?** | [Competing Hypothesis Engine](docs/competing-hypotheses.md) | Held-out model ranking, control checks, phase and perturbation evidence |
 | **What changed?** | State-space, topology, and structural-surprise diagnostics | Estimated states, structural changes, and uncertainty to investigate |
 | **Do two rhythms keep time?** | Experimental `n:m` phase-synchrony test with a data-quality gate | Phase-locking value, shift-test p-value, inconclusive labels, and evidence records |
 | **What could a bounded input change?** | Navigation engine and matched control experiments | Proposed interventions and comparison metrics in a simulated system |

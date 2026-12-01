@@ -11,6 +11,7 @@ navigation surface. Key entry points:
 - docs/developer-guide.md
 - docs/examples.md
 - docs/reproducibility.md
+- docs/competing-hypotheses.md
 - docs/faq.md
 - docs/audience-guide.md
 - docs/method-crosswalk.md
