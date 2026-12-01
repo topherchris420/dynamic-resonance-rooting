@@ -44,3 +44,7 @@ report, and PNG/SVG figures. It covers a memory/coupling grid and paired couplin
 onset, offset and reversal cases. Reproduce into a **fresh** directory with
 `python scripts/run_robustness_benchmark.py --output-dir results/robustness-full`.
 See [the design and interpretation limits](../../docs/ROBUSTNESS_BENCHMARK.md).
+
+`planted_phase_challenge.json` records the seeded, magnitude-matched
+positive and independent control trials for the opt-in hypothesis engine.
+See [design, results, and replay instructions](../../docs/planted-phase-challenge.md).
