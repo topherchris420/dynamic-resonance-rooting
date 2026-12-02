@@ -32,6 +32,12 @@ in Jupyter. Pick a fixture, direction and lag, inspect the ranked models and
 their four test blocks, then reveal the generator. The [validation notebook](../notebooks/Competing_Hypotheses_Validation.ipynb)
 also demonstrates observational equivalence and the physical perturbation.
 
+The [Two Signals browser study](https://dynamic-resonance-rooting.vercel.app/two-signals.html)
+shows the direct and measured-driver fixtures side by side. It runs without
+JavaScript and presents precomputed engine results, not a new live estimator.
+Regenerate it with `python scripts/build_two_signals.py` after installing the
+package, or pass `--check` to verify the checked-in HTML.
+
 ## Evidence lanes
 
 | Lane | Measures | Does not establish |
