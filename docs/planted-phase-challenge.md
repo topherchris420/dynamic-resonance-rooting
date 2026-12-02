@@ -82,3 +82,7 @@ python -m pytest -q tests/test_planted_phase_benchmark.py
 counts, Wilson intervals, median held-out gain, and the observed
 floating-point magnitude mismatch. Compare counts exactly; allow for
 floating-point differences in the replay's continuous values.
+
+The [comparative benchmark](phase-linkage-comparison.md) evaluates the native
+and common-calibrated DRR scores alongside linear, spectral and nonlinear
+baselines, with separate endpoints for known-lag detection and blind recovery.
