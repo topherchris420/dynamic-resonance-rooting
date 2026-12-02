@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "synthetic_only": true,
+  "seed_start": 1608,
+  "samples": 512,
+  "trials_per_row": 96,
+  "comparison": "two directions by three lags",
+  "alpha": 0.05,
+  "planted_lag": 2,
+  "max_lag": 3,
+  "transfer_entropy_bins": 3,
+  "requested_shift_radius": 199,
+  "max_absolute_magnitude_mismatch": 2.842170943040401e-14,
+  "cases": [
+    {
+      "fraction_requested": 0.0,
+      "phase_linked_bins": 0,
+      "any_holm_rejection": {
+        "rate": 0.020833333333333332,
+        "count": 2,
+        "trials": 96,
+        "ci95": [
+          0.005731969852430421,
+          0.07280713517784211
+        ]
+      },
+      "prespecified_direction_lag_rejection": {
+        "rate": 0.0,
+        "count": 0,
+        "trials": 96,
+        "ci95": [
+          3.469446951953614e-18,
+          0.038475587857675686
+        ]
+      },
+      "prespecified_direction_lag_rejection_and_positive_heldout_gain": {
+        "rate": 0.0,
+        "count": 0,
+        "trials": 96,
+        "ci95": [
+          3.469446951953614e-18,
+          0.038475587857675686
+        ]
+      },
+      "median_heldout_gain_bits": -0.0223567267335827,
+      "false_alarms": 2
+    },
+    {
+      "fraction_requested": 0.05,
+      "phase_linked_bins": 13,
+      "any_holm_rejection": {
+        "rate": 0.020833333333333332,
+        "count": 2,
+        "trials": 96,
+        "ci95": [
+          0.005731969852430421,
+          0.07280713517784211
+        ]
+      },
+      "prespecified_direction_lag_rejection": {
+        "rate": 0.0,
+        "count": 0,
+        "trials": 96,
+        "ci95": [
+          3.469446951953614e-18,
+          0.038475587857675686
+        ]
+      },
+      "prespecified_direction_lag_rejection_and_positive_heldout_gain": {
+        "rate": 0.0,
+        "count": 0,
+        "trials": 96,
+        "ci95": [
+          3.469446951953614e-18,
+          0.038475587857675686
+        ]
+      },
+      "median_heldout_gain_bits": -0.02362469701245213,
+      "misses_at_combined_criterion": 96
+    },
+    {
+      "fraction_requested": 0.25,
+      "phase_linked_bins": 64,
+      "any_holm_rejection": {
+        "rate": 0.11458333333333333,
+        "count": 11,
+        "trials": 96,
+        "ci95": [
+          0.06519871993416433,
+          0.19362621237279404
+        ]
+      },
+      "prespecified_direction_lag_rejection": {
+        "rate": 0.041666666666666664,
+        "count": 4,
+        "trials": 96,
+        "ci95": [
+          0.01632070753628833,
+          0.10228191466658104
+        ]
+      },
+      "prespecified_direction_lag_rejection_and_positive_heldout_gain": {
+        "rate": 0.020833333333333332,
+        "count": 2,
+        "trials": 96,
+        "ci95": [
+          0.005731969852430421,
+          0.07280713517784211
+        ]
+      },
+      "median_heldout_gain_bits": 0.002073802167238231,
+      "misses_at_combined_criterion": 94
+    },
+    {
+      "fraction_requested": 0.75,
+      "phase_linked_bins": 191,
+      "any_holm_rejection": {
+        "rate": 1.0,
+        "count": 96,
+        "trials": 96,
+        "ci95": [
+          0.9615244121423243,
+          1.0
+        ]
+      },
+      "prespecified_direction_lag_rejection": {
+        "rate": 1.0,
+        "count": 96,
+        "trials": 96,
+        "ci95": [
+          0.9615244121423243,
+          1.0
+        ]
+      },
+      "prespecified_direction_lag_rejection_and_positive_heldout_gain": {
+        "rate": 1.0,
+        "count": 96,
+        "trials": 96,
+        "ci95": [
+          0.9615244121423243,
+          1.0
+        ]
+      },
+      "median_heldout_gain_bits": 0.15983070205949268,
+      "misses_at_combined_criterion": 0
+    }
+  ]
+}

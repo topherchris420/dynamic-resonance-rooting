@@ -166,6 +166,10 @@ present the exact same X/Y observations; one additionally exposes the driver.
 The validation notebook gives a stronger Gaussian example in which an actual
 direct path and a hidden driver yield identical complete observational laws.
 
+A separate [spectrum-matched challenge](planted-phase-challenge.md) keeps
+individual power spectra fixed while testing whether the engine finds a
+planted relative lag. It reports both false alarms and missed weak signals.
+
 ## Reading
 
 Josef Veselý's [*Magie v zrcadle vědy a pseudovědy* (2016)](https://katalog.recek.nkp.cz/titles/87527caa-99df-4f0f-84a1-5acc1642694c)
