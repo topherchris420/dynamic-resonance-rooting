@@ -1,50 +1,59 @@
 # Dynamic Resonance Rooting
 
-**Measure the rhythm. Trace the lag. Keep the evidence.**
+Dynamic Resonance Rooting (DRR) is a Python framework for measuring which frequencies persist in a time series and which signals tend to lead others. Its financial experiments ask a narrower question. **Does knowing the rhythm or lag improve a forecast on dates held out from model selection?**
 
-Dynamic Resonance Rooting (DRR) is an open-source Python research framework for exploring **what repeats, what leads, and what changes** in multivariate time series. Find recurring frequencies, test relationships between signals, and export a record that others can inspect and reproduce.
+On 1,096 daily entry dates for BTC and ETH, adding DRR features to ridge regression reduced mean squared error by **about 0.08%** versus plain ridge. The protocol required at least **1%** against every baseline. The study records the claim as **not supported** and publishes the forecasts, positions and tests behind that decision.
 
-[![CI](https://github.com/topherchris420/dynamic-resonance-rooting/actions/workflows/python-app.yml/badge.svg)](https://github.com/topherchris420/dynamic-resonance-rooting/actions/workflows/python-app.yml)
-[![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-0B5D63)](pyproject.toml)
-[![MIT license](https://img.shields.io/badge/license-MIT-0B5D63)](LICENSE)
+[Inspect the holdout results](results/expected/financial_holdout/report.md) · [Replay the study](#replay-the-financial-holdout) · [Try the browser lab](https://dynamic-resonance-rooting.vercel.app/#lab) · [Read the paper](paper/drr-v3/main.pdf)
 
-**[Run your first analysis](#quick-start)** · **[Open the browser lab](https://dynamic-resonance-rooting.vercel.app/#lab)** · **[Inspect the evidence](#what-the-evidence-says)** · **[Read the paper](https://github.com/topherchris420/dynamic-resonance-rooting/blob/1b1ab6b7372d3457c5a2760789f60d2def3dc49d/paper/drr-v3/main.pdf)**
+## The financial holdout
 
-[![Dynamic Resonance Rooting: resonance detection, rooting analysis, and stability diagnostics](assets/drr-hero.svg)](#live-lab)
+The forecast target was the one-day open-to-open return on BTCUSDT and ETHUSDT. A signal computed after the close on day *t* could enter at the open on *t+2* and exit at the open on *t+3*. That intervening day keeps the simulated trade from filling at the same instant the last input becomes available.
 
-> **Research status:** DRR produces diagnostics. A directed edge is a statistical lead–lag relationship under a chosen estimator and null model; it does not establish causation. Evidence from one domain does not automatically transfer to another.
+| Forecast on the 2023–2025 holdout | Mean squared error ↓ |
+| --- | ---: |
+| Always predict zero return | 0.00084675 |
+| Ridge regression | 0.00084450 |
+| Ridge regression with DRR features | 0.00084385 |
 
-<a id="film"></a>
+The three rows isolate the comparison with zero and the contribution of DRR to the same model. The full report includes all five forecast baselines, both DRR candidates, ablations and cost scenarios. At 7-, 30- and 90-day bootstrap block lengths, the Holm-adjusted *p*-value for ridge with DRR versus plain ridge was **1.00**. The long/cash portfolio earned a positive simulated return even at 30 bps one-way cost. It still missed the forecast and significance requirements. [Full results and decision criteria](results/expected/financial_holdout/report.md)
 
-## Film: The Mathematics of Where
+**How the test was locked.** Development used 2018–2020. Validation on 2021–2022 selected the model by forecast error. During 2023–2025, quarterly refits could use earlier outcomes only after their labels matured and cleared a seven-day gap. The procedure kept both assets together when resampling dates and adjusted for 14 registered comparisons at each block length. The historical snapshot covers two retrospectively chosen assets on one exchange. The execution model uses daily opens and hypothetical costs. [Protocol](experiments/financial_holdout/protocol.json) · [Amendments](experiments/financial_holdout/amendments.md) · [Validation trials](experiments/financial_holdout/selection/trials.json) · [Frozen selection](experiments/financial_holdout/selection/selection.json)
 
-[![The Mathematics of Where, title card: "What if location could be tuned?" Select to play the 60-second film.](assets/film/the-mathematics-of-where-poster.jpg)](https://dynamic-resonance-rooting.vercel.app/assets/film/the-mathematics-of-where-60s.mp4)
+### Replay the financial holdout
 
+From a checkout, use Python 3.12 and the study's pinned numerical dependencies. The market snapshot is included. These commands write to a fresh temporary directory, repeat model selection, then verify the holdout summary against the published result.
 
-Select the image to play the film in your browser, with sound. The MP4 (1280×720, 12.6 MB) is also in the repository at [`assets/film/the-mathematics-of-where-60s.mp4`](assets/film/the-mathematics-of-where-60s.mp4).
+```bash
+python -m pip install -e ".[dev]" -c experiments/financial_holdout/requirements.txt
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+run_dir=$(mktemp -d)
+python scripts/run_financial_holdout.py select \
+  --output-dir "$run_dir/selection" \
+  --verify-against experiments/financial_holdout/selection
+python scripts/run_financial_holdout.py evaluate \
+  --selection-dir "$run_dir/selection" --output-dir "$run_dir/holdout" \
+  --verify-against results/expected/financial_holdout
+```
 
-<a id="what-it-does"></a>
+A matching evaluation reports `NOT SUPPORTED` and prints `Numerical replay matches the published artifact.` To audit individual decisions, the prediction ledger includes feature, entry and exit dates. The portfolio ledger records exposure, turnover and costs. [Published ledgers](results/expected/financial_holdout/) · [Replay guide and data provenance](docs/financial-holdout.md)
 
-## What you can explore
+## Where the signal breaks down
 
-Start with a simulated oscillator, a sensor recording, or your own regularly sampled CSV. DRR connects signal analysis to explicit tests and reproducible outputs.
+**Sign reversals.** In 96 held-out simulated reversals, DRR's mean penalized detection delay was **207.79 observations**, versus **49.79** for signed lag correlation. Early alarms and misses each cost 256 observations. DRR's rooting features use absolute correlation, so a reversal can preserve the magnitude they track. DRR detected abrupt losses and gradual weakening faster on average, but the overall comparison failed its registered criteria, including false-alarm comparability. On a separate hourly market sample, DRR warned at just 2 of 531 eligible timestamps, below the minimum of 20 for an association interval. [Study design](docs/lead-lag-breakdown.md) · [All detector outcomes](results/expected/lead_lag_breakdown/report.md)
 
-| Your question | Tools to explore it | What you get |
-| --- | --- | --- |
-| **What repeats?** | FFT, Welch, wavelets, and resonance depth | Dominant frequencies, spectral power, and depth components |
-| **What tends to lead?** | Lagged correlation or transfer entropy with surrogate tests | Candidate edges, significant edges, lags, and p-values |
-| **What else could explain it?** | [Competing Hypothesis Engine](docs/competing-hypotheses.md) | Held-out model ranking, control checks, phase and perturbation evidence |
-| **What changed?** | State-space, topology, and structural-surprise diagnostics | Estimated states, structural changes, and uncertainty to investigate |
-| **Do two rhythms keep time?** | Experimental `n:m` phase-synchrony test with a data-quality gate | Phase-locking value, shift-test p-value, inconclusive labels, and evidence records |
-| **What could a bounded input change?** | Navigation engine and matched control experiments | Proposed interventions and comparison metrics in a simulated system |
+**Independent random walks.** An exploratory follow-up applied three transformations to the same 400 sets of independent Gaussian walks. At a nominal 5% family-wise threshold, DRR reported at least one false edge in **105/400** trials on raw levels, **55/400** after a 64-term fractional difference of order 0.5, and **23/400** after first differencing. The study retained first differences as the baseline for integrated paths. The experiment measured false alarms on synthetic data. [Post-mortem and research decision](docs/quant-research-postmortem.md) · [Counts, seeds and intervals](results/expected/walk_preprocessing.json)
 
-The experimental [DRR-Mellin research extension](docs/mellin-multiscale.md) explores growth exponents, log-scale oscillations and smoothed prime-sum reconstruction through an opt-in Python API. Finite numerical diagnostics do not certify spectral poles or zero-free regions.
+## Inside the walk-forward backtester
 
-The phase-synchrony features are **experimental and off by default**. See the [mathematical extensions](docs/mathematical-extensions.md) for assumptions and definitions.
+Two tests from the Quant Lab audit show how an apparently plausible backtest can go wrong.
+
+- **What did it cost to hold equal weights?** The old ledger reported zero turnover at all 66 monthly rebalances on a synthetic five-asset portfolio. With weights allowed to drift between trades, restoring equal weights required 2.31% mean turnover per rebalance after the initial buy-in. The corrected ledger is checked against both the holdout implementation and an independent ledger denominated in currency. [Accounting code](src/drr_framework/finance/accounting.py) · [Audit and measurements](docs/quant-lab-correctness-audit.md)
+- **Can tomorrow change yesterday's positions?** A regression test rewrites market data after a cutoff. Earlier outputs, including positions, turnover and net returns, must stay bit-identical, and at least one later output must respond. A deliberately centered rolling window demonstrates that the check can catch lookahead. [Leakage checks](src/drr_framework/finance/validation/leakage.py) · [Regression tests](tests/test_quant_correctness.py)
 
 ## Quick start
 
-Use **Python 3.8 or newer**. From a terminal:
+For a smaller first run, install the base package (Python 3.8+) and analyze a seeded oscillator with a known answer.
 
 ```bash
 git clone https://github.com/topherchris420/dynamic-resonance-rooting.git
@@ -53,28 +62,12 @@ python -m pip install -e .
 drr-reproduce --no-artifacts
 ```
 
-Your first run analyzes three synthetic channels: a **12.5 Hz source**, a copy delayed by **two samples**, and an independent distractor. It prints a JSON summary without writing files. Look for these fields:
-
-```json
-{
-  "expected_edge": "dim_0 -> dim_1",
-  "expected_edge_detected": true,
-  "expected_lag_samples": 2
-}
-```
-
-This is an excerpt of the output. The fixture checks recovery of known, injected structure; it does not establish performance on your own data.
-
-To save the summary as JSON and CSV:
-
-```bash
-drr-reproduce --output-dir results/reproduction
-```
+Look for `detected_frequency_hz: 12.5`, `expected_edge_detected: true` and `expected_lag_samples: 2`. The generator injects that lag from `dim_0` to `dim_1` alongside an independent distractor. Run `drr-reproduce --output-dir results/reproduction` to save the summary. [Reproduction guide](docs/reproducibility.md) · [Python API](docs/api.md)
 
 <details>
 <summary><strong>Use the Python API</strong></summary>
 
-The same synthetic generator lets you work directly with the spectral, depth, and rooting operators:
+The synthetic generator also works with the Python API.
 
 ```python
 from drr_framework import DynamicResonanceRooting, generate_coupled_oscillator
@@ -96,41 +89,12 @@ for edge in result["rooting_analysis"]["significant_edges"]:
     print(edge["source"], "→", edge["target"], "lag:", edge["lag"])
 ```
 
-On this seeded fixture, look for a dominant frequency near **12.5 Hz** and `dim_0 → dim_1` at lag `2`. `candidate_edges` are exploratory; `significant_edges` pass the selected surrogate test and correction. The small budget of 25 surrogates keeps this example quick; choose an appropriate inference budget for your study.
+Here, `candidate_edges` holds the exploratory results and `significant_edges` holds those that passed the chosen surrogate test and correction. The 25-surrogate budget is for this small demonstration.
 
 </details>
 
-## Live lab
 
-**Set the truth. See what DRR finds.** The browser lab streams three channels while you control coupling, delay, rhythm, and noise. Compare the detected graph with the known relationship and watch the tally of recovered edges, misses, and false alarms.
-
-**[Open the live browser lab](https://dynamic-resonance-rooting.vercel.app/#lab)** without installing anything. To run a cloned copy locally, start this from the repository root:
-
-```bash
-python -m http.server 8000 --bind 127.0.0.1
-```
-
-Open **[the local lab](http://127.0.0.1:8000/#lab)** in your browser. Stop the server with `Ctrl+C` when finished. The repository's [`index.html`](index.html) link shows the source on GitHub; the local server runs the page.
-
-Try this short experiment:
-
-1. **Observe the default system.** Compare “DRR found” with “Ground truth” as new windows arrive.
-2. **Change the delay.** Set it to four samples, click **New window**, and check the estimated lag.
-3. **Cut the link.** Every reported edge is now a false alarm. Collect several windows, then raise the noise and see how the results change.
-
-Select **Save window JSON** to keep the last completed analysis: all three sampled channels, slider settings, the surrogate seed and test options, and the outputs. In a checkout with Node.js installed, replay the downloaded record without installing dependencies:
-
-```bash
-node scripts/replay_browser_window.cjs ~/Downloads/drr-window-1.json
-```
-
-A matching replay reports `"reproduced": true`. It checks the saved candidate and significant edges, resonance depths, and Welch spectrum. One saved window shows what this simulated run produced, not a general error rate.
-
-Each 512-sample window runs through a [JavaScript port of the operators](assets/web-demo/drr-engine.js), with [parity tests against the Python package](tests/test_web_engine_parity.py). The evidence charts use committed benchmark artifacts, including the external result that did not support the claim.
-
-## Analyze your own data
-
-Start with the included CSV, then substitute your file, signal columns, and sampling rate:
+### Analyze your own data
 
 ```bash
 drr-analyze data/raw/coupled_oscillator_sample.csv \
@@ -138,88 +102,61 @@ drr-analyze data/raw/coupled_oscillator_sample.csv \
   --time-column time_seconds --output-dir results/my-first-analysis
 ```
 
-| Output | What it contains |
-| --- | --- |
-| `report.md` | A readable summary of channel frequencies, depth, tested edges, and interpretation boundaries |
-| `analysis.json` | Full results, source SHA-256, parameters, random seed, dependency versions, and null assumption |
+Use a fresh output directory. The CLI writes a Markdown report and a JSON record with the input checksum, parameters, seed, dependency versions and null assumption. Timestamps must be uniformly spaced. By default, the CLI uses 99 circular shifts and max-statistic correction. A significant edge measures a lead–lag association under that null. Its interpretation depends on whether the stationarity assumption fits the data. [CSV guide](docs/user-guide.md#analyze-a-csv)
 
-Use a **new output directory for every run**. The command preserves channel names and never silently drops or imputes rows. Selected values must be numeric and finite; supplied timestamps must be numeric seconds with uniform spacing matching the sampling rate.
-
-The default uses **99 circular-shift surrogates with max-statistic correction**. Its stationarity assumption is not automatically verified. `--n-surrogates 0` explicitly disables inference. Follow the [CSV analysis guide](docs/user-guide.md#analyze-a-csv) for preprocessing, null selection, and troubleshooting.
-
+<a id="what-it-does"></a>
 <a id="a-rhythm-is-not-yet-a-reason"></a>
 
 ## What the evidence says
 
-**A rhythm is not yet a reason.** DRR treats a compelling pattern as the start of an investigation. Known answers, counterexamples, and unsupported claims all belong in the record.
-
-| Evidence | What it establishes | Read the record |
+| Question | Observed result | Evidence |
 | --- | --- | --- |
-| **November 2026 manuscript and v3 reconstruction** | A fresh implementation recovered all 12 preregistered findings. None of 123 Monte Carlo comparisons was statistically significant after correction, which does not establish equivalence. One separate long-run reverse-correlation check missed its registered tolerance. | [Manuscript (PDF)](https://github.com/topherchris420/dynamic-resonance-rooting/blob/1b1ab6b7372d3457c5a2760789f60d2def3dc49d/paper/drr-v3/main.pdf) · [Protocol](experiments/v3_reconstruction/protocol.json) · [Results and replay](results/expected/v3_reconstruction/README.md#replay-the-registered-study) |
-| **Synthetic oscillator** | Recovery of a known injected frequency and lag; a specification check | [Reproduction guide](docs/reproducibility.md) |
-| **Monte Carlo calibration** | False-alarm rates and detection power on specified simulated systems; resonance depth remains descriptive | [Benchmarks](DRR_BENCHMARKS.md) · [Artifact](results/expected/rooting_calibration_study.json) |
-| **Dependent-noise study** | Near-nominal false-alarm rates for the default circular-shift null on tested stationary long-memory processes; every tested null fails on random walks | [Protocol and outcomes](docs/MATH_RESEARCH.md) · [Artifact](results/expected/dependent_noise_null_study.json) |
-| **Paired robustness comparison** | Existing rooting procedures versus separately calibrated raw and AR(1)-residual correlation baselines, with weak coupling and before/after regime changes | [Design and limits](docs/ROBUSTNESS_BENCHMARK.md) · [Report and figure](results/expected/robustness-benchmark/report.md) |
-| **Phase and harmonic study** | Better detection of tested 1:2 and 2:3 couplings, weaker detection of ordinary 1:1 coupling, and failure modes for existing rooting | [Report](docs/resonance-math-report.md) · [Artifact](results/expected/resonance_math_benchmark.json) |
-| **DRR-Mellin hidden-mode recovery** | **Conditional:** for log-periodic modes with strong power-law envelopes in additive noise, the DRR-Mellin scan recovered the hidden log-frequency more often than Lomb–Scargle, NLS and ESPRIT; pooled over all held-out conditions, Lomb–Scargle and NLS were more reliable, and scale-proportional noise reversed the advantage as predicted | [Protocol and outcomes](docs/mellin-recovery-benchmark.md) · [Report and figure](results/expected/mellin_recovery/report.md) |
-| **External NOAA QBO comparison** | **Not supported:** the full DRR holdout false-alarm rate exceeded the preregistered tolerance | [External evidence](docs/external-evidence.md) · [Artifact](results/expected/qbo_structural_change_benchmark.json) |
-| **Registered financial holdout** | **Not supported:** DRR's forecast improvements over the simplest baselines were too small and not significant after correction, despite positive cost-adjusted returns | [Design and replay](docs/financial-holdout.md) · [All outcomes](results/expected/financial_holdout/report.md) |
-| **Registered lead–lag breakdown study** | **Not supported:** signed correlation detected reversals and lag changes faster; the false-alarm comparability gate failed, and market DRR warnings were too sparse for inference | [Design and replay](docs/lead-lag-breakdown.md) · [All outcomes](results/expected/lead_lag_breakdown/report.md) |
+| How often does rooting find structure in independent noise? | The default circular-shift test was near its nominal false-alarm rate on the tested stationary long-memory processes. Every tested null failed on random walks. | [Calibration](DRR_BENCHMARKS.md) · [Dependent-noise study](docs/MATH_RESEARCH.md) |
+| Can estimators recover a planted lag from two signals with matched individual spectra? | At 25% linkage with 512 clean samples, blind lag recovery under common calibration was 8/96 for DRR transfer entropy and 92/96 for cross-correlation. On a binary transition fixture, DRR and a transition-specific correlation both recovered 96/96. | [Methods and comparisons](docs/phase-linkage-comparison.md) · [Notebook](notebooks/Phase_Linkage_Comparison.ipynb) |
+| Does the framework reproduce its original findings? | A fresh implementation recovered all 12 preregistered findings. A separate long-run reverse-correlation check missed its tolerance. | [Manuscript](paper/drr-v3/main.pdf) · [Reconstruction and replay](results/expected/v3_reconstruction/README.md#replay-the-registered-study) |
+| Did the external NOAA wind-series test pass? | **Not supported.** The full DRR detector exceeded the registered false-alarm tolerance on the QBO holdout. | [External evidence](docs/external-evidence.md) · [Result artifact](results/expected/qbo_structural_change_benchmark.json) |
 
-The QBO conclusion applies to the equatorial stratospheric zonal-wind comparison. It does not establish results in other domains. The [review memo](DRR_VALIDATION_REPORT.md) and [limitations](DRR_LIMITATIONS.md) explain the current boundaries.
+<a id="how-the-pieces-fit"></a>
+
+The core estimates spectra, resonance depth and directed lag relationships. The validation substrate tests those operators against known answers and counterexamples. Domain adapters apply them to particular data and carry their own evidence. [Architecture](docs/architecture.md) · [Paired robustness benchmarks](docs/ROBUSTNESS_BENCHMARK.md) · [Limitations](DRR_LIMITATIONS.md)
+
+## Live lab
+
+Change the delay, add noise or cut the coupling between two simulated signals. Compare the estimated graph with the ground truth after each window. Select **Save window JSON** to keep the samples, settings, surrogate seed and outputs. [Open the interactive lab](https://dynamic-resonance-rooting.vercel.app/#lab)
 
 <details>
-<summary><strong>Benchmark details and reproduction commands</strong></summary>
+<summary>Run the lab locally or replay a saved window</summary>
 
-- **Calibration:** with 512 samples, 99 surrogates, and α = 0.05, family-wise error is 0.040–0.0625 on independent AR(1) series with coefficients from 0 to 0.97. A 0.3 coupling is recovered in 99.5% of trials; a 0.2 coupling in 66%. Strong memory in every channel lowers power and can reverse apparent direction. Red noise can also score above a weak tone on resonance depth.
-- **Dependent noise:** the default circular-shift null measures 0.0475–0.060 on fractional Gaussian noise with Hurst exponents from 0.5 to 0.95, and 0.055 on the tested GARCH(1,1) noise. On random walks, all tested nulls fail (0.27–0.89). Preprocessing needs its own justification; differencing alone does not establish stationarity for arbitrary data. See the [quant research post-mortem](docs/quant-research-postmortem.md) for a paired test of raw levels, fractional differences and first differences.
-- **Phase and harmonics:** on held-out simulations, mostly 2048 samples, the experimental phase test detects 1:2 and 2:3 coupling in 28.0–35.5% of pairs, versus 2.5–5.0% for rooting. Its ordinary 1:1 detection rate is lower, so that preregistered hypothesis was **not supported**. Existing rooting also reports false edges in 14.5% of the tested independent coherent-oscillator pairs; stationary noise results do not cover every oscillatory system.
-
-From the repository root, regenerate each study into a local reproduction directory:
-
-```bash
-python scripts/run_calibration_study.py --output-dir results/reproduction
-python scripts/run_dependent_noise_study.py --output-dir results/reproduction
-python scripts/run_robustness_benchmark.py --output-dir results/robustness-full
-python scripts/run_resonance_math_benchmark.py --output-dir results/reproduction
-python scripts/run_structural_change_benchmark.py --output-dir results/reproduction
-```
-
-These studies take longer than the quick start. The external comparison reads vendored public-data snapshots; its [preregistration](src/drr_framework/external_benchmark/data/preregistration.json) fixes dataset checksums, disruption windows, holdout, baselines, ablations, tolerance, and the decision rule.
+From the repository root, run `python -m http.server 8000 --bind 127.0.0.1` and visit [the local lab](http://127.0.0.1:8000/#lab). With Node.js installed, replay a saved window with `node scripts/replay_browser_window.cjs ~/Downloads/drr-window-1.json`. A match reports `"reproduced": true`. [Browser engine](assets/web-demo/drr-engine.js) · [Python parity tests](tests/test_web_engine_parity.py)
 
 </details>
 
-## Choose a workflow
-
-| If you're exploring… | Start with | Guide |
-| --- | --- | --- |
-| Oscillators and nonlinear systems | `python examples/physics_lab.py` | [Physics and methods](docs/audience-guide.md) |
-| Sensing and micro-Doppler analog signals | `python examples/sensing_systems_resonance_depth.py` | [Examples](docs/examples.md) |
-| State estimation and filtering | `python examples/state_space_lab.py` | [API reference](docs/api.md) |
-| Macroeconomic and market research | `python examples/quant_macro_lab.py --offline` | [Quant research](docs/quant-research.md) |
-| Preregistered financial forecasting | `python scripts/run_financial_holdout.py select --output-dir /tmp/drr-selection` | [Locked holdout study](docs/financial-holdout.md) |
-| Lead–lag breakdown detection | `python scripts/run_breakdown_study.py calibrate --output-dir /tmp/breakdown-calibration` | [Registered detection study](docs/lead-lag-breakdown.md) |
-| Public-data supervisory monitoring | `drr-monitor --demo` | [LFBO workbench](docs/lfbo-workbench.md) |
-| Multiple perspectives on one system | `DRR_ScopeResolver` | [Scope resolution](docs/scope-resolution.md) |
-
-The LFBO demo uses **synthetic observations** and exports a local review artifact. Add `--serve` to open its loopback-only review interface. The scope resolver keeps conflicting observations attributable to their source and scale; it does not decide which observation is true.
-
 <a id="reading-map"></a>
 
-## How the pieces fit
+## Choose a workflow
 
-**DRR core → validation substrate → domain adapters.** The core contains numerical operators. The validation substrate tests specifications, synthetic ground truth, leakage, and preregistered external evidence. Domain adapters scope those methods to particular applications. **Sharing an operator never transfers an evidence claim.**
-
-| To go deeper | Start here |
+| Area | Entry point |
 | --- | --- |
-| Learn the core and its outputs | [User guide](docs/user-guide.md) · [API reference](docs/api.md) |
-| Understand the design and compare methods | [Architecture](docs/architecture.md) · [Method crosswalk](docs/method-crosswalk.md) |
-| Explore experimental mathematics | [Mathematical extensions](docs/mathematical-extensions.md) · [Phase and harmonic report](docs/resonance-math-report.md) |
-| Assess a domain workflow | [Validation readiness](docs/validation-readiness-guide.md) · [Security posture](docs/security-posture.md) |
+| Quantitative research and portfolio monitoring | [Offline Quant Lab](docs/quant-research.md) · [Supervisory monitoring demo](docs/lfbo-workbench.md) |
+| Oscillators, sensing and state estimation | [Physics lab](examples/physics_lab.py) · [Sensing examples](docs/examples.md) · [State-space lab](examples/state_space_lab.py) |
+| Competing explanations and measurements at different scales | [Competing Hypothesis Engine](docs/competing-hypotheses.md) · [Scope resolution](docs/scope-resolution.md) |
+| Experimental mathematics | [Phase and harmonic coupling](docs/resonance-math-report.md) · [Mellin hidden-mode recovery](docs/mellin-recovery-benchmark.md) |
+
+<a id="film"></a>
+<a id="film-the-mathematics-of-where"></a>
+
+<details>
+<summary>Project film · The Mathematics of Where</summary>
+
+[![Play The Mathematics of Where, a one-minute introduction to the project](assets/film/the-mathematics-of-where-poster.jpg)](https://dynamic-resonance-rooting.vercel.app/assets/film/the-mathematics-of-where-60s.mp4)
+
+[Watch with sound](https://dynamic-resonance-rooting.vercel.app/assets/film/the-mathematics-of-where-60s.mp4) · [Repository copy](assets/film/the-mathematics-of-where-60s.mp4)
+
+</details>
 
 ## Installation and development
 
-The base package is `drr-framework`. Install development tools and run the project checks from the repository root:
+Install the development extra to run the project checks. The optional `quant-data`, `quant-risk`, `quant-ml` and `quant-validation` extras install individual adapters. [Developer guide](docs/developer-guide.md) · [Dependencies and extras](pyproject.toml) · [CI](https://github.com/topherchris420/dynamic-resonance-rooting/actions/workflows/python-app.yml)
 
 ```bash
 python -m pip install -e ".[dev]"
@@ -229,40 +166,12 @@ python -m ruff check .
 python -m black --check .
 ```
 
-<details>
-<summary><strong>Optional integrations</strong></summary>
-
-| Extra | Purpose |
-| --- | --- |
-| `quant-data`, `quant-risk`, `quant-ml`, `quant-validation` | OpenBB, Riskfolio-Lib, Qlib, and VectorBT adapters |
-| `quant` | All four quantitative research adapters |
-| `judgment` | Optional TypeSafe provider for the workbench (Python 3.10+) |
-| `econometrics`, `contingency` | Supplementary statistical and binary metrology workflows |
-| `dev` | Formatting, linting, and test tools |
-
-Install an extra with `python -m pip install -e ".[EXTRA]"`, replacing `EXTRA` with a name above. See [pyproject.toml](pyproject.toml) for exact dependencies and Python version markers, and the [developer guide](docs/developer-guide.md) for setup details.
-
-</details>
-
 <a id="cite-and-contribute"></a>
 
 ## Contribute
 
-**Help make the next result easier to trust.** Research, code, documentation, examples, and reproducible counterexamples are all welcome. Start with one focused improvement:
-
-| Contribution | A useful first step |
-| --- | --- |
-| **Improve the first run** | Try the quick start on a clean environment and [report an unclear step](https://github.com/topherchris420/dynamic-resonance-rooting/issues/new?template=documentation.md) |
-| **Challenge a method** | Propose a falsifiable baseline or share a failure mode through a [research question](https://github.com/topherchris420/dynamic-resonance-rooting/issues/new?template=research_question.md) |
-| **Fix a reproducible problem** | [Report a bug](https://github.com/topherchris420/dynamic-resonance-rooting/issues/new?template=bug_report.md) with the command, seed, environment, and expected versus actual result |
-| **Build an example** | Show a small, reproducible workflow with stated assumptions, expected outputs, and limitations |
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md), then [browse open issues](https://github.com/topherchris420/dynamic-resonance-rooting/issues) or open a focused pull request. For security concerns, follow [SECURITY.md](SECURITY.md).
-
-If DRR is useful to your work, **star the repository** and share an example others can reproduce. A careful counterexample is a contribution, too.
+Reproducible counterexamples are welcome. Include the data or generator, seed, estimator, comparison method and observed failure so someone else can test the same claim. [Contribution guide](CONTRIBUTING.md) · [Open issues](https://github.com/topherchris420/dynamic-resonance-rooting/issues) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security reporting](SECURITY.md)
 
 ## Cite and credit
 
-Created by **Christopher Woodyard**. Use [CITATION.cff](CITATION.cff) when citing the software, and include the version or commit used in your analysis.
-
-Copyright © Christopher Woodyard. Released under the [MIT License](LICENSE).
+Created by **Christopher Woodyard, Vers3Dynamics**. Cite the software version or commit used in your analysis. The software is MIT-licensed. The financial holdout's market data and derived results have separate non-commercial terms. [Citation](CITATION.cff) · [Software license](LICENSE) · [Financial dataset and results license](experiments/financial_holdout/DATA_LICENSE.md)
