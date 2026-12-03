@@ -130,10 +130,16 @@ two runs report different dates instead of skipping them.
 
 - The rotation null is not exact. At n = 400 with an AR(1) coefficient of
   0.97, it rejected 7.5% of true nulls at 5%, against 73.5% for the shuffle it
-  replaced.
+  replaced. The [null-calibration study](null-calibration-study.md) later
+  showed that the excess is systematic: 9.0% (95% CI 8.5–9.6%) on 10,000
+  replicas of that setting. It traced the excess to three causes: the
+  exclusion band, the wrap seam, and drawing offsets with replacement when
+  few are admissible. The non-wrapping truncated time shift held its size in
+  every stationary cell but had little power with overlapping targets.
 - The HAC p-value still over-rejects when signal and target are both nearly
-  integrated (34% at 5% in the D6 setting). It is reported for reference;
-  prefer `fwd_vol_rotation_pvalue`.
+  integrated (34% at 5% in the D6 setting; 38.3% on 10,000 replicas in the
+  study). It is reported for reference only. `fwd_vol_rotation_pvalue` is far
+  better calibrated (9.5% on the same replicas) but is not exact either.
 - `src/drr_framework/modules.py` and `_spectral.py` were deliberately left
   alone. Three sealed studies pin their SHA-256 hashes, so any edit, even a
   harmless one, would invalidate those committed replays. A change to either

@@ -39,6 +39,11 @@ STYLE: Dict[str, Dict[str, str]] = {
     "block_t": {"color": "#008a17", "marker": "P", "name": "Block t (Ibragimov–Müller)"},
     "stationary_bootstrap": {"color": "#6a4ce2", "marker": "X", "name": "Stationary bootstrap"},
     "hac_newey_west": {"color": "#ec4647", "marker": "*", "name": "Newey–West HAC"},
+    "rotation_differenced": {
+        "color": "#4d4d4d",
+        "marker": "h",
+        "name": "Rotation of first differences (integrated only)",
+    },
 }
 TEXT, MUTED, GRID = "#191919", "#666666", "#e4e4e4"
 MAIN = [
@@ -77,7 +82,8 @@ def _rows(study: Mapping, panel: str) -> List[Mapping]:
 
 def _rate(row: Mapping, label: str, threshold: float = 0.05):
     r = rejection(row, label, threshold)
-    return 100 * r["rate"], 100 * (r["rate"] - r["ci95"][0]), 100 * (r["ci95"][1] - r["rate"])
+    low = max(0.0, r["rate"] - r["ci95"][0])
+    return 100 * r["rate"], 100 * low, 100 * max(0.0, r["ci95"][1] - r["rate"])
 
 
 def _alpha(ax, horizontal: bool = True) -> None:
@@ -189,7 +195,8 @@ def mechanisms(study: Mapping, directory: Path) -> Path:
     ax.set_xticks(list(xs), [f"φ={k[0]}\nn={k[1]}" for k in keys])
     ax.set_ylabel("False alarms at nominal 5% (%)")
     ax.set_title(
-        "Two sources of excess: the exclusion band (orange above teal) and the seam (filled above hollow)",
+        "Two sources of excess: the exclusion band (orange above teal) and the seam "
+        "(filled teal above hollow teal)",
         loc="left",
     )
     handles = [
@@ -208,7 +215,8 @@ def mechanisms(study: Mapping, directory: Path) -> Path:
         ],
         ncol=2,
         fontsize=8,
-        loc="upper left",
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.2),
     )
     return _save(fig, directory, "mechanisms.png")
 
@@ -262,6 +270,7 @@ def conditions(study: Mapping, directory: Path) -> Path:
         ("Integrated processes", _rows(study, "integrated")),
     ]
     labels = ["rotation_drr", "rotation_full_group", "tts", "block_t", "stationary_bootstrap"]
+    remedy = "rotation_differenced"
     fig, axes = plt.subplots(
         len(groups),
         1,
@@ -272,11 +281,12 @@ def conditions(study: Mapping, directory: Path) -> Path:
     for ax, (title, rows) in zip(axes, groups):
         _alpha(ax, horizontal=False)
         ys = list(range(len(rows)))[::-1]
-        for i, label in enumerate(labels):
+        shown = labels + ([remedy] if remedy in rows[0]["methods"] else [])
+        for i, label in enumerate(shown):
             values = [_rate(r, label) for r in rows]
             ax.errorbar(
                 [v[0] for v in values],
-                [y + (i - 2) * 0.13 for y in ys],
+                [y + (i - (len(shown) - 1) / 2) * 0.13 for y in ys],
                 xerr=[[v[1] for v in values], [v[2] for v in values]],
                 color=STYLE[label]["color"],
                 marker=STYLE[label]["marker"],
@@ -299,9 +309,19 @@ def conditions(study: Mapping, directory: Path) -> Path:
         ax.set_title(title, loc="left")
         ax.grid(axis="y", visible=False)
     axes[-1].set_xlabel("False alarms at nominal 5% (%), Wilson 95% intervals; dashed line = 5%")
-    _legend(fig, labels, ncol=3, y=1.035)
+    _legend(fig, labels + [remedy], ncol=3, y=1.035)
     fig.tight_layout(rect=(0, 0, 1, 0.97))
     return _save(fig, directory, "conditions.png")
+
+
+#: Label placement in the trade-off figure: (dx, dy) in points and alignment.
+LABEL_OFFSETS = {
+    "rotation_drr": (-8, -13, "right"),
+    "rotation_exhaustive": (-8, 5, "right"),
+    "block_t": (7, 3, "left"),
+    "rotation_subgroup": (7, -10, "left"),
+    "stationary_bootstrap": (0, -14, "center"),
+}
 
 
 def tradeoff(study: Mapping, directory: Path) -> Path:
@@ -327,11 +347,13 @@ def tradeoff(study: Mapping, directory: Path) -> Path:
                 linewidth=1.2,
                 zorder=3,
             )
+            dx, dy, align = LABEL_OFFSETS.get(method, (7, -3, "left"))
             ax.annotate(
                 STYLE[method]["name"] + (" ← recommended" if highlight else ""),
                 (100 * m["max_null_rate"], 100 * m[key]),
-                xytext=(6, -3),
+                xytext=(dx, dy),
                 textcoords="offset points",
+                ha=align,
                 fontsize=8,
                 color=TEXT if highlight else MUTED,
                 fontweight="bold" if highlight else "normal",
@@ -398,6 +420,7 @@ def pvalue_calibration(study: Mapping, directory: Path) -> Path:
                 [100 * rejection(row, label, t)["rate"] for t in grid],
                 color=STYLE[label]["color"],
                 linewidth=1.5,
+                drawstyle="steps-post",
                 label=STYLE[label]["name"],
             )
         ax.set_title(f"Audit {name} replica ({row['trials']:,} trials)", loc="left")
