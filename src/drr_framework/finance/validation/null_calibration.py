@@ -604,6 +604,30 @@ def run_cells(
     return rows
 
 
+def trial_pvalues(
+    cell: Mapping[str, Any],
+    methods: Mapping[str, Mapping[str, Any]],
+    root: int,
+    phase: str,
+    trials: int,
+) -> Dict[str, List[Optional[float]]]:
+    """The p-values of the first ``trials`` trials of one cell (``None`` where undefined)."""
+    min_shift = overlap_lag(int(cell["horizon"]), int(cell["stride"])) + 1
+    out: Dict[str, List[Optional[float]]] = {label: [] for label in methods}
+    for trial in range(trials):
+        seq = trial_seed(root, phase, cell["id"], trial)
+        x, y = draw_trial(cell, np.random.default_rng(seq))
+        p = run_methods(x, y, min_shift, methods, seq, int(cell.get("draws", 199)))
+        for label in methods:
+            out[label].append(None if math.isnan(p[label]) else p[label])
+    return out
+
+
+#: Cells whose first trials are stored exactly, so a test can replay them.
+REPLAY_PANELS = ("replica", "few_rotations", "integrated")
+REPLAY_TRIALS = 8
+
+
 # --------------------------------------------------------------------------- summaries
 
 
@@ -1114,9 +1138,17 @@ def run_evaluation(calibration: Mapping[str, Any], workers: int = 1) -> Dict[str
         alpha=float(cfg["alpha"]),
         workers=workers,
     )
+    replay = {}
+    for panel in REPLAY_PANELS:
+        cell = next(c for c in evaluation_cells(cfg) if c["panel"] == panel)
+        methods = evaluation_methods(cfg, tuning, cell)
+        replay[cell["id"]] = trial_pvalues(
+            cell, methods, int(cfg["seed"]), "evaluation", REPLAY_TRIALS
+        )
     artifact: Dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "phase": "evaluation",
+        "replay_prefix": replay,
         "config": cfg,
         "config_sha256": config_sha256(cfg),
         "calibration_sha256": _digest(calibration),

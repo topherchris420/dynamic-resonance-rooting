@@ -114,6 +114,26 @@ that is not supported is recorded, not hidden. `tests/test_dependent_noise_study
 reruns a prefix of committed rows exactly and recomputes every outcome from the
 rows.
 
+## Quant Lab null-calibration study
+
+```bash
+python scripts/run_null_calibration_study.py calibrate --workers 4
+python scripts/run_null_calibration_study.py evaluate --workers 4
+python scripts/run_null_calibration_study.py report
+```
+
+The study asks whether the Quant Lab's circular-rotation p-value holds its
+size and compares it with non-wrapping and block alternatives
+([design and results](null-calibration-study.md)). `calibrate` tunes three
+parameters on calibration seeds and takes about two minutes. `evaluate` freezes
+them, runs 134,000 evaluation trials and takes about 25 minutes on four
+workers. `report` redraws the Markdown companion and the figures in
+`docs/assets/null-calibration/` from the committed JSON alone.
+`tests/test_null_calibration_study.py` checks each statistic against a
+brute-force reference, replays the first trials of three stored cells exactly
+and recomputes every hypothesis outcome and the recommendation from the stored
+counts.
+
 ## Phase and harmonic benchmark
 
 ```bash
