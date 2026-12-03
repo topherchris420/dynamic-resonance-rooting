@@ -103,6 +103,20 @@ choices upstream and retain the preprocessing record. `--difference` explicitly
 analyzes first differences and records the loss of one observation. Differencing
 can help with a random walk, but does not establish stationarity for arbitrary data.
 
+For fixed-width fractional differencing, pass `--fractional-order 0.5 --fractional-width 64`
+to `drr-analyze` (or pass the corresponding
+`fractional_order` and `fractional_width` keywords to `analyze_csv`). The order
+must lie strictly between zero and one. The width defaults to 64 observations.
+Each output at row *t* uses the current and preceding *width* − 1 rows of each
+channel. The first output aligns with input row *width* − 1, counting from zero.
+Choose settings on development data and retain historical warm-up observations
+when scoring a later period. Score all comparators on the same timestamps.
+
+The finite filter approximates the binomial expansion of the fractional
+difference operator. Its weights have a positive sum, so a unit-root component
+can survive the filter. Check the [paired synthetic comparison](quant-research-postmortem.md)
+before interpreting the resulting lead–lag tests. [Hosking (1981)](https://doi.org/10.1093/biomet/68.1.165)
+
 ### Choose the null deliberately
 
 | `--surrogate-method` | Assumption |
