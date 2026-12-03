@@ -7,6 +7,8 @@ from typing import Dict, Any, Optional, Tuple
 
 import pandas as pd
 
+from ..labels import forward_sum
+
 logger = logging.getLogger(__name__)
 
 
@@ -36,12 +38,7 @@ class QlibDatasetAdapter:
             )
 
         # Compute forward return target label
-        fwd_return = (
-            returns_df[self.target_symbol]
-            .rolling(window=self.forward_horizon)
-            .sum()
-            .shift(-self.forward_horizon)
-        )
+        fwd_return = forward_sum(returns_df[self.target_symbol], self.forward_horizon)
 
         common_idx = features_df.index.intersection(fwd_return.dropna().index)
         if common_idx.empty:

@@ -2,7 +2,8 @@
 Statistical Validation & Negative Controls Module.
 
 Implements rigorous statistical testing (Pearson/Spearman correlations, Newey-West HAC standard errors,
-FDR p-value corrections) and negative controls (date-shuffled features, noise baseline) for DRR market signals.
+FDR p-value corrections) and dependence-preserving negative controls (circularly rotated features)
+for DRR market signals.
 """
 
 import logging
@@ -11,6 +12,8 @@ from typing import Dict, Any, Sequence, Optional, Tuple
 import numpy as np
 import pandas as pd
 from scipy import stats
+
+from ..labels import forward_realized_volatility, overlap_lag
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +92,43 @@ def benjamini_hochberg_fdr(
     return is_significant, reordered_adj_pvals
 
 
+def circular_shift_rank_ic_test(
+    x: np.ndarray,
+    y: np.ndarray,
+    min_shift: int,
+    n_rotations: int,
+    rng: np.random.Generator,
+) -> Optional[Tuple[float, float, np.ndarray]]:
+    """Spearman IC of ``x`` with ``y`` and its two-sided p-value under circular rotation.
+
+    ``x`` is rotated by offsets drawn uniformly from ``[min_shift, n - min_shift]``,
+    which keeps its autocorrelation and marginal distribution and breaks only
+    its alignment with ``y``. Pick ``min_shift`` at least as long as the overlap
+    between consecutive targets. Spearman IC is the Pearson correlation of
+    ranks, and ranking commutes with rotation, so every rotated IC is one dot
+    product of standardized rank vectors. The p-value carries the +1 correction.
+
+    Returns:
+        ``(ic, p_value, null_ics)``, or ``None`` when either input is constant.
+    """
+    x_rank = stats.rankdata(np.asarray(x, dtype=float))
+    y_rank = stats.rankdata(np.asarray(y, dtype=float))
+    n = len(x_rank)
+    if len(y_rank) != n:
+        raise ValueError("x and y must have the same length")
+    if n - 2 * min_shift < 1 or min_shift < 1:
+        raise ValueError("Series too short for the requested minimum rotation")
+    if np.ptp(x_rank) == 0 or np.ptp(y_rank) == 0:
+        return None
+    zx = (x_rank - x_rank.mean()) / x_rank.std()
+    zy = (y_rank - y_rank.mean()) / y_rank.std()
+    ic = float(np.mean(zx * zy))
+    shifts = rng.integers(min_shift, n - min_shift + 1, size=n_rotations)
+    null = np.array([np.mean(np.roll(zx, int(shift)) * zy) for shift in shifts])
+    p_value = (1.0 + float(np.sum(np.abs(null) >= abs(ic)))) / (n_rotations + 1.0)
+    return ic, p_value, null
+
+
 def run_negative_controls(
     drr_states: pd.DataFrame,
     market_returns: pd.DataFrame,
@@ -97,19 +137,40 @@ def run_negative_controls(
     seed: int = 42,
 ) -> Dict[str, Any]:
     """
-    Execute negative control analysis by comparing original DRR signal correlation against date-shuffled DRR features.
+    Test the signal's rank IC with forward volatility against a dependence-preserving null.
+
+    The forward volatility target is built on the native return grid and then
+    read at the signal dates. The null rotates the signal circularly by a
+    uniformly drawn offset that is at least one full forward window away from
+    zero in both directions. Rotation keeps the signal's autocorrelation and
+    marginal distribution and breaks only its alignment with the target, which
+    is the hypothesis under test.
+
+    A date shuffle, the previous null, destroys the signal's autocorrelation.
+    Two independent but persistent series then look far more aligned than a
+    shuffle can explain: on an AR(1) signal (phi = 0.97) against an independent
+    persistent volatility process it rejected 73.5% of true nulls at a nominal
+    5% level. The p-value carries the +1 correction,
+    ``(1 + #{|IC_null| >= |IC_obs|}) / (n_shuffles + 1)``, so it is never zero.
+
+    Args:
+        drr_states: Signals indexed by date; ``mean_depth`` is used when present.
+        market_returns: Asset returns on their native grid.
+        horizon: Forward window length in grid rows.
+        n_shuffles: Number of circular rotations drawn for the null.
+        seed: Seed for the rotations.
     """
     if drr_states.empty or market_returns.empty:
         return {"status": "insufficient_data"}
+    if n_shuffles < 1:
+        raise ValueError("n_shuffles must be at least 1")
 
-    common_idx = drr_states.index.intersection(market_returns.index)
+    common_idx = drr_states.index.intersection(market_returns.index).sort_values()
     if len(common_idx) < 30:
         return {"status": "insufficient_data"}
 
     states_df = drr_states.loc[common_idx]
-    returns_df = market_returns.loc[common_idx]
-
-    fwd_vol = returns_df.rolling(window=horizon).std().mean(axis=1).shift(-horizon)
+    fwd_vol = forward_realized_volatility(market_returns, horizon).loc[common_idx]
 
     x_orig = states_df["mean_depth"] if "mean_depth" in states_df.columns else states_df.iloc[:, 0]
     valid = x_orig.notna() & fwd_vol.notna()
@@ -117,27 +178,30 @@ def run_negative_controls(
     if valid.sum() < 10:
         return {"status": "insufficient_valid_samples"}
 
-    orig_ic, _ = stats.spearmanr(x_orig[valid], fwd_vol[valid])
+    n = int(valid.sum())
+    min_shift = overlap_lag(common_idx[valid.to_numpy()], market_returns.index, horizon) + 1
+    if n - 2 * min_shift < 1:
+        return {"status": "insufficient_valid_samples"}
 
-    # Date-shuffled controls
-    rng = np.random.default_rng(seed)
-    shuffled_ics = []
-
-    x_vals = x_orig[valid].to_numpy()
-    y_vals = fwd_vol[valid].to_numpy()
-
-    for _ in range(n_shuffles):
-        shuffled_x = rng.permutation(x_vals)
-        s_ic, _ = stats.spearmanr(shuffled_x, y_vals)
-        shuffled_ics.append(s_ic)
-
-    shuffled_array = np.asarray(shuffled_ics)
-    p_value_empirical = float(np.mean(np.abs(shuffled_array) >= np.abs(orig_ic)))
+    test = circular_shift_rank_ic_test(
+        x_orig[valid].to_numpy(),
+        fwd_vol[valid].to_numpy(),
+        min_shift=min_shift,
+        n_rotations=n_shuffles,
+        rng=np.random.default_rng(seed),
+    )
+    if test is None:
+        return {"status": "constant_input"}
+    orig_ic, p_value_empirical, shuffled_array = test
 
     return {
-        "original_spearman_ic": float(orig_ic),
+        "original_spearman_ic": orig_ic,
         "shuffled_ic_mean": float(np.mean(shuffled_array)),
         "shuffled_ic_std": float(np.std(shuffled_array)),
-        "empirical_p_value": p_value_empirical,
+        "empirical_p_value": float(p_value_empirical),
+        "minimum_attainable_p_value": 1.0 / (n_shuffles + 1.0),
         "is_statistically_distinct": bool(p_value_empirical < 0.05),
+        "null_model": "circular_shift",
+        "minimum_shift": int(min_shift),
+        "n_observations": int(n),
     }

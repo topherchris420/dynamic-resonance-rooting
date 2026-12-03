@@ -73,7 +73,7 @@ This report presents an empirical out-of-sample evaluation testing whether **Dyn
 | **Max Drawdown** | `{m.get('max_drawdown', 0.0) * 100.0:.2f}%` |
 | **Calmar Ratio** | `{m.get('calmar_ratio', 0.0):.3f}` |
 | **Historical CVaR (95%)** | `{m.get('historical_cvar_95', 0.0) * 100.0:.2f}%` |
-| **Average Rebalance Turnover** | `{m.get('average_turnover', 0.0) * 100.0:.2f}%` |
+| **Average Rebalance Turnover** | `{m.get('average_rebalance_turnover', 0.0) * 100.0:.2f}%` |
 | **Total Transaction Costs** | `{m.get('total_transaction_costs', 0.0):.4f}` |
 | **Regime Switches** | `{m.get('regime_switches', 0)}` |
 

@@ -41,6 +41,11 @@ research runtime.
 - Prefer small, reviewable changes.
 - Do not claim validation, performance, or empirical results that are not
   represented by checked-in evidence.
+- In `drr_framework.finance`, follow the house rules in the
+  [Quant Lab correctness audit](quant-lab-correctness-audit.md#house-rules-this-audit-adds):
+  book P&L only through `simulate_ledger`, build forward labels on the native
+  grid before sampling, purge training labels at the test boundary, and give
+  every leakage test the power to fail.
 
 ## Release Checklist
 

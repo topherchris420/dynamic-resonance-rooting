@@ -8,7 +8,19 @@ from typing import Dict, Any, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from ..accounting import max_drawdown_from_returns, simulate_ledger
+
 logger = logging.getLogger(__name__)
+
+#: Sweep output column -> backtest metric. Failed cells carry NaN in each.
+_SWEEP_METRICS = {
+    "cagr": "cagr",
+    "annual_volatility": "annualized_volatility",
+    "sharpe": "sharpe_ratio",
+    "max_drawdown": "max_drawdown",
+    "cvar_95": "historical_cvar_95",
+    "turnover": "average_turnover",
+}
 
 
 class VectorBTAdapter:
@@ -30,7 +42,7 @@ class VectorBTAdapter:
 
         Args:
             prices: Asset prices DataFrame indexed by timestamp
-            weights: Target asset weights DataFrame indexed by timestamp
+            weights: Asset weights to hold over each day, indexed by timestamp
 
         Returns:
             Dict containing total return, Sharpe ratio, max drawdown, and strategy returns series.
@@ -91,24 +103,23 @@ class VectorBTAdapter:
                         rooting_surrogates=10,
                     )
                     tester = WalkForwardBacktester(config=cfg)
+                    record: Dict[str, Any] = {
+                        "lookback": lb,
+                        "depth_window": dw,
+                        "percentile": pct,
+                    }
                     try:
-                        res = tester.run(market_data)
-                        m = res.metrics
-                        records.append(
-                            {
-                                "lookback": lb,
-                                "depth_window": dw,
-                                "percentile": pct,
-                                "cagr": m["cagr"],
-                                "annual_volatility": m["annualized_volatility"],
-                                "sharpe": m["sharpe_ratio"],
-                                "max_drawdown": m["max_drawdown"],
-                                "cvar_95": m["historical_cvar_95"],
-                                "turnover": m["average_turnover"],
-                            }
-                        )
-                    except Exception as exc:
-                        logger.debug("Parameter sweep combination failed: %s", exc)
+                        m = tester.run(market_data).metrics
+                    except Exception as exc:  # recorded below, never dropped
+                        # A sweep that silently drops failing cells reports only
+                        # the survivors, which overstates robustness.
+                        logger.warning("Parameter sweep cell %s failed: %s", record, exc)
+                        record.update({key: np.nan for key in _SWEEP_METRICS})
+                        record.update(status="failed", error=f"{type(exc).__name__}: {exc}")
+                    else:
+                        record.update({key: m[source] for key, source in _SWEEP_METRICS.items()})
+                        record.update(status="ok", error=None)
+                    records.append(record)
 
         return pd.DataFrame(records)
 
@@ -121,28 +132,23 @@ class VectorBTAdapter:
         p_sub = prices.loc[common_idx]
         w_sub = weights.loc[common_idx]
 
-        returns = p_sub.pct_change().dropna()
+        returns = p_sub.pct_change(fill_method=None).dropna()
         w_sub = w_sub.reindex(returns.index).ffill().fillna(0.0)
 
-        # Gross strategy returns
-        gross_rets = (returns * w_sub).sum(axis=1)
-
-        # Turnover
-        weight_diffs = w_sub.diff().abs().sum(axis=1).fillna(0.0)
-        net_rets = gross_rets - weight_diffs * self.tc_factor
+        # Each row is held over its day. Holding it means trading back to it
+        # after prices move, so the shared ledger charges for undoing drift.
+        ledger = simulate_ledger(
+            returns.to_numpy(), w_sub.to_numpy(), cost_bps=self.transaction_cost_bps
+        )
+        net_rets = pd.Series(ledger.net_returns, index=returns.index)
 
         cum_ret = float((1.0 + net_rets).prod() - 1.0)
-        ann_vol = float(net_rets.std() * np.sqrt(252))
         sharpe = (
             float((net_rets.mean() / net_rets.std()) * np.sqrt(252))
             if net_rets.std() > 1e-8
             else 0.0
         )
-
-        wealth = (1.0 + net_rets).cumprod()
-        peak = wealth.cummax()
-        dd = (wealth - peak) / peak
-        max_dd = float(dd.min())
+        max_dd = max_drawdown_from_returns(net_rets.to_numpy())
 
         return {
             "total_return": cum_ret,

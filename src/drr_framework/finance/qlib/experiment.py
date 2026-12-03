@@ -14,6 +14,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.neural_network import MLPRegressor
 
 from ..config import QuantResearchConfig
+from ..labels import PurgedSplit, forward_sum, purged_chronological_split
 from ..types import QuantExperimentResult, MarketData
 from .feature_provider import DRRQlibFeatureProvider
 from .dataset import QlibDatasetAdapter
@@ -79,27 +80,11 @@ class QlibDRRMatchedExperiment:
         X_control = num_features[conv_cols]
         X_experiment = num_features[conv_cols + drr_cols]
 
-        # Target label
-        fwd_return = (
-            market_data.returns[self.target_symbol]
-            .rolling(window=self.forward_horizon)
-            .sum()
-            .shift(-self.forward_horizon)
-        )
+        y, split = self._purged_labels(market_data, num_features.index)
 
-        common_idx = num_features.index.intersection(fwd_return.dropna().index)
-        y = fwd_return.loc[common_idx]
-
-        X_control = X_control.loc[common_idx]
-        X_experiment = X_experiment.loc[common_idx]
-
-        # Chronological Train / OOS Test Split (e.g., 60% train, 40% test)
-        n_samples = len(common_idx)
-        n_train = int(n_samples * self.config.train_ratio)
-
-        X_ctrl_train, X_ctrl_test = X_control.iloc[:n_train], X_control.iloc[n_train:]
-        X_exp_train, X_exp_test = X_experiment.iloc[:n_train], X_experiment.iloc[n_train:]
-        y_train, y_test = y.iloc[:n_train], y.iloc[n_train:]
+        X_ctrl_train, X_ctrl_test = X_control.loc[split.train], X_control.loc[split.test]
+        X_exp_train, X_exp_test = X_experiment.loc[split.train], X_experiment.loc[split.test]
+        y_train, y_test = y.loc[split.train], y.loc[split.test]
 
         # Train Control Model
         model_ctrl = self._instantiate_model(model_family)
@@ -142,6 +127,7 @@ class QlibDRRMatchedExperiment:
                 "rank_ic_delta": float(rank_ic_delta),
                 "has_incremental_signal": bool(rank_ic_delta > 0.01),
             },
+            "split": self._split_record(split),
         }
 
     def run_feature_ablation_study(
@@ -170,19 +156,8 @@ class QlibDRRMatchedExperiment:
         agent_cols = [c for c in num_features.columns if "agent" in c or "rooted" in c]
         all_drr = [c for c in num_features.columns if c.startswith("drr_")]
 
-        fwd_return = (
-            market_data.returns[self.target_symbol]
-            .rolling(window=self.forward_horizon)
-            .sum()
-            .shift(-self.forward_horizon)
-        )
-
-        common_idx = num_features.index.intersection(fwd_return.dropna().index)
-        y = fwd_return.loc[common_idx]
-
-        n_samples = len(common_idx)
-        n_train = int(n_samples * self.config.train_ratio)
-        y_train, y_test = y.iloc[:n_train], y.iloc[n_train:]
+        y, split = self._purged_labels(market_data, num_features.index)
+        y_train, y_test = y.loc[split.train], y.loc[split.test]
 
         study_variants = {
             "Baseline": conv_cols,
@@ -195,8 +170,8 @@ class QlibDRRMatchedExperiment:
         ablation_results = {}
 
         for variant_name, feature_list in study_variants.items():
-            X = num_features[feature_list].loc[common_idx]
-            X_tr, X_te = X.iloc[:n_train], X.iloc[n_train:]
+            X = num_features[feature_list]
+            X_tr, X_te = X.loc[split.train], X.loc[split.test]
 
             mdl = self._instantiate_model(model_family)
             mdl.fit(X_tr, y_train)
@@ -205,6 +180,33 @@ class QlibDRRMatchedExperiment:
             ablation_results[variant_name] = metrics
 
         return ablation_results
+
+    def _purged_labels(
+        self, market_data: MarketData, feature_index: pd.Index
+    ) -> Tuple[pd.Series, PurgedSplit]:
+        """Forward-return labels on the daily grid and a split purged at the boundary.
+
+        The label at t is the sum of returns over t+1..t+h. Without purging,
+        the last h training labels are realized inside the test period, so the
+        model is fit on returns it is later scored on.
+        """
+        returns = market_data.returns[self.target_symbol]
+        fwd_return = forward_sum(returns, self.forward_horizon)
+        common_idx = feature_index.intersection(fwd_return.dropna().index).sort_values()
+        split = purged_chronological_split(
+            common_idx, returns.index, self.forward_horizon, self.config.train_ratio
+        )
+        return fwd_return.loc[common_idx], split
+
+    @staticmethod
+    def _split_record(split: PurgedSplit) -> Dict[str, Any]:
+        return {
+            "train_rows": len(split.train),
+            "test_rows": len(split.test),
+            "purged_rows": split.purged,
+            "last_train_label_end": str(split.last_train_label_end.date()),
+            "first_test_date": str(split.test[0].date()),
+        }
 
     def _instantiate_model(self, model_family: str):
         """Instantiate predictive model."""

@@ -61,8 +61,12 @@ ML    Portfolio      Validation
 
 ## Anti-Leakage & Statistical Rigor
 
-- **Lookahead Verification Utility**: `assert_no_lookahead_leakage` (`drr_framework.finance.validation.leakage`) verifies the invariant that truncating a dataset after date $t$ produces identical outputs for all dates $\le t$.
-- **Statistical Significance**: Computes Pearson/Spearman correlations with forward realized volatility and drawdowns, Newey-West / HAC robust standard errors (`calculate_hac_standard_errors`), Benjamini-Hochberg False Discovery Rate corrections (`benjamini_hochberg_fdr`), and date-shuffled negative controls (`run_negative_controls`).
+The [Quant Lab correctness audit](quant-lab-correctness-audit.md) lists nine defects fixed in December 2026, with the measured effect of each and its regression test.
+
+- **One ledger for P&L**: `simulate_ledger` (`drr_framework.finance.accounting`) books every trade with drifting weights and commissions solved as a fixed point. It agrees with the sealed holdout's independent implementation and with a currency-denominated reference ledger.
+- **Lookahead Verification Utilities**: `assert_future_invariance` rewrites every value after a cutoff with random futures and requires bit-identical outputs on or before it; it refuses to pass when no later output responds. `assert_no_lookahead_leakage` verifies that truncating a dataset after date $t$ produces identical outputs, on identical dates, for all dates $\le t$.
+- **Labels and splits**: forward targets are built on the native return grid and then sampled at signal dates (`drr_framework.finance.labels`); `purged_chronological_split` drops training rows whose labels reach the test period.
+- **Statistical Significance**: Computes Pearson/Spearman correlations with forward realized volatility and drawdowns, a circular-rotation p-value that keeps the signal's serial dependence (`circular_shift_rank_ic_test`, preferred), Newey-West / HAC robust standard errors (`calculate_hac_standard_errors`), Benjamini-Hochberg False Discovery Rate corrections (`benjamini_hochberg_fdr`), and rotation-based negative controls with +1-corrected p-values (`run_negative_controls`).
 
 ---
 
