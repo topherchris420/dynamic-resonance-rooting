@@ -17,6 +17,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 import numpy as np
 
 from .modules import DepthCalculator, ResonanceDetector, RootingAnalyzer
+from .preprocessing import fractional_difference
 
 NULL_ASSUMPTIONS = {
     "circular_shift": "Stationarity; circular shifts preserve within-channel dependence except at the seam.",
@@ -64,17 +65,24 @@ def analyze_csv(
     surrogate_method: str = "circular_shift",
     difference: bool = False,
     mathematical_features: bool = False,
+    fractional_order: Optional[float] = None,
+    fractional_width: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Analyze explicit signal columns without dropping, imputing, or sorting rows.
 
     Optional timestamps must be numeric seconds, strictly increasing, and agree
     with the declared sample rate to relative tolerance 1e-4 (absolute 1e-9 s).
-    First differencing is opt-in and recorded; it does not prove stationarity.
+    Optional first or fixed-width fractional differencing is recorded in provenance.
+    Fractional differencing uses a trailing filter of 64 observations by default.
     ``mathematical_features`` adds the experimental data-quality checks, phase
     synchronization tests, and evidence record of
     :func:`drr_framework.math_features.analyze_mathematical_features`; without
     it the output is unchanged.
     """
+    if fractional_width is not None and fractional_order is None:
+        raise ValueError("fractional_width requires fractional_order.")
+    if difference and fractional_order is not None:
+        raise ValueError("First and fractional differencing cannot be used together.")
     if len(columns) < 2 or len(set(columns)) != len(columns):
         raise ValueError("Select at least two distinct signal columns with --columns.")
     if time_column in columns:
@@ -142,6 +150,10 @@ def analyze_csv(
     data = values_array[:, : len(columns)]
     if difference:
         data = np.diff(data, axis=0)
+    elif fractional_order is not None:
+        if fractional_width is None:
+            fractional_width = 64
+        data = fractional_difference(data, order=fractional_order, width=fractional_width)
     if window_size > len(data):
         raise ValueError("window_size exceeds the observations available after preprocessing.")
     if max_lag > len(data) - 3:
@@ -213,6 +225,14 @@ def analyze_csv(
         "rooting_method": "lagged_correlation",
         "correction": "max_statistic",
     }
+    if fractional_order is not None and fractional_width is not None:
+        parameters["fractional_order"] = float(fractional_order)
+        parameters["fractional_width"] = int(fractional_width)
+        warnings.append(
+            f"Fractional differencing used order {fractional_order:g} and width {fractional_width}. "
+            f"The first {fractional_width - 1} rows supply warm-up history. "
+            "The truncated filter can retain a stochastic trend."
+        )
     features = None
     if mathematical_features:
         from .math_features import analyze_mathematical_features
@@ -428,10 +448,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument(
         "--surrogate-method", choices=list(NULL_ASSUMPTIONS), default="circular_shift"
     )
-    parser.add_argument(
+    preprocessing = parser.add_mutually_exclusive_group()
+    preprocessing.add_argument(
         "--difference",
         action="store_true",
         help="Analyze first differences; recorded in provenance.",
+    )
+    preprocessing.add_argument(
+        "--fractional-order",
+        type=float,
+        help="Causal fractional-difference order, strictly between 0 and 1.",
+    )
+    parser.add_argument(
+        "--fractional-width",
+        type=int,
+        help="Number of trailing weights with --fractional-order (default 64).",
     )
     parser.add_argument(
         "--mathematical-features",
