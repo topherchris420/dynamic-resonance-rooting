@@ -2,7 +2,8 @@
 DRR Market-State Adapter & Portfolio Regime Policy Module.
 
 Interfaces rolling market-return windows with Dynamic Resonance Rooting (DRR),
-aggregates structural metrics into MarketResonanceState, and defines no-lookahead regime policies.
+aggregates structural metrics into MarketResonanceState, and re-exports the no-lookahead regime
+policy, whose single implementation lives in :mod:`.portfolio.policy`.
 """
 
 import logging
@@ -13,6 +14,7 @@ import pandas as pd
 
 from .types import MarketResonanceState
 from .features.drr_features import DRRMarketFeatureGenerator
+from .portfolio.policy import PortfolioRegimePolicy
 
 logger = logging.getLogger(__name__)
 
@@ -47,77 +49,4 @@ def analyze_market_regime(
     return generator.transform(returns_window, as_of=timestamp)
 
 
-class PortfolioRegimePolicy:
-    """
-    Policy abstraction mapping MarketResonanceState to a portfolio risk policy mode.
-
-    Modes supported: 'standard' (e.g. Mean-Variance) vs 'high_resonance' (e.g. CVaR).
-
-    Threshold types:
-    - 'fixed': Fixed threshold on mean_depth
-    - 'expanding_percentile': Percentile threshold computed over expanding historical history
-    - 'rolling_percentile': Percentile threshold computed over rolling historical window
-    - 'z_score': Z-score threshold computed over historical history
-    """
-
-    def __init__(
-        self,
-        threshold_type: str = "expanding_percentile",
-        fixed_threshold: float = 0.70,
-        percentile: float = 80.0,
-        rolling_window: int = 252,
-        z_threshold: float = 1.0,
-        metric_name: str = "mean_depth",
-    ):
-        self.threshold_type = threshold_type
-        self.fixed_threshold = fixed_threshold
-        self.percentile = percentile
-        self.rolling_window = rolling_window
-        self.z_threshold = z_threshold
-        self.metric_name = metric_name
-
-        self._history: list[float] = []
-
-    def choose_policy(self, state: MarketResonanceState) -> str:
-        """
-        Determine policy mode ('standard' vs 'high_resonance') using only history available up to t.
-
-        Guarantees NO lookahead bias by appending current state metric AFTER computing regime threshold.
-        """
-        current_val = getattr(state, self.metric_name, state.mean_depth)
-
-        if self.threshold_type == "fixed":
-            is_high = current_val > self.fixed_threshold
-
-        elif self.threshold_type == "expanding_percentile":
-            if len(self._history) < 10:  # Warm-up fallback to fixed
-                is_high = current_val > self.fixed_threshold
-            else:
-                cutoff = float(np.percentile(self._history, self.percentile))
-                is_high = current_val > cutoff
-
-        elif self.threshold_type == "rolling_percentile":
-            if len(self._history) < 10:
-                is_high = current_val > self.fixed_threshold
-            else:
-                window = self._history[-self.rolling_window :]
-                cutoff = float(np.percentile(window, self.percentile))
-                is_high = current_val > cutoff
-
-        elif self.threshold_type == "z_score":
-            if len(self._history) < 10:
-                is_high = current_val > self.fixed_threshold
-            else:
-                hist = np.array(self._history)
-                mean = np.mean(hist)
-                std = np.std(hist)
-                z = (current_val - mean) / std if std > 1e-8 else 0.0
-                is_high = z > self.z_threshold
-
-        else:
-            raise ValueError(f"Unknown threshold_type: {self.threshold_type}")
-
-        # Update historical memory after making decision for t (Strict no-lookahead)
-        self._history.append(current_val)
-
-        return "high_resonance" if is_high else "standard"
+__all__ = ["PortfolioRegimePolicy", "analyze_market_regime"]

@@ -1,8 +1,10 @@
 """
 Walk-Forward Backtesting Framework & Exporter for DRR Quant Lab.
 
-Executes strict out-of-sample walk-forward portfolio rebalancing conditioned on DRR structural state.
-Ensures zero lookahead leakage and exports results to CSV and JSON.
+Executes strict out-of-sample walk-forward portfolio rebalancing conditioned on DRR structural state,
+books every trade through the exact drift-and-cost ledger in :mod:`.accounting`, and exports
+results to CSV and JSON. ``tests/test_quant_correctness.py`` rewrites the future of the input
+data and requires every output dated before the rewrite to stay bit-identical.
 """
 
 from dataclasses import dataclass, field
@@ -14,6 +16,7 @@ from typing import Dict, Any, List, Optional, Sequence, Union
 import numpy as np
 import pandas as pd
 
+from .accounting import simulate_ledger
 from .types import MarketData
 from .data.base import DEFAULT_OBSERVATION_UNIVERSE, DEFAULT_PORTFOLIO_UNIVERSE
 from .regimes import analyze_market_regime, PortfolioRegimePolicy, MarketResonanceState
@@ -47,15 +50,23 @@ class QuantMacroConfig:
 class BacktestResult:
     """Container holding out-of-sample backtest results and diagnostic histories."""
 
+    #: Daily net return after commissions.
     returns: pd.Series
+    #: Daily return of the held weights before commissions.
     gross_returns: pd.Series
+    #: Weights actually held over each day: the latest target, drifted with prices.
     weights: pd.DataFrame
     regimes: pd.Series
     resonance_states: pd.DataFrame
+    #: Two-way turnover in units of day-start NAV; nonzero only on rebalance days.
     turnover: pd.Series
     metrics: Dict[str, float]
     predictive_signal_analysis: Dict[str, Any]
     config: QuantMacroConfig
+    #: Target weights on rebalance days and ``NaN`` (hold) on every other day.
+    target_weights: Optional[pd.DataFrame] = None
+    #: Daily commission in units of day-start NAV.
+    transaction_costs: Optional[pd.Series] = None
 
     def export(self, output_dir: Union[str, Path]) -> None:
         """Export backtest results to CSV and JSON files."""
@@ -68,6 +79,7 @@ class BacktestResult:
                 "net_return": self.returns,
                 "gross_return": self.gross_returns,
                 "turnover": self.turnover,
+                "transaction_cost": self.transaction_costs,
                 "regime": self.regimes,
             }
         )
@@ -105,18 +117,27 @@ class WalkForwardBacktester:
     """
     Executes strict out-of-sample walk-forward portfolio rebalancing.
 
-    At each rebalance date t:
-      1. Slice trailing market returns <= t.
-      2. Compute DRR state on trailing window <= t.
-      3. Select policy mode using threshold derived ONLY from state history <= t.
-      4. Optimize portfolio weights using returns <= t.
-      5. Apply weights to subsequent out-of-sample period (t, t+1].
-      6. Calculate turnover and transaction costs from previous weights.
+    At each rebalance date t (a trading day):
+      1. Slice trailing market returns strictly before t (through the close of t-1).
+      2. Compute DRR state on that trailing window.
+      3. Select policy mode using a threshold derived ONLY from earlier states of this run.
+      4. Optimize portfolio weights using the same trailing returns.
+      5. Trade to those weights at the close of t-1; they earn day t's return.
+      6. Between rebalances the weights drift with prices; every trade, including the
+         one that undoes drift, pays ``transaction_cost_bps`` on its two-way turnover.
+
+    The portfolio starts in cash, so the first rebalance pays to build the position.
+    Each call to :meth:`run` starts a fresh regime policy: the policy's threshold
+    history is per run and never carries over from an earlier run.
     """
 
     def __init__(self, config: Optional[QuantMacroConfig] = None):
         self.config = config or QuantMacroConfig()
-        self.policy = PortfolioRegimePolicy(
+        #: Policy used by the most recent :meth:`run` (a fresh one per run).
+        self.policy = self._new_policy()
+
+    def _new_policy(self) -> PortfolioRegimePolicy:
+        return PortfolioRegimePolicy(
             threshold_type=self.config.threshold_type,
             fixed_threshold=self.config.fixed_threshold,
             percentile=self.config.percentile,
@@ -136,8 +157,14 @@ class WalkForwardBacktester:
             policy_override: Fixed policy name ('standard', 'high_resonance', 'equal_weight', 'spy')
                              to bypass DRR conditioning for baseline comparisons.
         """
+        # The regime threshold learns from the states it has seen. Sharing that
+        # history across runs would let a second run's early decisions see the
+        # first run's later states: lookahead through instance state.
+        self.policy = policy = self._new_policy()
+
         returns_obs = market_data.returns[market_data.observation_symbols]
-        returns_port = market_data.returns[market_data.portfolio_symbols]
+        symbols = list(market_data.portfolio_symbols)
+        returns_port = market_data.returns[symbols]
 
         dates = returns_obs.index
         n_days = len(dates)
@@ -156,19 +183,10 @@ class WalkForwardBacktester:
         if not rebalance_dates:
             raise ValueError("No valid rebalance dates found after applying lookback window.")
 
-        tc_factor = self.config.transaction_cost_bps / 10000.0
-
-        daily_net_returns = pd.Series(index=dates[dates.get_loc(rebalance_dates[0]) :], dtype=float)
-        daily_gross_returns = pd.Series(index=daily_net_returns.index, dtype=float)
-        daily_turnover = pd.Series(0.0, index=daily_net_returns.index)
-        daily_regimes = pd.Series(index=daily_net_returns.index, dtype=object)
-
-        weights_records = []
+        oos_index = dates[dates.get_loc(rebalance_dates[0]) :]
+        targets = pd.DataFrame(np.nan, index=oos_index, columns=symbols)
+        daily_regimes = pd.Series(index=oos_index, dtype=object)
         state_records = []
-
-        current_weights = pd.Series(
-            1.0 / len(market_data.portfolio_symbols), index=market_data.portfolio_symbols
-        )
 
         for i, reb_date in enumerate(rebalance_dates):
             reb_loc = dates.get_loc(reb_date)
@@ -179,8 +197,7 @@ class WalkForwardBacktester:
             )
             oos_dates = dates[reb_loc:next_reb_loc]
 
-            # 1. Trailing historical window strictly <= reb_date
-            hist_obs = returns_obs.iloc[reb_loc - self.config.lookback : reb_loc]
+            # 1. Trailing historical window strictly before reb_date
             hist_port = returns_port.iloc[reb_loc - self.config.lookback : reb_loc]
             hist_drr = returns_obs.iloc[reb_loc - self.config.depth_window : reb_loc]
 
@@ -202,7 +219,7 @@ class WalkForwardBacktester:
             if policy_override is not None:
                 selected_policy = policy_override
             else:
-                selected_policy = self.policy.choose_policy(drr_state)
+                selected_policy = policy.choose_policy(drr_state)
 
             # Record DRR state
             state_records.append(
@@ -221,11 +238,9 @@ class WalkForwardBacktester:
 
             # 4. Portfolio Optimization
             if selected_policy == "equal_weight":
-                new_weights = pd.Series(
-                    1.0 / len(market_data.portfolio_symbols), index=market_data.portfolio_symbols
-                )
+                new_weights = pd.Series(1.0 / len(symbols), index=symbols)
             elif selected_policy == "spy":
-                new_weights = pd.Series(0.0, index=market_data.portfolio_symbols)
+                new_weights = pd.Series(0.0, index=symbols)
                 if "SPY" in new_weights.index:
                     new_weights["SPY"] = 1.0
                 else:
@@ -239,29 +254,20 @@ class WalkForwardBacktester:
                     max_weight=self.config.max_weight,
                 )
 
-            # 5. Compute turnover on rebalance date
-            turnover_value = float((new_weights - current_weights).abs().sum())
-            current_weights = new_weights.copy()
-
-            for w_date in oos_dates:
-                weights_records.append(new_weights.rename(w_date))
-
-            # 6. Out-of-sample return generation
-            oos_returns = returns_port.loc[oos_dates]
-            gross_series = (oos_returns * new_weights).sum(axis=1)
-
-            # Apply transaction cost on the rebalance day
-            net_series = gross_series.copy()
-            if len(net_series) > 0:
-                net_series.iloc[0] -= turnover_value * tc_factor
-
-            daily_gross_returns.loc[oos_dates] = gross_series
-            daily_net_returns.loc[oos_dates] = net_series
-            daily_turnover.loc[reb_date] = turnover_value
+            # 5. Schedule the trade; the ledger books drift, turnover and costs.
+            targets.loc[reb_date] = new_weights.reindex(symbols).fillna(0.0).to_numpy()
             daily_regimes.loc[oos_dates] = selected_policy
 
-        weights_df = pd.DataFrame(weights_records)
-        weights_df = weights_df[~weights_df.index.duplicated(keep="first")]
+        ledger = simulate_ledger(
+            returns_port.loc[oos_index].to_numpy(),
+            targets.to_numpy(),
+            cost_bps=self.config.transaction_cost_bps,
+        )
+        daily_net_returns = pd.Series(ledger.net_returns, index=oos_index)
+        daily_gross_returns = pd.Series(ledger.gross_returns, index=oos_index)
+        daily_turnover = pd.Series(ledger.turnover, index=oos_index)
+        daily_costs = pd.Series(ledger.costs, index=oos_index)
+        weights_df = pd.DataFrame(ledger.held_weights, index=oos_index, columns=symbols)
 
         states_df = pd.DataFrame(state_records).set_index("timestamp")
 
@@ -292,6 +298,8 @@ class WalkForwardBacktester:
             metrics=metrics,
             predictive_signal_analysis=predictive_analysis,
             config=self.config,
+            target_weights=targets,
+            transaction_costs=daily_costs,
         )
 
     def _get_rebalance_dates(self, dates: pd.DatetimeIndex, freq: str) -> List[pd.Timestamp]:

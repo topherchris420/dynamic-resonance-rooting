@@ -2,7 +2,7 @@
 Portfolio Optimization Package Exports.
 """
 
-from .policy import DRRRegimePortfolioPolicy, annual_to_daily_rf
+from .policy import DRRRegimePortfolioPolicy, PortfolioRegimePolicy, annual_to_daily_rf
 from .riskfolio_adapter import RiskfolioAllocator
 
 
@@ -28,6 +28,7 @@ def optimize_portfolio(
 __all__ = [
     "annual_to_daily_rf",
     "DRRRegimePortfolioPolicy",
+    "PortfolioRegimePolicy",
     "RiskfolioAllocator",
     "optimize_portfolio",
 ]

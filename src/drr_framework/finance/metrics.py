@@ -7,11 +7,15 @@ and forward market behavior (realized vol, drawdowns, correlations).
 """
 
 import logging
-from typing import Dict, Any, Sequence, Optional, Union
+from typing import Any, Dict, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
 from scipy import stats
+
+from .accounting import max_drawdown_from_returns
+from .labels import forward_max_drawdown, forward_realized_volatility, overlap_lag
+from .validation.statistics import calculate_hac_standard_errors, circular_shift_rank_ic_test
 
 logger = logging.getLogger(__name__)
 
@@ -68,11 +72,9 @@ def calculate_performance_metrics(
         else 0.0
     )
 
-    # Max Drawdown & Calmar Ratio
-    wealth_index = (1.0 + r).cumprod()
-    peak = wealth_index.cummax()
-    drawdown = (wealth_index - peak) / peak
-    max_drawdown = float(drawdown.min())  # Negative number e.g. -0.20
+    # Max Drawdown & Calmar Ratio. The path starts at the initial capital of
+    # 1.0, so a loss on the first day is a drawdown from that capital.
+    max_drawdown = max_drawdown_from_returns(r.to_numpy())  # Negative number e.g. -0.20
     calmar = float(cagr / abs(max_drawdown)) if abs(max_drawdown) > 1e-8 else 0.0
 
     # VaR 95% and CVaR 95% (Historical)
@@ -83,6 +85,8 @@ def calculate_performance_metrics(
     # Turnover & Transaction Costs
     avg_turnover = float(turnover.mean()) if turnover is not None and not turnover.empty else 0.0
     total_turnover = float(turnover.sum()) if turnover is not None and not turnover.empty else 0.0
+    traded = turnover[turnover > 0] if turnover is not None else pd.Series(dtype=float)
+    avg_rebalance_turnover = float(traded.mean()) if len(traded) else 0.0
 
     if gross_returns is not None and not gross_returns.empty:
         total_tc = float((gross_returns - r).sum())
@@ -109,6 +113,7 @@ def calculate_performance_metrics(
         "historical_var_95": var_95,
         "historical_cvar_95": cvar_95,
         "average_turnover": avg_turnover,
+        "average_rebalance_turnover": avg_rebalance_turnover,
         "total_turnover": total_turnover,
         "total_transaction_costs": total_tc,
         "regime_switches": switches,
@@ -131,48 +136,85 @@ def _is_constant_series(s: pd.Series) -> bool:
     return False
 
 
+def _hac_slope_test(x: pd.Series, y: pd.Series, lag: int) -> Tuple[float, float]:
+    """Newey-West t-statistic and two-sided p-value for the slope of ``y`` on ``x``.
+
+    Both series are standardized first; the slope t-statistic is invariant to
+    that, and it keeps ``X'X`` well conditioned for tiny or huge scales.
+    """
+    xs = (x - x.mean()) / x.std(ddof=0)
+    ys = (y - y.mean()) / y.std(ddof=0)
+    _, _, t_stat = calculate_hac_standard_errors(xs, ys, max_lag=lag)
+    return float(t_stat), float(2.0 * stats.norm.sf(abs(t_stat)))
+
+
+def _rotation_pvalue(
+    x: pd.Series, y: pd.Series, min_shift: int, n_rotations: int, rng: np.random.Generator
+) -> float:
+    """Rotation p-value for the rank IC, or 1.0 when too short to rotate."""
+    if n_rotations < 1 or len(x) - 2 * min_shift < 1:
+        return 1.0
+    test = circular_shift_rank_ic_test(x.to_numpy(), y.to_numpy(), min_shift, n_rotations, rng)
+    return 1.0 if test is None else float(test[1])
+
+
 def validate_drr_predictive_signal(
     drr_states: pd.DataFrame,
     market_returns: pd.DataFrame,
     horizons: Sequence[int] = (5, 20, 60),
+    n_rotations: int = 199,
+    seed: int = 0,
 ) -> Dict[str, Any]:
     """
     Perform statistical analysis on the relationship between DRR resonance metrics at time t
-    and forward market behavior (forward realized volatility, forward drawdown, forward max correlation).
+    and forward market behavior (forward realized volatility and forward maximum drawdown).
+
+    Forward targets are built on the full return grid of ``market_returns`` and
+    only then read at the signal dates: the ``h``-day forward volatility at a
+    monthly signal date is the volatility of the next ``h`` *trading days*, not
+    of the next ``h`` signal dates. Consecutive forward windows overlap and DRR
+    states are persistent, so the i.i.d. Pearson and Spearman p-values are
+    reported only for reference. Two dependence-aware tests sit beside them:
+
+    * ``fwd_vol_hac_pvalue``: a Newey-West slope test whose lag covers the
+      overlap (``hac_lag``). It still over-rejects when both series are nearly
+      integrated (the spurious-regression problem).
+    * ``fwd_vol_rotation_pvalue``: the signal is rotated circularly against
+      the target, keeping its autocorrelation, with ``n_rotations`` draws.
+      Prefer this one for persistent signals.
 
     Args:
         drr_states: DataFrame containing DRR state variables indexed by timestamp
             (columns: mean_depth, network_density, depth_dispersion, agent_belief)
-        market_returns: DataFrame of asset returns indexed by timestamp
+        market_returns: DataFrame of asset returns on their native (e.g. daily)
+            grid, indexed by timestamp
         horizons: List of forward trading horizons (e.g., 5, 20, 60 days)
+        n_rotations: Circular rotations drawn for the rotation p-value.
+        seed: Seed for the rotations.
 
     Returns:
-        Dict containing Pearson, Spearman rank correlations, p-values, and regime-conditioned means.
+        Dict containing Pearson, Spearman rank correlations, and i.i.d., HAC and rotation p-values.
     """
     if drr_states.empty or market_returns.empty:
         return {"status": "insufficient_data"}
 
     # Align timestamps
-    common_idx = drr_states.index.intersection(market_returns.index)
+    common_idx = drr_states.index.intersection(market_returns.index).sort_values()
     if len(common_idx) < 30:
         return {"status": "insufficient_aligned_data"}
 
     states_df = drr_states.loc[common_idx]
-    returns_df = market_returns.loc[common_idx]
+    grid = market_returns.index
+    market_path = market_returns.mean(axis=1)
 
     results = {}
+    rng = np.random.default_rng(seed)
 
     for horizon in horizons:
-        # Calculate forward realized volatility across all market assets
-        fwd_vol = returns_df.rolling(window=horizon).std().mean(axis=1).shift(-horizon)
-
-        # Calculate forward max drawdown
-        market_wealth = (1.0 + returns_df.mean(axis=1)).cumprod()
-        fwd_dd = (
-            market_wealth.rolling(window=horizon)
-            .apply(lambda x: (x[-1] - x.max()) / x.max() if x.max() > 0 else 0.0, raw=True)
-            .shift(-horizon)
-        )
+        # Built on the daily grid, then sampled at the signal dates.
+        fwd_vol = forward_realized_volatility(market_returns, horizon).loc[common_idx]
+        fwd_dd = forward_max_drawdown(market_path, horizon).loc[common_idx]
+        hac_lag = overlap_lag(common_idx, grid, horizon)
 
         horizon_results = {}
 
@@ -192,8 +234,13 @@ def validate_drr_predictive_signal(
             ):
                 p_corr, p_pval = stats.pearsonr(x[valid_mask_vol], fwd_vol[valid_mask_vol])
                 s_corr, s_pval = stats.spearmanr(x[valid_mask_vol], fwd_vol[valid_mask_vol])
+                hac_t, hac_p = _hac_slope_test(x[valid_mask_vol], fwd_vol[valid_mask_vol], hac_lag)
+                rotation_p = _rotation_pvalue(
+                    x[valid_mask_vol], fwd_vol[valid_mask_vol], hac_lag + 1, n_rotations, rng
+                )
             else:
                 p_corr, p_pval, s_corr, s_pval = 0.0, 1.0, 0.0, 1.0
+                hac_t, hac_p, rotation_p = 0.0, 1.0, 1.0
 
             # Drawdown relationships
             if (
@@ -202,16 +249,23 @@ def validate_drr_predictive_signal(
                 and not _is_constant_series(fwd_dd[valid_mask_dd])
             ):
                 dd_p_corr, dd_p_pval = stats.pearsonr(x[valid_mask_dd], fwd_dd[valid_mask_dd])
+                _, dd_hac_p = _hac_slope_test(x[valid_mask_dd], fwd_dd[valid_mask_dd], hac_lag)
             else:
-                dd_p_corr, dd_p_pval = 0.0, 1.0
+                dd_p_corr, dd_p_pval, dd_hac_p = 0.0, 1.0, 1.0
 
             horizon_results[col] = {
                 "fwd_vol_pearson_corr": float(p_corr),
                 "fwd_vol_pearson_pvalue": float(p_pval),
                 "fwd_vol_spearman_corr": float(s_corr),
                 "fwd_vol_spearman_pvalue": float(s_pval),
+                "fwd_vol_hac_tstat": hac_t,
+                "fwd_vol_hac_pvalue": hac_p,
+                "fwd_vol_rotation_pvalue": rotation_p,
                 "fwd_drawdown_pearson_corr": float(dd_p_corr),
                 "fwd_drawdown_pvalue": float(dd_p_pval),
+                "fwd_drawdown_hac_pvalue": dd_hac_p,
+                "hac_lag": hac_lag,
+                "n_observations": int(valid_mask_vol.sum()),
             }
 
         results[f"horizon_{horizon}d"] = horizon_results

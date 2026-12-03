@@ -117,7 +117,7 @@ def run_quant_macro_lab(
     print("--------------------------------------------------")
     print(f"Regime switches:        {drr_m['regime_switches']}")
     print(f"Avg holding period:     {drr_m['average_holding_period_days']:.1f} days")
-    print(f"Avg turnover:           {drr_m['average_turnover']*100.0:.2f}% per rebalance")
+    print(f"Avg turnover:           {drr_m['average_rebalance_turnover']*100.0:.2f}% per rebalance")
     print(f"Mean resonance depth:   {states['mean_depth'].mean():.4f}")
     print(f"Avg network density:    {states['network_density'].mean():.4f}")
     print(f"High-resonance ratio:   {(drr_res.regimes == 'high_resonance').mean()*100.0:.1f}%")
