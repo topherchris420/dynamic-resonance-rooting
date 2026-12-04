@@ -49,6 +49,19 @@ In the moderate clean cell, 84 trials succeeded only for cross-correlation and z
 
 The 190 paired comparisons use exact two-sided McNemar tests with a single Holm adjustment across five baselines, 19 alternative cells and two endpoints. Paired pointwise intervals bound the difference of the two discordant proportions using Clopper–Pearson limits and a union bound. The methods share evaluation records. Rates condition on the fitted calibration set and the specified mix of delays. These synthetic results concern a circular integer-delay generator and one binary transition rule. Neither identifies cause, and neither estimates field performance.
 
+## AI-led computational replication
+
+A standalone NumPy implementation written from the published methods repeated the clean 512-sample, 25% linkage comparison on fresh records. The implementer knew the published results. The scoring functions saw only the signals. No outside research group participated.
+
+| Method | Blind exact recovery, fresh trials | Family alarms, fresh independent pairs |
+| --- | ---: | ---: |
+| Cross-correlation | 93/96 | 2/192 |
+| Common-null transfer entropy | 16/96 | 16/192 |
+
+All 16 transfer-entropy recoveries were also cross-correlation recoveries. The ranking repeated. The false-alarm counts describe one set of thresholds fitted to 399 separate calibration records. Calibration across repeated threshold fits remains open.
+
+[Download the replication package](../experiments/phase_linkage_replication/DRR-AI-Replication.zip) for the protocol, standalone script, per-trial scores and replay instructions.
+
 ## Replay
 
 From the patched project root, install the project and run:
