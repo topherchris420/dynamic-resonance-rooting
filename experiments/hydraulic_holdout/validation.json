@@ -1,0 +1,34 @@
+{
+  "all_paired_intervals_recomputed": true,
+  "all_reported_point_metrics_recomputed": true,
+  "freeze_commit": "0f6e75c62c8e4663cec7cb729ba2da1febb7f799",
+  "fresh_replay_byte_equal": true,
+  "independent_clean_venv_replay_byte_equal": true,
+  "legacy_suite_note": "The full repository suite passed 811 tests and skipped the optional live TypeSafe test, which requires an API key. An initial collection attempt lacked NetworkX; a subsequent trial used an incompatible optional Contingency version and failed 16 tests. Installing the repository's reviewed Contingency 0.2.3 dependency resolved all 16. These changes were confined to the regression-test environment. The eight new safeguard tests, both complete paired replays and the independent scorer also passed. The second replay used a newly installed virtual environment with the six scientific packages in requirements.lock.",
+  "new_safeguard_tests_passed": 8,
+  "repository_tests": {
+    "earlier_attempts": [
+      "Missing NetworkX during test collection.",
+      "With an incorrect optional Contingency dependency: 795 passed, 16 failed, 1 skipped; corrected to the pinned 0.2.3 for the full rerun."
+    ],
+    "passed": 811,
+    "six_registered_and_calibration_modules_passed": 92,
+    "skip": "optional live TypeSafe service test (requires API key)",
+    "skipped": 1
+  },
+  "runtime": {
+    "blas": "OpenBLAS 0.3.30, pthreads, SkylakeX, one thread",
+    "method": "Original execution, separate-process replay from a detached freeze checkout and legacy UCI download, plus fresh-venv replay from the modern UCI download.",
+    "python": "3.12.16",
+    "system": "Linux x86_64"
+  },
+  "sha256": {
+    "audit.json": "a86da7d866bef46d2d658cd51b69d37201292f0a3baf89acfa1d8ce060ddf12e",
+    "features.json": "c302527cfb1e38a2c0c0a0059b970902f6b022b47e37991690aa4181153d3754",
+    "predictions.csv": "2d0ea10c1362ce9daac006334c2215117121784229c34a5591f88b659be6b914",
+    "results.json": "839ba9614d8c418b72dd0555e8c0e4b8fc6ddb2e65d59465099db8d1a9732cda",
+    "tuning.json": "90d255da67a5fcd7582beb0e199da169a12fa69737771cbb98bf2eff47e55613"
+  },
+  "upstream_files_verified_unchanged": 431,
+  "verified_prediction_rows": 6840
+}
