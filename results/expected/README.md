@@ -21,6 +21,16 @@ the power to recover a known edge under long memory and the outcome of each
 hypothesis fixed before the run. Regenerate it and its Markdown companion with
 `python scripts/run_dependent_noise_study.py --output-dir results/expected`.
 
+`null_calibration_tuning.json` and `null_calibration_study.json` are the
+preregistered calibration of the Quant Lab's dependence-aware tests: false
+alarms, Wilson intervals and power of the circular rotation, non-wrapping
+truncated time shift, block bootstrap and block-t tests across persistence,
+sample size, overlapping horizons and volatility regimes. The first file holds
+the tuning chosen on calibration seeds; the second every reported number, from
+evaluation seeds. Regenerate them and the Markdown companion with
+`python scripts/run_null_calibration_study.py calibrate --workers 4`, then
+`evaluate` and `report`. See [the design and results](../../docs/null-calibration-study.md).
+
 `resonance_math_benchmark.json` is the preregistered phase and harmonic
 benchmark: false-relationship and detection rates of DRR rooting, conventional
 baselines, the experimental phase-synchrony test and its ablations on held-out
