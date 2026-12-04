@@ -1,10 +1,19 @@
-# DRR-EXT-HYD-001 | Private execution and replay
+# DRR-EXT-HYD-001 | Published benchmark and replay
 
 Read [REPORT.md](REPORT.md) for the primary finding, sensitivities, validation and limitations. The frozen [PREREGISTRATION.md](PREREGISTRATION.md) defines every scored arm. The freeze commit is `0f6e75c62c8e4663cec7cb729ba2da1febb7f799` and its parent is the unmodified DRR PR #106 merge `11294d8f839320626e6d0663f84a219aec5f610e`.
 
 ## Run
 
-From the repository root, use CPython 3.12.16 on CPU. In an unpacked review ZIP, the root README gives the command to reconstruct the working tree from the private Git bundle. Supply an existing validated ZIP or download it directly from UCI.
+For a byte-verified replay, use the [published results revision](https://github.com/topherchris420/dynamic-resonance-rooting/tree/29d8e590edbf2a57240bea22a9155ceeebdeb198), which contains the frozen source and expected results. The [public protocol freeze](https://github.com/topherchris420/dynamic-resonance-rooting/tree/37b520a5e0c429b47a79632ec5329c8c426851f6) precedes that revision. The maintained copy has formatting-only Python changes for repository CI; they intentionally do not change either historical revision or its checksums. Do not regenerate the registered checksums from the maintained copy.
+
+From a Git clone of this repository, open the byte-verified replay in a separate worktree:
+
+```bash
+git worktree add --detach ../drr-hyd-registered 29d8e590edbf2a57240bea22a9155ceeebdeb198
+cd ../drr-hyd-registered
+```
+
+Use CPython 3.12.16 on CPU. Supply an existing validated ZIP or download it directly from UCI.
 
 ```bash
 python -m venv .hyd-venv
@@ -37,3 +46,7 @@ Use a fresh output directory on each invocation. The runner checks the preregist
 | `test_hydraulic.py`, `verify_results.py`, `validation.json` | Safeguard tests, independent score checks, replay digests and repository-test results |
 
 The source data are available from the [UCI Machine Learning Repository](https://doi.org/10.24432/C5CW21). See [provenance.json](provenance.json) for attribution and licensing.
+
+## Interpretation limit: acquisition stability
+
+In the official profile annotations, all 756 cycles flagged as potentially transient had the optimal valve setting (100%). Sensor signals could therefore encode acquisition stability as a shortcut even when the flag is not an input. The registered results are unchanged and do not show whether this shortcut contributed to the gain. A stable-only matched comparison would be a follow-up, not a registered result. All four valve settings remain among the stable cycles in each of the 36 cooler, pump, and accumulator combinations.
