@@ -1,0 +1,138 @@
+{
+  "all_configurations": 144,
+  "all_cycles": 2205,
+  "all_runs": 194,
+  "duplicate_audit_zero_based": {
+    "candidate_count": 0,
+    "exact_pairs": [],
+    "near_pairs": []
+  },
+  "partitions": {
+    "chronological": {
+      "excluded_cycles": 212,
+      "holdout_cycles_by_rank": [
+        148,
+        100,
+        100,
+        90
+      ],
+      "holdout_groups_by_rank": [
+        10,
+        10,
+        10,
+        9
+      ],
+      "holdout_runs": 51,
+      "inner": [
+        {
+          "adjacent_cycle_overlap": 0,
+          "configuration_overlap": 0,
+          "duplicate_overlap": 0,
+          "test_cycles": 307,
+          "test_groups": 27,
+          "train_cycles": 1199,
+          "train_groups": 78
+        },
+        {
+          "adjacent_cycle_overlap": 0,
+          "configuration_overlap": 0,
+          "duplicate_overlap": 0,
+          "test_cycles": 496,
+          "test_groups": 26,
+          "train_cycles": 1016,
+          "train_groups": 79
+        },
+        {
+          "adjacent_cycle_overlap": 0,
+          "configuration_overlap": 0,
+          "duplicate_overlap": 0,
+          "test_cycles": 486,
+          "test_groups": 26,
+          "train_cycles": 1021,
+          "train_groups": 79
+        },
+        {
+          "adjacent_cycle_overlap": 0,
+          "configuration_overlap": 0,
+          "duplicate_overlap": 0,
+          "test_cycles": 266,
+          "test_groups": 26,
+          "train_cycles": 1242,
+          "train_groups": 79
+        }
+      ],
+      "outer": {
+        "adjacent_cycle_overlap": 0,
+        "configuration_overlap": 0,
+        "duplicate_overlap": 0,
+        "test_cycles": 438,
+        "test_groups": 39,
+        "train_cycles": 1555,
+        "train_groups": 105
+      }
+    },
+    "primary": {
+      "excluded_cycles": 65,
+      "holdout_cycles_by_rank": [
+        287,
+        70,
+        70,
+        70
+      ],
+      "holdout_groups_by_rank": [
+        7,
+        7,
+        7,
+        7
+      ],
+      "holdout_runs": 36,
+      "inner": [
+        {
+          "adjacent_cycle_overlap": 0,
+          "configuration_overlap": 0,
+          "duplicate_overlap": 0,
+          "test_cycles": 279,
+          "test_groups": 29,
+          "train_cycles": 1323,
+          "train_groups": 87
+        },
+        {
+          "adjacent_cycle_overlap": 0,
+          "configuration_overlap": 0,
+          "duplicate_overlap": 0,
+          "test_cycles": 320,
+          "test_groups": 29,
+          "train_cycles": 1281,
+          "train_groups": 87
+        },
+        {
+          "adjacent_cycle_overlap": 0,
+          "configuration_overlap": 0,
+          "duplicate_overlap": 0,
+          "test_cycles": 746,
+          "test_groups": 29,
+          "train_cycles": 851,
+          "train_groups": 87
+        },
+        {
+          "adjacent_cycle_overlap": 0,
+          "configuration_overlap": 0,
+          "duplicate_overlap": 0,
+          "test_cycles": 298,
+          "test_groups": 29,
+          "train_cycles": 1298,
+          "train_groups": 87
+        }
+      ],
+      "outer": {
+        "adjacent_cycle_overlap": 0,
+        "configuration_overlap": 0,
+        "duplicate_overlap": 0,
+        "test_cycles": 497,
+        "test_groups": 28,
+        "train_cycles": 1643,
+        "train_groups": 116
+      }
+    }
+  }
+}
