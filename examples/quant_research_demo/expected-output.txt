@@ -1,0 +1,4 @@
+Exact rational ledger: PASS; initial fee = 1/1001 rebalance fee = 1/20020
+Leakage controls: PASS (causal, planted leak, blind control)
+Synthetic matched OLS MSE: baseline 6.757570686e-06; augmented 7.188635847e-06; test rows 617
+Purged split: 919 train, 5 purged, 617 test; last train label ends 2019-08-14, test starts 2019-08-15

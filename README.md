@@ -6,6 +6,8 @@ On 1,096 daily entry dates for BTC and ETH, adding DRR features to ridge regress
 
 [Inspect the holdout results](results/expected/financial_holdout/report.md) · [Replay the study](#replay-the-financial-holdout) · [Try the browser lab](https://dynamic-resonance-rooting.vercel.app/#lab) · [Read the paper](paper/drr-v3/main.pdf)
 
+**[Run the standalone quantitative research demo](examples/quant_research_demo/)** to audit a rebalance by hand, catch a deliberately leaky forecast feature, and compare two models on the same 617 held-out synthetic dates. The folder runs independently with Python, NumPy and pandas. Its forecast target is simulated volatility. The registered market evidence is reported below.
+
 ## The financial holdout
 
 The forecast target was the one-day open-to-open return on BTCUSDT and ETHUSDT. A signal computed after the close on day *t* could enter at the open on *t+2* and exit at the open on *t+3*. That intervening day keeps the simulated trade from filling at the same instant the last input becomes available.
