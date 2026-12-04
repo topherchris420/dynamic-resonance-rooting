@@ -2,7 +2,8 @@
 
 The Quant Lab tests whether a signal ``x_t`` predicts a forward target ``y_t``
 (realized volatility over the next ``h`` grid rows) with
-:func:`~drr_framework.finance.validation.statistics.circular_shift_rank_ic_test`:
+:func:`~drr_framework.finance.validation.statistics.circular_shift_rank_ic_test`
+(as it stood when the study ran; see :func:`study_rotation_drr`):
 the signal is rotated circularly against the target by at least one forward
 window, and the rank IC is compared with the rotated ICs. The correctness audit
 measured 7.5% false alarms at a nominal 5% on persistent AR(1) pairs and asked
@@ -16,8 +17,11 @@ pair, so methods are compared on common random numbers.
 Methods
 -------
 ``rotation_drr``
-    The Quant Lab test exactly as implemented: ``n_rotations`` offsets drawn
-    with replacement from ``[m, n - m]``.
+    The Quant Lab test exactly as implemented when the study ran:
+    ``n_rotations`` offsets drawn with replacement from ``[m, n - m]``, however
+    few are admissible. :func:`study_rotation_drr` freezes that version, so the
+    committed artifacts replay after the library stopped drawing with
+    replacement when ``K <= n_rotations`` (the H4 remedy).
 ``rotation_exhaustive``
     The same randomization distribution enumerated: every admissible offset
     once, through one FFT. No Monte Carlo error.
@@ -72,7 +76,6 @@ from scipy import stats
 
 from ...calibration import wilson_interval
 from ..metrics import _hac_slope_test
-from .statistics import circular_shift_rank_ic_test
 
 SCHEMA_VERSION = "drr-null-calibration-study-v1"
 
@@ -444,6 +447,33 @@ def shuffle_pvalue(
     return float((1 + np.count_nonzero(null >= abs(observed) - 1e-12)) / (draws + 1))
 
 
+def study_rotation_drr(
+    x: np.ndarray, y: np.ndarray, min_shift: int, n_rotations: int, rng: np.random.Generator
+) -> Optional[float]:
+    """The rotation p-value as the Quant Lab computed it when this study ran.
+
+    A frozen copy of ``circular_shift_rank_ic_test`` before the H4 remedy:
+    ``n_rotations`` offsets are always drawn with replacement, even when fewer
+    are admissible. ``None`` when either input is constant. Kept so that the
+    committed ``rotation_drr`` counts and replay prefixes stay reproducible.
+    """
+    x_rank = stats.rankdata(np.asarray(x, dtype=float))
+    y_rank = stats.rankdata(np.asarray(y, dtype=float))
+    n = len(x_rank)
+    if len(y_rank) != n:
+        raise ValueError("x and y must have the same length")
+    if n - 2 * min_shift < 1 or min_shift < 1:
+        raise ValueError("Series too short for the requested minimum rotation")
+    if np.ptp(x_rank) == 0 or np.ptp(y_rank) == 0:
+        return None
+    zx = (x_rank - x_rank.mean()) / x_rank.std()
+    zy = (y_rank - y_rank.mean()) / y_rank.std()
+    ic = float(np.mean(zx * zy))
+    shifts = rng.integers(min_shift, n - min_shift + 1, size=n_rotations)
+    null = np.array([np.mean(np.roll(zx, int(shift)) * zy) for shift in shifts])
+    return (1.0 + float(np.sum(np.abs(null) >= abs(ic)))) / (n_rotations + 1.0)
+
+
 def _method_rng(seq: np.random.SeedSequence, label: str) -> np.random.Generator:
     key = zlib.crc32(label.encode("utf-8"))
     return np.random.default_rng(
@@ -472,8 +502,8 @@ def run_methods(
         rng = _method_rng(seq, label)
         p = float("nan")
         if name == "rotation_drr":
-            test = circular_shift_rank_ic_test(x, y, min_shift, draws, rng)
-            p = float("nan") if test is None else float(test[1])
+            test = study_rotation_drr(x, y, min_shift, draws, rng)
+            p = float("nan") if test is None else float(test)
         elif name == "rotation_exhaustive":
             p = rotation_exhaustive_pvalue(zx, zy, min_shift)
         elif name == "rotation_full_group":

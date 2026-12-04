@@ -136,6 +136,10 @@ two runs report different dates instead of skipping them.
   exclusion band, the wrap seam, and drawing offsets with replacement when
   few are admissible. The non-wrapping truncated time shift held its size in
   every stationary cell but had little power with overlapping targets.
+  The third cause is now fixed. When no more offsets are admissible than
+  rotations requested, `circular_shift_rank_ic_test` uses each offset once
+  instead of drawing with replacement, so its p-value can no longer fall
+  below `1 / (K + 1)`. The band and the seam remain.
 - The HAC p-value still over-rejects when signal and target are both nearly
   integrated (34% at 5% in the D6 setting; 38.3% on 10,000 replicas in the
   study). It is reported for reference only. `fwd_vol_rotation_pvalue` is far

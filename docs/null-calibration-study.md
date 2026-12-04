@@ -297,6 +297,16 @@ evidence supports, and how far each one goes:
 4. **With integrated series, difference first.** This is an improvement, not
    yet a proven fix (H5).
 
+**Follow-up after the study (not preregistered).** The library's
+`circular_shift_rank_ic_test` no longer draws offsets with replacement when
+`K ≤ n_rotations`; it uses every admissible offset once, as
+`rotation_exhaustive` does, and its p-value floor becomes `1 / (K + 1)`. This
+removes the H4 defect (23.1% → 0% at K = 11) and leaves the band and the seam,
+so rotation still over-rejects in the other cells. The `rotation_drr` column
+above is the version that ran, frozen as `study_rotation_drr` so the committed
+artifacts still replay. Calls with `K > n_rotations`, including the audit's D5
+and D6 settings, are unchanged draw for draw.
+
 ### Limitations
 
 - **The GARCH power alternative is not covariance-stationary at β ≥ 0.4.**

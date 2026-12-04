@@ -101,15 +101,30 @@ def circular_shift_rank_ic_test(
 ) -> Optional[Tuple[float, float, np.ndarray]]:
     """Spearman IC of ``x`` with ``y`` and its two-sided p-value under circular rotation.
 
-    ``x`` is rotated by offsets drawn uniformly from ``[min_shift, n - min_shift]``,
-    which keeps its autocorrelation and marginal distribution and breaks only
-    its alignment with ``y``. Pick ``min_shift`` at least as long as the overlap
-    between consecutive targets. Spearman IC is the Pearson correlation of
-    ranks, and ranking commutes with rotation, so every rotated IC is one dot
-    product of standardized rank vectors. The p-value carries the +1 correction.
+    ``x`` is rotated by offsets in ``[min_shift, n - min_shift]``, which keeps
+    its autocorrelation and marginal distribution and breaks only its alignment
+    with ``y``. Pick ``min_shift`` at least as long as the overlap between
+    consecutive targets. Spearman IC is the Pearson correlation of ranks, and
+    ranking commutes with rotation, so every rotated IC is one dot product of
+    standardized rank vectors. The p-value carries the +1 correction.
+
+    When there are no more admissible offsets ``K = n - 2 min_shift + 1`` than
+    ``n_rotations``, every offset is used once and ``rng`` is not consumed. The
+    p-value is then ``(1 + #{|IC_s| >= |IC|}) / (K + 1)`` with no Monte Carlo
+    error, and it can never fall below ``1 / (K + 1)``. Drawing with replacement
+    from so few offsets reported ``1 / (n_rotations + 1)`` whenever the observed
+    alignment beat all of them: 23% false alarms at nominal 5% with ``K = 11``
+    (``docs/null-calibration-study.md``, H4). Otherwise ``n_rotations`` offsets
+    are drawn uniformly with replacement.
+
+    The test is not exact for an ordinary stationary signal. The exclusion band
+    and the wrap-around seam make it over-reject when either series is
+    persistent and ``n`` is small; the calibration study measured 5–16% at a
+    nominal 5% on stationary AR(1) nulls. Treat its p-value as approximate.
 
     Returns:
         ``(ic, p_value, null_ics)``, or ``None`` when either input is constant.
+        ``null_ics`` has ``min(K, n_rotations)`` entries.
     """
     x_rank = stats.rankdata(np.asarray(x, dtype=float))
     y_rank = stats.rankdata(np.asarray(y, dtype=float))
@@ -123,9 +138,13 @@ def circular_shift_rank_ic_test(
     zx = (x_rank - x_rank.mean()) / x_rank.std()
     zy = (y_rank - y_rank.mean()) / y_rank.std()
     ic = float(np.mean(zx * zy))
-    shifts = rng.integers(min_shift, n - min_shift + 1, size=n_rotations)
+    admissible = n - 2 * min_shift + 1
+    if admissible <= n_rotations:
+        shifts = np.arange(min_shift, n - min_shift + 1)
+    else:
+        shifts = rng.integers(min_shift, n - min_shift + 1, size=n_rotations)
     null = np.array([np.mean(np.roll(zx, int(shift)) * zy) for shift in shifts])
-    p_value = (1.0 + float(np.sum(np.abs(null) >= abs(ic)))) / (n_rotations + 1.0)
+    p_value = (1.0 + float(np.sum(np.abs(null) >= abs(ic)))) / (len(shifts) + 1.0)
     return ic, p_value, null
 
 
