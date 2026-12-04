@@ -1,12 +1,19 @@
 # Dynamic Resonance Rooting
 
-Dynamic Resonance Rooting (DRR) is a Python framework for measuring which frequencies persist in a time series and which signals tend to lead others. Its financial experiments ask a narrower question. **Does knowing the rhythm or lag improve a forecast on dates held out from model selection?**
+Dynamic Resonance Rooting (DRR) is a Python framework for measuring which frequencies persist in time series and which signals tend to lead others. Its benchmarks ask a practical question: **when does that structure improve predictions on data the model hasn’t seen?**
 
-On 1,096 daily entry dates for BTC and ETH, adding DRR features to ridge regression reduced mean squared error by **about 0.08%** versus plain ridge. The protocol required at least **1%** against every baseline. The study records the claim as **not supported** and publishes the forecasts, positions and tests behind that decision.
+[Try the browser lab](https://dynamic-resonance-rooting.vercel.app/#lab) · [Run the Python quick start](#quick-start) · [Read the paper](paper/drr-v3/main.pdf)
 
-[Inspect the holdout results](results/expected/financial_holdout/report.md) · [Replay the study](#replay-the-financial-holdout) · [Try the browser lab](https://dynamic-resonance-rooting.vercel.app/#lab) · [Read the paper](paper/drr-v3/main.pdf)
+## Two holdouts, two outcomes
 
-**[Run the standalone quantitative research demo](examples/quant_research_demo/)** to audit a rebalance by hand, catch a deliberately leaky forecast feature, and compare two models on the same 617 held-out synthetic dates. The folder runs independently with Python, NumPy and pandas. Its forecast target is simulated volatility. The registered market evidence is reported below.
+| Test | What happened | Inspect or replay |
+| --- | --- | --- |
+| **Hydraulic valve classification** | Adding DRR to conventional features raised macro-F1 from **0.7974 to 0.8972** on 497 held-out cycles across 28 operating configurations. The gain met the study’s preset criterion. | [Results](experiments/hydraulic_holdout/REPORT.md) · [Replay](experiments/hydraulic_holdout/README.md#run) |
+| **BTC and ETH return forecasts** | Adding DRR to ridge regression reduced mean squared error by about **0.08%** on 1,096 held-out entry dates. The protocol required at least **1%** against every baseline. **Not supported.** | [Results](results/expected/financial_holdout/report.md) · [Replay](#replay-the-financial-holdout) |
+
+The hydraulic gain applies to one rig. All 756 potentially transient cycles in the dataset had an optimal valve label, so the model may have picked up how the rig was operated. A stable-only comparison has not been run. [Acquisition caveat](experiments/hydraulic_holdout/README.md#interpretation-limit-acquisition-stability)
+
+**[Run the standalone quantitative research demo](examples/quant_research_demo/)** to audit a rebalance, catch a deliberately leaky feature, and compare two models on 617 held-out synthetic dates. It runs independently with Python, NumPy and pandas. It is a reproducible example, not evidence of market performance.
 
 ## The financial holdout
 
@@ -116,6 +123,7 @@ Use a fresh output directory. The CLI writes a Markdown report and a JSON record
 | How often does rooting find structure in independent noise? | The default circular-shift test was near its nominal false-alarm rate on the tested stationary long-memory processes. Every tested null failed on random walks. | [Calibration](DRR_BENCHMARKS.md) · [Dependent-noise study](docs/MATH_RESEARCH.md) |
 | Can estimators recover a planted lag from two signals with matched individual spectra? | At 25% linkage with 512 clean samples, blind lag recovery under common calibration was 8/96 for DRR transfer entropy and 92/96 for cross-correlation. On a binary transition fixture, DRR and a transition-specific correlation both recovered 96/96. | [Methods and comparisons](docs/phase-linkage-comparison.md) · [Notebook](notebooks/Phase_Linkage_Comparison.ipynb) |
 | Does the framework reproduce its original findings? | A fresh implementation recovered all 12 preregistered findings. A separate long-run reverse-correlation check missed its tolerance. | [Manuscript](paper/drr-v3/main.pdf) · [Reconstruction and replay](results/expected/v3_reconstruction/README.md#replay-the-registered-study) |
+| Did the UCI hydraulic valve test pass? | **Supported on this rig.** The paired configuration-bootstrap 95% interval for the macro-F1 gain was +0.0309 to +0.1835. | [Benchmark report](experiments/hydraulic_holdout/REPORT.md) · [Frozen replay](experiments/hydraulic_holdout/README.md#run) |
 | Did the external NOAA wind-series test pass? | **Not supported.** The full DRR detector exceeded the registered false-alarm tolerance on the QBO holdout. | [External evidence](docs/external-evidence.md) · [Result artifact](results/expected/qbo_structural_change_benchmark.json) |
 
 <a id="how-the-pieces-fit"></a>
