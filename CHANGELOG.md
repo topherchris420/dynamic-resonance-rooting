@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `circular_shift_rank_ic_test` (and the Quant Lab's `fwd_vol_rotation_pvalue` and
+  `run_negative_controls`, which call it) now enumerates every admissible offset when
+  there are no more of them than `n_rotations`, instead of drawing with replacement.
+  With K = 11 admissible offsets the old draw reported p = 1/200 whenever the observed
+  alignment beat all 11, a 23.1% false-alarm rate at nominal 5% (null-calibration study,
+  H4). Calls with more offsets than rotations are unchanged. The study keeps the version
+  it measured as `null_calibration.study_rotation_drr`, so its artifacts still replay.
+
 ### Added
 - Preregistered DRR-Mellin hidden-mode recovery benchmark
   (`drr_framework.mellin_recovery_benchmark`, `scripts/run_mellin_recovery_benchmark.py`,

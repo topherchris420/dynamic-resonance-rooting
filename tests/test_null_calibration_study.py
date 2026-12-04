@@ -125,13 +125,24 @@ def test_politis_white_length_grows_with_persistence_and_respects_its_cap():
     assert white < mild < strong <= np.ceil(min(3 * np.sqrt(500), 500 / 3))
 
 
-def test_run_methods_calls_the_quant_lab_rotation_itself():
+def test_run_methods_calls_the_frozen_study_rotation():
     rng = np.random.default_rng(9)
     x, y = rng.normal(size=120), rng.normal(size=120)
     seq = nc.trial_seed(1, "development", "unit", 0)
     p = nc.run_methods(x, y, 6, {"rotation_drr": {"method": "rotation_drr"}}, seq, 99)
-    direct = circular_shift_rank_ic_test(x, y, 6, 99, nc._method_rng(seq, "rotation_drr"))
-    assert p["rotation_drr"] == direct[1]
+    frozen = nc.study_rotation_drr(x, y, 6, 99, nc._method_rng(seq, "rotation_drr"))
+    assert p["rotation_drr"] == frozen
+
+
+def test_frozen_rotation_matches_the_library_whenever_offsets_outnumber_draws():
+    """The H4 remedy only changes the library when K <= n_rotations."""
+    rng = np.random.default_rng(15)
+    for n, m, draws in [(120, 6, 99), (400, 20, 99), (252, 12, 199)]:
+        x, y = rng.normal(size=n), rng.normal(size=n)
+        assert n - 2 * m + 1 > draws
+        frozen = nc.study_rotation_drr(x, y, m, draws, np.random.default_rng(n))
+        library = circular_shift_rank_ic_test(x, y, m, draws, np.random.default_rng(n))
+        assert frozen == library[1]
 
 
 # ------------------------------------------------------------------ simulators
@@ -190,14 +201,29 @@ def test_full_group_rotation_is_exact_on_a_circular_signal_and_the_band_is_not()
 def test_drawing_offsets_with_replacement_is_anticonservative_when_few_exist():
     """H4 in miniature: K = 5 admissible offsets on i.i.d. data, where rotation is exact."""
     rng = np.random.default_rng(14)
-    drr = exhaustive = 0
+    drr = library = exhaustive = 0
     trials = 1500
     for _ in range(trials):
         x, y = rng.normal(size=30), rng.normal(size=30)
-        drr += circular_shift_rank_ic_test(x, y, 13, 199, rng)[1] <= 0.05
+        drr += nc.study_rotation_drr(x, y, 13, 199, rng) <= 0.05
+        library += circular_shift_rank_ic_test(x, y, 13, 199, rng)[1] <= 0.05
         exhaustive += nc.rotation_exhaustive_pvalue(nc._ranks_z(x), nc._ranks_z(y), 13) <= 0.05
     assert drr / trials > 0.12  # the observed alignment beats all 5 offsets 1/6 of the time
     assert exhaustive == 0  # the smallest honest p-value is 1/6
+    assert library == 0  # the library now enumerates the 5 offsets instead of drawing
+
+
+def test_library_rotation_enumerates_few_offsets_exactly():
+    rng = np.random.default_rng(16)
+    for n, m in [(30, 13), (130, 60), (41, 5)]:
+        x, y = rng.normal(size=n), rng.normal(size=n)
+        state = np.random.default_rng(0)
+        before = state.bit_generator.state
+        ic, p, null = circular_shift_rank_ic_test(x, y, m, 199, state)
+        assert state.bit_generator.state == before  # no draws were needed
+        assert len(null) == n - 2 * m + 1
+        assert p == pytest.approx(nc.rotation_exhaustive_pvalue(nc._ranks_z(x), nc._ranks_z(y), m))
+        assert p >= 1.0 / (n - 2 * m + 2)
 
 
 # ------------------------------------------------------------------ seeds and runner
