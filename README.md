@@ -13,6 +13,8 @@ Dynamic Resonance Rooting (DRR) is a Python framework for measuring which freque
 
 All 756 potentially transient hydraulic cycles had the optimal valve setting. In a **retrospective stable-only refit** on the same rig and frozen partitions, adding DRR raised macro-F1 from **0.7945 to 0.9117** on 280 stable holdout cycles. Cycle and equal-configuration weighting gave the same gain, **+0.1172** (paired 95% interval **+0.0431 to +0.2060**). Depth alone scored **0.9713**. Adding rooting alone to conventional features gave no clear gain. Independent validation on fresh acquisitions remains open. [Stable-only results and replay](experiments/hydraulic_stable/README.md)
 
+A [follow-up on feature and model choice](experiments/hydraulic_depth_controls/) found that matching both the 70-column pool and Extra Trees split budget narrowed the original gap. A stronger, selected spectral baseline scored **0.9892** vs **0.9713** for depth at the same nominal split budget. This was the same reused holdout, not independent validation or evidence of a unique resonance mechanism.
+
 **[Run the standalone quantitative research demo](examples/quant_research_demo/)** to audit a rebalance, catch a deliberately leaky feature, and compare two models on 617 held-out synthetic dates. It runs independently with Python, NumPy and pandas. It is a reproducible example, not evidence of market performance.
 
 ## The financial holdout

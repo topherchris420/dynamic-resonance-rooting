@@ -1,0 +1,35 @@
+{
+  "study": "Hydraulic depth and baseline controls",
+  "status": "retrospective; no independent validation",
+  "reference_snapshot": "ad88355c44873bd7e171bff106564d600d363286",
+  "python": "3.12.16",
+  "packages": {
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "scikit-learn": "1.8.0",
+    "joblib": "1.5.3",
+    "threadpoolctl": "3.6.0",
+    "pandas": "2.2.3"
+  },
+  "full_archive_replays": 2,
+  "concurrent_arms_per_replay": [
+    6,
+    4
+  ],
+  "identical_uncompressed_artifact_sha256": {
+    "audit.json": "c0be3aae1f2afeb41cf909d625eb7ac824e2ab531646d1c5754da76d3deef615",
+    "predictions.csv": "11488ed8de98e042eda8941fe0965804358a819b2ae88c811e4991d846c8fd10",
+    "results.json": "26c06511b31db6f43260fbe6d9fd1f914cecf3e95fb79818c838b34e288f5ac1",
+    "tuning.json": "1ee729e92a18bc1931052b226e81c71d2efbe4e63ffdcd93745e030396fac3e0"
+  },
+  "independent_prediction_rescore": {
+    "prediction_rows": 19026,
+    "split_arms": 62,
+    "historical_predictions_exactly_reproduced": 840
+  },
+  "fast_fixture_tests": {
+    "controls": 3,
+    "original_hydraulic_holdout": 8,
+    "stable_only": 3
+  }
+}
