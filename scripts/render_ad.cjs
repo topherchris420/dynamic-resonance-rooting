@@ -43,8 +43,8 @@ const URL = process.env.DRR_AD_URL || 'http://127.0.0.1:8765/assets/film/ad/inde
 
   const ffmpeg = spawn('ffmpeg', [
     '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
-    ...(audio ? ['-i', audio, '-c:a', 'aac', '-b:a', '192k', '-shortest'] : []),
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output,
+    ...(audio ? ['-i', audio, '-c:a', 'aac', '-b:a', '160k', '-shortest'] : []),
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '25', '-tune', 'animation', '-vf', 'hqdn3d=4:4:8:8', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output,
   ], { stdio: ['pipe', 'inherit', 'inherit'] });
   const total = Math.round(duration * FPS);
   for (let i = 0; i < total; i++) {

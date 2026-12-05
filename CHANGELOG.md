@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The browser lab adds one-click experiments (weak link, no link, pure rhythm, noisy
   sensor), Reset, shareable settings in the URL with **Copy link**, and a plain-language
   "How to read these results" panel.
+- New 60-second film, *Everything Resonates*, linked at the top of the README. It is
+  rendered frame by frame from `assets/film/ad/index.html` with a synthesized soundtrack
+  (`scripts/render_ad.cjs`, `scripts/make_ad_audio.py`); every figure comes from the README.
 - The README leads with a four-step quick start (browser, known example, your own CSV,
   Python API), CSV requirements and how to read the output; study detail follows.
 
