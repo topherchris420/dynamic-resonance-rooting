@@ -1,0 +1,32 @@
+{
+  "study": "DRR-EXT-HYD-002",
+  "analysis": "retrospective, same rig and frozen partitions",
+  "repository_base": "68cbbba987ba7dd81c3a0c665cea46de4592df26",
+  "python": "3.12.16",
+  "packages": {
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "scikit-learn": "1.8.0",
+    "pandas": "2.2.3",
+    "joblib": "1.5.3",
+    "threadpoolctl": "3.6.0"
+  },
+  "source_archive_sha256": "24128aad2ee45eea7e6b63ebbd9992cdf25d0483a2cebefbfc13bc69079af1f2",
+  "frozen_split_sha256": "738ce4825bcec3a50354134487f7c4d5b331c3a201433226bb845593fa472386",
+  "feature_matrix_sha256_le_float64": "d4dc803ec439e73f651d10c9f51f3a3651c56db7ef2a9259a0e373319d23c770",
+  "archive_to_output_runs": 2,
+  "byte_identical_artifacts": {
+    "audit.json": "e5a5769163451d80005c103daf9e2c8af0544b590f62f891b8d801da79b81cf4",
+    "predictions.csv": "dffa2e56502050da1acd9ed6199848245a7aea04a37e9809cca4d64b6f1aec8d",
+    "results.json": "17673b547ecdf68cc78782a928d6ba73033b1d3c352fe7a6677c020bd86d2016",
+    "tuning.json": "e6d801e3112b55edc683e547645d1f9fce27cce31f88dfa9989c63df9cbae809"
+  },
+  "prediction_rows_independently_rescored": 5278,
+  "stable_safeguard_tests": 3,
+  "reference_safeguard_tests": 8,
+  "repository_pytest": {
+    "passed": 815,
+    "skipped": 1,
+    "warnings": 2
+  }
+}
