@@ -22,13 +22,13 @@ const URL = process.env.DRR_AD_URL || 'http://127.0.0.1:8765/assets/film/ad/inde
   const audio = args.includes('--audio') ? args[args.indexOf('--audio') + 1] : null;
   const optionValues = new Set([framesAt && args[args.indexOf('--frames') + 1], audio].filter(Boolean));
   const output = args.find((a) => !a.startsWith('--') && !optionValues.has(a))
-    || path.join(__dirname, '..', 'assets', 'film', 'drr-everything-resonates-60s.mp4');
+    || path.join(__dirname, '..', 'assets', 'film', 'drr-where-it-starts.mp4');
 
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-  await page.goto(URL, { waitUntil: 'networkidle' });
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForFunction(() => [...document.images].every((img) => img.complete));
+  await page.goto(URL, { waitUntil: 'load', timeout: 120000 });
+  await page.evaluate(() => (window.ready || document.fonts.ready).then(() => true));
+  await page.waitForTimeout(300);
   const stage = await page.$('#stage');
   const duration = await page.evaluate(() => window.DURATION);
 
