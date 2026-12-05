@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Everything Resonates · DRR film source</title>
+<!--
+  Source for assets/film/drr-everything-resonates-60s.mp4.
+  Every frame is a pure function of time t (seconds): scripts/render_ad.cjs
+  calls window.renderFrame(t) for each frame and encodes the result.
+  Open this file over HTTP to preview it in real time.
+  Every figure shown comes from README.md and the committed result artifacts.
+-->
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root { --ink:#050807; --surface:#0b100e; --paper:#e8e9e4; --paper2:#b9beb7; --muted:#7d877f; --acid:#c9ff45; --warn:#ff8a5b; --line:rgba(232,233,228,.13); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:#000; }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden; background:var(--ink); color:var(--paper); font-family:Manrope, Inter, sans-serif; }
+  canvas { position:absolute; left:0; top:0; pointer-events:none; }
+  .scene { position:absolute; inset:0; opacity:0; will-change:opacity, transform, clip-path; }
+  .over { margin:0; font:500 22px 'DM Mono', monospace; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+  .over b { color:var(--acid); font-weight:500; }
+  h1, h2 { font-family:Syne, sans-serif; font-weight:700; letter-spacing:-.035em; margin:0; line-height:.96; }
+  h2 { font-size:96px; }
+  em { font-style:normal; color:var(--acid); }
+  .mono { font-family:'DM Mono', monospace; }
+  .w { display:inline-block; will-change:transform, opacity, filter; }
+  .chip { display:inline-flex; align-items:center; gap:14px; padding:15px 24px; border:1px solid rgba(232,233,228,.25); border-radius:999px; font:500 26px 'DM Mono', monospace; color:var(--paper); background:rgba(11,16,14,.88); }
+  .chip i { width:13px; height:13px; border-radius:50%; background:var(--acid); box-shadow:0 0 18px var(--acid); }
+  .lede { font-size:31px; line-height:1.45; color:var(--paper2); margin:30px 0 0; }
+  .card3d { position:absolute; border-radius:22px; overflow:hidden; border:1px solid rgba(232,233,228,.18); background:var(--surface); box-shadow:0 60px 160px rgba(0,0,0,.75), 0 0 0 1px rgba(201,255,69,.06); transform-style:preserve-3d; }
+  .card3d img { position:absolute; left:0; top:0; width:100%; }
+  .glare { position:absolute; inset:0; background:linear-gradient(115deg, transparent 30%, rgba(255,255,255,.07) 45%, transparent 60%); }
+  .cursor { position:absolute; width:34px; height:34px; border-radius:50%; border:3px solid #fff; background:rgba(255,255,255,.2); box-shadow:0 6px 20px rgba(0,0,0,.6); margin:-17px 0 0 -17px; }
+  .ripple { position:absolute; border-radius:50%; border:3px solid var(--acid); }
+  .term { position:absolute; border-radius:22px; border:1px solid rgba(232,233,228,.18); background:#070b09; box-shadow:0 60px 160px rgba(0,0,0,.75); overflow:hidden; }
+  .term-bar { height:54px; display:flex; align-items:center; gap:10px; padding:0 22px; border-bottom:1px solid var(--line); }
+  .term-bar i { width:13px; height:13px; border-radius:50%; background:#2a302d; }
+  .term-bar span { margin-left:14px; font:400 18px 'DM Mono', monospace; color:var(--muted); }
+  .term pre { margin:0; padding:30px 34px; font:400 25px/1.55 'DM Mono', monospace; color:var(--paper2); white-space:pre; }
+  .term .p, .term .a { color:var(--acid); } .term .hi { color:var(--paper); }
+  .caret { display:inline-block; width:13px; height:28px; background:var(--acid); vertical-align:-5px; }
+  .panel { position:absolute; top:330px; width:800px; height:560px; padding:48px 54px; border-radius:26px; border:1px solid var(--line); background:linear-gradient(180deg, rgba(20,28,24,.9), rgba(8,12,10,.9)); }
+  .tag { display:inline-block; padding:9px 18px; border-radius:999px; font:500 21px 'DM Mono', monospace; letter-spacing:.08em; }
+  .panel h3 { font:700 46px Syne, sans-serif; letter-spacing:-.02em; margin:26px 0 0; }
+  .num { font:500 92px 'DM Mono', monospace; letter-spacing:-.04em; margin:22px 0 4px; }
+  .panel p { font-size:25px; line-height:1.4; color:var(--paper2); margin:0; }
+  .bar { position:absolute; left:54px; height:22px; border-radius:6px; }
+  .barlabel { position:absolute; left:54px; font:400 19px 'DM Mono', monospace; color:var(--muted); }
+  #flash { position:absolute; inset:0; background:#f3ffd6; opacity:0; mix-blend-mode:screen; }
+  #vignette { position:absolute; inset:0; background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); pointer-events:none; }
+  #fade { position:absolute; inset:0; background:#000; opacity:0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="fx" width="1920" height="1080"></canvas>
+
+  <!-- 0 · cold open -->
+  <section class="scene" id="open">
+    <div style="position:absolute;left:0;right:0;top:640px;text-align:center">
+      <h1 style="font-size:104px" data-words>Everything that moves</h1>
+      <h1 style="font-size:104px;margin-top:10px" data-words><em>has a rhythm.</em></h1>
+    </div>
+  </section>
+
+  <!-- 1 · signal storm -->
+  <section class="scene" id="storm">
+    <div style="position:absolute;left:120px;top:110px">
+      <p class="over"><b>∿</b> Turbines · heartbeats · markets · rivers · servers</p>
+      <h2 style="margin-top:30px;font-size:120px" data-words>A world made</h2>
+      <h2 style="font-size:120px" data-words><em>of signals.</em></h2>
+    </div>
+  </section>
+
+  <!-- 2 · the question -->
+  <section class="scene" id="question">
+    <div style="position:absolute;left:120px;top:90px">
+      <h1 id="q-title" style="font-size:150px;font-weight:800">WHO MOVES <em>FIRST?</em></h1>
+    </div>
+    <p id="q-cap" class="mono" style="position:absolute;left:120px;top:1000px;margin:0;font-size:24px;color:var(--muted)">correlation at each lag · dim_0 leads dim_1 by <span style="color:var(--acid)">2 samples</span></p>
+  </section>
+
+  <!-- 3 · spectrum -->
+  <section class="scene" id="spectrum">
+    <div style="position:absolute;left:120px;top:100px">
+      <p class="over"><b>Step 1</b> · Spectrum</p>
+      <h2 style="margin-top:24px" data-words>Find the <em>rhythm.</em></h2>
+    </div>
+  </section>
+
+  <!-- 4 · rooting + surrogates -->
+  <section class="scene" id="network">
+    <div style="position:absolute;left:120px;top:100px">
+      <p class="over"><b>Step 2</b> · Rooting</p>
+      <h2 style="margin-top:24px" data-words>Test it against <em>chance.</em></h2>
+    </div>
+    <p id="n-count" class="mono" style="position:absolute;left:1150px;top:410px;margin:0;font-size:28px;color:var(--paper2)"></p>
+    <p id="n-verdict" class="mono" style="position:absolute;left:1150px;top:960px;margin:0;font-size:28px;color:var(--acid)">real link beats all 99 · p = 0.01</p>
+  </section>
+
+  <!-- 5 · title -->
+  <section class="scene" id="title">
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+      <svg id="t-logo" width="150" height="150" viewBox="0 0 40 40"><circle cx="20" cy="20" r="4" fill="#c9ff45"/><path d="M20 5a15 15 0 0 1 15 15M20 35A15 15 0 0 1 5 20" fill="none" stroke="#c9ff45" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <h1 id="t-name" style="margin-top:50px;font-size:132px;font-weight:800;max-width:1500px">Dynamic Resonance Rooting</h1>
+      <p id="t-sub" class="mono" style="margin:40px 0 0;font-size:30px;letter-spacing:.18em;text-transform:uppercase;color:var(--paper2)">Find the rhythm <span style="color:var(--acid)">·</span> Find who leads <span style="color:var(--acid)">·</span> Prove it isn't chance</p>
+    </div>
+  </section>
+
+  <!-- 6 · browser lab -->
+  <section class="scene" id="lab">
+    <div style="position:absolute;left:120px;top:170px;width:560px">
+      <p class="over"><b>01</b> · Zero install</p>
+      <h2 style="margin-top:26px;font-size:88px">Play with the <em>truth.</em></h2>
+      <p class="lede">Hide a link between signals. Watch DRR find it, live, in your browser.</p>
+      <div id="l-c1" class="chip" style="margin-top:40px"><i></i>Recovered the true edge</div><br />
+      <div id="l-c2" class="chip" style="margin-top:18px"><i style="background:var(--paper);box-shadow:none"></i>No link → correctly silent</div><br />
+      <div id="l-c3" class="chip" style="margin-top:18px"><i style="background:var(--muted);box-shadow:none"></i>Copy link · share the setup</div>
+    </div>
+    <div style="position:absolute;left:760px;top:0;width:1160px;height:1080px;perspective:2200px">
+      <div class="card3d" id="l-card" style="left:20px;top:150px;width:1100px;height:899px">
+        <img id="l-img1" src="lab-default.jpg" alt="" />
+        <img id="l-img2" src="lab-nolink.jpg" alt="" style="opacity:0" />
+        <div class="ripple" id="l-ripple"></div>
+        <div class="cursor" id="l-cursor"></div>
+        <div class="glare" id="l-glare"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · terminal -->
+  <section class="scene" id="term">
+    <div style="position:absolute;left:120px;top:170px;width:640px">
+      <p class="over"><b>02</b> · Your data</p>
+      <h2 style="margin-top:26px;font-size:88px">Point it at <em>any CSV.</em></h2>
+      <p class="lede">Rhythms, resonance depth and who-leads-whom in one command. Every run is reproducible.</p>
+    </div>
+    <div style="position:absolute;left:780px;top:0;width:1140px;height:1080px;perspective:2200px">
+      <div class="term" id="t-term" style="left:40px;top:170px;width:1040px;height:740px">
+        <div class="term-bar"><i></i><i></i><i></i><span>~/my-project</span></div>
+        <pre id="t-pre"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · evidence -->
+  <section class="scene" id="honest">
+    <div style="position:absolute;left:120px;top:96px">
+      <p class="over"><b>03</b> · Evidence</p>
+      <h2 style="margin-top:22px;font-size:88px">We publish <em>the misses too.</em></h2>
+    </div>
+    <div class="panel" id="h-p1" style="left:120px">
+      <span class="tag" style="background:var(--acid);color:var(--ink)">SUPPORTED</span>
+      <h3>Hydraulic valve faults</h3>
+      <div class="num"><span id="h-n1">0.797</span></div>
+      <p>macro-F1 on 497 held-out cycles,<br />conventional features + DRR</p>
+      <div class="barlabel" style="top:418px">without DRR · 0.797</div>
+      <div class="bar" id="h-b1" style="top:446px;background:#3a423d"></div>
+      <div class="barlabel" style="top:480px;color:var(--acid)">with DRR · 0.897</div>
+      <div class="bar" id="h-b2" style="top:508px;background:var(--acid);box-shadow:0 0 24px rgba(201,255,69,.5)"></div>
+    </div>
+    <div class="panel" id="h-p2" style="left:1000px">
+      <span class="tag" style="border:1px solid var(--warn);color:var(--warn)">NOT SUPPORTED</span>
+      <h3>BTC &amp; ETH forecasts</h3>
+      <div class="num"><span id="h-n2">0.00</span>%</div>
+      <p>error reduction on 1,096 held-out days.<br />The protocol required 1%.</p>
+      <div class="barlabel" style="top:418px">required · 1%</div>
+      <div class="bar" style="top:446px;width:640px;background:rgba(232,233,228,.06)"></div>
+      <div class="bar" id="h-req" style="top:440px;width:3px;height:34px;background:var(--paper)"></div>
+      <div class="barlabel" style="top:480px;color:var(--warn)">achieved · 0.08%</div>
+      <div class="bar" id="h-b3" style="top:508px;background:var(--warn)"></div>
+    </div>
+    <p id="h-foot" class="mono" style="position:absolute;left:120px;top:960px;margin:0;font-size:26px;color:var(--muted)">Every result ships with its data, protocol and a one-command replay.</p>
+  </section>
+
+  <!-- 9 · call to action -->
+  <section class="scene" id="cta">
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+      <svg id="c-logo" width="120" height="120" viewBox="0 0 40 40"><circle cx="20" cy="20" r="4" fill="#c9ff45"/><path d="M20 5a15 15 0 0 1 15 15M20 35A15 15 0 0 1 5 20" fill="none" stroke="#c9ff45" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <h1 style="margin-top:44px;font-size:120px" data-words>Find the rhythm.</h1>
+      <h1 style="font-size:120px" data-words><em>Test the lead.</em></h1>
+      <div id="c-url" class="chip" style="margin-top:60px;font-size:34px;padding:22px 38px;border-color:var(--acid)"><i></i>dynamic-resonance-rooting.vercel.app</div>
+      <p id="c-gh" class="mono" style="margin:32px 0 0;font-size:25px;color:var(--muted)">Open source · MIT · github.com/topherchris420/dynamic-resonance-rooting</p>
+    </div>
+  </section>
+
+  <div id="flash"></div>
+  <canvas id="grain" width="1920" height="1080"></canvas>
+  <div id="vignette"></div>
+  <div id="fade"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const DURATION = 60;
+  const W = 1920, H = 1080;
+  const ACID = '#c9ff45', PAPER = '#e8e9e4', MUTED = '#7d877f', WARN = '#ff8a5b';
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const seg = (t, a, b) => clamp((t - a) / (b - a));
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const ease = (x) => 1 - Math.pow(1 - x, 3);
+  const easeIO = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const back = (x) => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+
+  // ------------------------------------------------------------ timeline
+  const S = {
+    open: [0, 5.2], storm: [5.0, 11.2], question: [10.8, 16.2], spectrum: [16.0, 22.2],
+    network: [22.0, 28.05], title: [28.0, 32.4], lab: [32.2, 39.4], term: [39.0, 45.4],
+    honest: [45.2, 52.4], cta: [52.2, 60],
+  };
+  const fadeWin = (t, [a, b], fi = 0.5, fo = 0.45) =>
+    Math.min(a === 0 ? 1 : seg(t, a, a + fi), b >= DURATION ? 1 : 1 - seg(t, b - fo, b));
+  const local = (t, name) => t - S[name][0];
+
+  // ------------------------------------------------------- deterministic noise
+  const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  const vnoise = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return (hash(i) * (1 - u) + hash(i + 1) * u) * 2 - 1; };
+  const signal = (x) => Math.sin(x * 0.9) * 0.6 + Math.sin(x * 2.3 + 1.1) * 0.22 + vnoise(x * 1.7) * 0.42 + vnoise(x * 5.1 + 40) * 0.16;
+
+  // ------------------------------------------------------------ word reveal
+  document.querySelectorAll('[data-words]').forEach((el) => {
+    const wrap = (node) => {
+      [...node.childNodes].forEach((child) => {
+        if (child.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          child.textContent.split(/(\s+)/).forEach((part) => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { frag.append(part); return; }
+            const span = document.createElement('span'); span.className = 'w'; span.textContent = part; frag.append(span);
+          });
+          child.replaceWith(frag);
+        } else wrap(child);
+      });
+    };
+    wrap(el);
+  });
+  // letters for the big question and the title
+  for (const id of ['q-title', 't-name']) {
+    const el = $(id);
+    const wrapLetters = (node) => {
+      [...node.childNodes].forEach((child) => {
+        if (child.nodeType === 3) {
+          // letters grouped per word, so lines only break between words
+          const frag = document.createDocumentFragment();
+          child.textContent.split(/(\s+)/).forEach((part) => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { frag.append(' '); return; }
+            const word = document.createElement('span'); word.style.whiteSpace = 'nowrap'; word.style.display = 'inline-block';
+            [...part].forEach((ch) => { const span = document.createElement('span'); span.className = 'w'; span.textContent = ch; word.append(span); });
+            frag.append(word);
+          });
+          child.replaceWith(frag);
+        } else wrapLetters(child);
+      });
+    };
+    wrapLetters(el);
+  }
+  function revealWords(sceneId, t, start, step = 0.11, dur = 0.55, dist = 60) {
+    $(sceneId).querySelectorAll('[data-words] .w').forEach((w, i) => {
+      const p = seg(t, start + i * step, start + i * step + dur);
+      w.style.opacity = p;
+      w.style.transform = `translateY(${(1 - ease(p)) * dist}px)`;
+      w.style.filter = `blur(${(1 - p) * 12}px)`;
+    });
+  }
+  function revealLetters(el, t, start, step, dur, mode) {
+    el.querySelectorAll('.w').forEach((w, i) => {
+      const p = seg(t, start + i * step, start + i * step + dur);
+      w.style.opacity = p;
+      if (mode === 'drop') w.style.transform = `translateY(${(1 - back(p)) * -120}px) rotate(${(1 - p) * -14}deg)`;
+      else w.style.transform = `translateY(${(1 - ease(p)) * 80}px) scale(${lerp(1.6, 1, ease(p))})`;
+      w.style.filter = `blur(${(1 - p) * 16}px)`;
+    });
+  }
+  const rise = (el, p, dist = 40) => { el.style.opacity = p; el.style.transform = `translateY(${(1 - ease(p)) * dist}px)`; };
+
+  // ------------------------------------------------------------ canvas
+  const g = $('fx').getContext('2d');
+  function polyline(fn, x0, x1, step = 4) {
+    g.beginPath();
+    for (let x = x0; x <= x1; x += step) { const y = fn(x); x === x0 ? g.moveTo(x, y) : g.lineTo(x, y); }
+  }
+  function glowStroke(color, width, blur, alpha = 1) {
+    g.save(); g.globalAlpha = alpha; g.strokeStyle = color; g.lineWidth = width; g.lineJoin = 'round'; g.lineCap = 'round';
+    g.shadowColor = color; g.shadowBlur = blur; g.stroke(); g.restore();
+  }
+  function grid(alpha) {
+    g.save(); g.strokeStyle = `rgba(232,233,228,${0.045 * alpha})`; g.lineWidth = 1;
+    for (let x = 0; x <= W; x += 96) { g.beginPath(); g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, H); g.stroke(); }
+    for (let y = 0; y <= H; y += 96) { g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(W, y + 0.5); g.stroke(); }
+    g.restore();
+  }
+  function text(str, x, y, font, color, align = 'left', alpha = 1) {
+    g.save(); g.globalAlpha = alpha; g.font = font; g.fillStyle = color; g.textAlign = align; g.fillText(str, x, y); g.restore();
+  }
+
+  // 0 · heartbeat out of a single point
+  const ecg = (x) => {
+    const k = ((x % 300) + 300) % 300;
+    const spike = k > 140 && k < 175 ? (k < 152 ? (k - 140) / 12 * -1 : k < 162 ? -1 + (k - 152) / 10 * 2.6 : 1.6 - (k - 162) / 13 * 1.6) : 0;
+    return spike * 120 + Math.sin(x / 40) * 4;
+  };
+  function drawOpen(t, a) {
+    const cx = W / 2, cy = 470;
+    const beat = (t - 1.2) / 0.9;
+    const pulse = t > 1.2 ? Math.exp(-((beat % 1) * 6)) : 0;
+    const reach = ease(seg(t, 1.0, 3.6)) * (W / 2 + 40);
+    g.save(); g.globalAlpha = a;
+    if (reach > 0) {
+      polyline((x) => cy + ecg(x - cx) * clamp(1 - Math.abs(x - cx) / (W / 2) * 0.35), cx - reach, cx + reach, 3);
+      glowStroke(ACID, 4, 22, 1);
+    }
+    g.fillStyle = ACID; g.shadowColor = ACID; g.shadowBlur = 40;
+    g.beginPath(); g.arc(cx, cy, 9 + 10 * pulse + 4 * ease(seg(t, 0, 0.8)), 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 3; i++) {
+      const r = ((t * 0.9 + i / 3) % 1);
+      g.globalAlpha = a * (1 - r) * 0.5 * seg(t, 0.2, 1);
+      g.strokeStyle = ACID; g.lineWidth = 2; g.shadowBlur = 0;
+      g.beginPath(); g.arc(cx, cy, 20 + r * 260, 0, Math.PI * 2); g.stroke();
+    }
+    g.restore();
+  }
+
+  // 1 · storm of signals in depth, collapsing into two
+  const STORM = Array.from({ length: 72 }, (_, i) => {
+    const z = 0.2 + 0.8 * hash(i * 3.1);
+    return { z, y: 90 + hash(i * 7.7) * 900, speed: 50 + 260 * z, amp: 8 + 64 * z, scale: 26 + 44 * z,
+      acid: hash(i * 9.3) > 0.86, off: i * 13.7 };
+  }).sort((p, q) => p.z - q.z);
+  function drawStorm(t, a) {
+    const u = local(t, 'storm');
+    const enter = ease(seg(u, 0, 1.2));
+    const collapse = easeIO(seg(t, 10.0, 11.2));
+    for (const [i, s] of STORM.entries()) {
+      const appear = ease(seg(u, (i % 18) * 0.03, 0.8 + (i % 18) * 0.03));
+      const target = s.acid ? 470 : 690;
+      const alpha = (0.06 + 0.55 * s.z * s.z) * appear * a * (1 - collapse * 0.92);
+      if (alpha < 0.004) continue;
+      polyline((x) => {
+        const yy = s.y + signal((x + t * s.speed) / s.scale + s.off) * s.amp * enter;
+        return lerp(yy, target + signal((x + t * 60) / 38) * 70, collapse);
+      }, 0, W, 6);
+      g.save(); g.globalAlpha = alpha; g.strokeStyle = s.acid ? ACID : PAPER; g.lineWidth = 0.8 + 2.8 * s.z;
+      if (s.acid && s.z > 0.6) { g.shadowColor = ACID; g.shadowBlur = 16; }
+      g.stroke(); g.restore();
+    }
+    // flickering domain labels
+    const labels = [['turbine.vibration', 1300, 300], ['heart.rr_interval', 1500, 560], ['btc.close', 1220, 780], ['river.flow_m3s', 1580, 900], ['cpu.load', 1400, 180], ['qbo.wind_30hpa', 1150, 960]];
+    labels.forEach(([s, x, y], i) => {
+      const p = seg(u, 0.6 + i * 0.45, 1.0 + i * 0.45) * (1 - seg(u, 3.6 + i * 0.3, 4.0 + i * 0.3));
+      if (p > 0) text(s, x, y, "400 22px 'DM Mono', monospace", i % 2 ? PAPER : ACID, 'left', p * 0.75 * a * (1 - collapse));
+    });
+  }
+
+  // 2 · two signals + correlation at each lag
+  const LAGPX = 2 * 34;
+  const corr = (l) => clamp(0.9 * Math.exp(-((l - 2) ** 2) / 1.1) + 0.1 * (hash(l * 5.3 + 2) - 0.3) + (l === 2 ? 0.05 : 0), 0.03, 1);
+  function drawQuestion(t, a) {
+    const u = local(t, 'question');
+    const fn0 = (x) => 470 + signal((x + t * 60) / 38) * 70;
+    const fn1 = (x) => 690 + signal((x - LAGPX + t * 60) / 38) * 70;
+    g.save(); g.globalAlpha = a;
+    polyline(fn0, 0, W, 4); glowStroke(ACID, 4, 18);
+    polyline(fn1, 0, W, 4); glowStroke(PAPER, 4, 10, 0.9);
+    text('dim_0', 120, 395, "500 22px 'DM Mono', monospace", ACID);
+    text('dim_1', 120, 615, "500 22px 'DM Mono', monospace", PAPER);
+    // a scanning window sliding over lags
+    const scan = seg(u, 2.6, 4.4);
+    if (scan > 0 && scan < 1) {
+      const x = lerp(300, 1620, scan);
+      g.fillStyle = 'rgba(201,255,69,0.07)'; g.fillRect(x - 60, 360, 120, 420);
+    }
+    // correlation bars
+    const base = 960, cx = 1240;
+    for (let l = -6; l <= 6; l++) {
+      const p = ease(seg(u, 2.6 + (l + 6) * 0.13, 3.0 + (l + 6) * 0.13));
+      const h = corr(l) * 130 * p;
+      const x = cx + l * 46;
+      const peak = l === 2;
+      g.fillStyle = peak ? ACID : 'rgba(232,233,228,0.35)';
+      if (peak) { g.shadowColor = ACID; g.shadowBlur = 24 * p; }
+      g.fillRect(x - 15, base - h, 30, h); g.shadowBlur = 0;
+      text(String(l), x, base + 32, "400 18px 'DM Mono', monospace", peak ? ACID : MUTED, 'center', p);
+    }
+    const pk = ease(seg(u, 4.5, 5.0));
+    if (pk > 0) text('lag +2 · strongest', cx + 2 * 46, base - corr(2) * 130 - 22, "500 22px 'DM Mono', monospace", ACID, 'center', pk);
+    g.restore();
+  }
+
+  // 3 · waveform → spectrum, peak ring, depth gauge
+  const BARS = 72, PEAK = 18;
+  const spec = (b) => 0.05 + 0.06 * hash(b * 2.1) + 0.92 * Math.exp(-((b - PEAK) ** 2) / 2.4) + 0.2 * Math.exp(-((b - 55) ** 2) / 1.6);
+  function drawSpectrum(t, a) {
+    const u = local(t, 'spectrum');
+    const x0 = 120, x1 = 1180, base = 940, maxH = 500, bw = (x1 - x0) / BARS;
+    g.save(); g.globalAlpha = a;
+    const melt = easeIO(seg(u, 0.6, 1.5));
+    if (melt < 1) {
+      polyline((x) => lerp(640 + signal((x + t * 60) / 38) * 120, base, melt), x0, x1, 4);
+      glowStroke(ACID, 4, 18, 1 - melt * 0.8);
+    }
+    for (let b = 0; b < BARS; b++) {
+      const p = back(seg(u, 1.0 + b * 0.018, 1.6 + b * 0.018));
+      const h = spec(b) * maxH * Math.max(0, p);
+      const x = x0 + b * bw;
+      const isPeak = Math.abs(b - PEAK) <= 1;
+      const grad = g.createLinearGradient(0, base - h, 0, base);
+      grad.addColorStop(0, isPeak ? ACID : 'rgba(201,255,69,0.75)'); grad.addColorStop(1, 'rgba(201,255,69,0.08)');
+      g.fillStyle = grad;
+      if (isPeak) { g.shadowColor = ACID; g.shadowBlur = 30; }
+      g.fillRect(x + 1.5, base - h, bw - 3.5, h); g.shadowBlur = 0;
+    }
+    g.fillStyle = 'rgba(232,233,228,0.2)'; g.fillRect(x0, base + 1, x1 - x0, 1);
+    [['0 Hz', 0], ['25 Hz', 0.25], ['50 Hz', 0.5], ['75 Hz', 0.75], ['100 Hz', 1]].forEach(([s, f]) =>
+      text(s, x0 + f * (x1 - x0), base + 36, "400 19px 'DM Mono', monospace", MUTED, f === 0 ? 'left' : f === 1 ? 'right' : 'center', seg(u, 1.4, 2)));
+    const px = x0 + (PEAK + 0.5) * bw, py = base - spec(PEAK) * maxH;
+    const ring = seg(u, 2.4, 3.2);
+    if (ring > 0) {
+      for (let i = 0; i < 3; i++) {
+        const r = ((u * 0.8 + i / 3) % 1);
+        g.globalAlpha = a * (1 - r) * ring * 0.7; g.strokeStyle = ACID; g.lineWidth = 2;
+        g.beginPath(); g.arc(px, py, 14 + r * 120, 0, Math.PI * 2); g.stroke();
+      }
+      g.globalAlpha = a;
+      text('12.5 Hz', px + 26, py - 30, "500 34px 'DM Mono', monospace", ACID, 'left', ring);
+      text('dominant rhythm', px + 26, py + 6, "400 20px 'DM Mono', monospace", PAPER, 'left', ring * 0.8);
+    }
+    // depth gauge
+    const gp = seg(u, 2.8, 4.6), gx = 1560, gy = 600, R = 190;
+    const show = ease(seg(u, 2.4, 3.0));
+    if (show > 0) {
+      g.globalAlpha = a * show;
+      g.lineCap = 'round'; g.lineWidth = 22; g.strokeStyle = 'rgba(232,233,228,0.08)';
+      g.beginPath(); g.arc(gx, gy, R, Math.PI * 0.75, Math.PI * 2.25); g.stroke();
+      const v = 0.96 * easeIO(gp);
+      g.strokeStyle = ACID; g.shadowColor = ACID; g.shadowBlur = 30;
+      g.beginPath(); g.arc(gx, gy, R, Math.PI * 0.75, Math.PI * 0.75 + Math.PI * 1.5 * v); g.stroke(); g.shadowBlur = 0;
+      for (let k = 0; k <= 10; k++) {
+        const ang = Math.PI * 0.75 + Math.PI * 1.5 * (k / 10);
+        g.strokeStyle = 'rgba(232,233,228,0.25)'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(gx + Math.cos(ang) * (R - 34), gy + Math.sin(ang) * (R - 34)); g.lineTo(gx + Math.cos(ang) * (R - 46), gy + Math.sin(ang) * (R - 46)); g.stroke();
+      }
+      text(v.toFixed(2), gx, gy + 24, "700 96px Syne, sans-serif", PAPER, 'center');
+      text('RESONANCE DEPTH', gx, gy + 76, "500 20px 'DM Mono', monospace", MUTED, 'center');
+      text('how strong and steady the rhythm is', gx, gy + R + 70, "400 22px Manrope, sans-serif", MUTED, 'center', seg(u, 4.6, 5.2));
+    }
+    g.restore();
+  }
+
+  // 4 · rooting graph + 99 surrogates
+  const NODES = [[340, 560, 'dim_0'], [880, 560, 'dim_1'], [610, 880, 'dim_2']];
+  const PAIRS = [[0, 1], [1, 0], [0, 2], [2, 0], [1, 2], [2, 1]];
+  const SURR = Array.from({ length: 99 }, (_, j) => 0.1 + 0.2 * ((hash(j * 1.3) + hash(j * 2.7 + 5) + hash(j * 4.1 + 9)) / 3) + 0.05 * hash(j * 8.8));
+  function arrow(x0, y0, x1, y1, color, width, alpha, glow, progress = 1) {
+    const ang = Math.atan2(y1 - y0, x1 - x0), r = 62;
+    const sx = x0 + Math.cos(ang) * r, sy = y0 + Math.sin(ang) * r;
+    const exFull = x1 - Math.cos(ang) * r, eyFull = y1 - Math.sin(ang) * r;
+    const ex = lerp(sx, exFull, progress), ey = lerp(sy, eyFull, progress);
+    // gentle curve so A→B and B→A don't overlap
+    const mx = (sx + ex) / 2 - Math.sin(ang) * 40, my = (sy + ey) / 2 + Math.cos(ang) * 40;
+    g.save(); g.globalAlpha = alpha; g.strokeStyle = color; g.fillStyle = color; g.lineWidth = width; g.lineCap = 'round';
+    if (glow) { g.shadowColor = color; g.shadowBlur = glow; }
+    g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(mx, my, ex, ey); g.stroke();
+    if (progress > 0.95) {
+      const ha = Math.atan2(ey - my, ex - mx);
+      g.beginPath(); g.moveTo(ex, ey); g.lineTo(ex - Math.cos(ha - 0.45) * 26, ey - Math.sin(ha - 0.45) * 26); g.lineTo(ex - Math.cos(ha + 0.45) * 26, ey - Math.sin(ha + 0.45) * 26); g.closePath(); g.fill();
+    }
+    g.restore();
+  }
+  function drawNetwork(t, a) {
+    const u = local(t, 'network');
+    g.save(); g.globalAlpha = a;
+    NODES.forEach(([x, y, label], i) => {
+      const p = back(seg(u, 0.4 + i * 0.15, 1.0 + i * 0.15));
+      if (p <= 0) return;
+      g.save(); g.translate(x, y); g.scale(p, p);
+      g.fillStyle = '#0b100e'; g.strokeStyle = i === 0 ? ACID : PAPER; g.lineWidth = 3;
+      if (i === 0) { g.shadowColor = ACID; g.shadowBlur = 26; }
+      g.beginPath(); g.arc(0, 0, 58, 0, Math.PI * 2); g.fill(); g.stroke(); g.restore();
+      text(label, x, y + 9, "500 26px 'DM Mono', monospace", PAPER, 'center', clamp(p));
+    });
+    // surrogate flicker
+    const k = Math.floor(seg(u, 1.3, 4.1) * 99);
+    const active = u > 1.3 && u < 4.2;
+    if (active) {
+      for (let e = 0; e < 3; e++) {
+        const [i, j] = PAIRS[Math.floor(hash(k * 3 + e) * PAIRS.length)];
+        arrow(NODES[i][0], NODES[i][1], NODES[j][0], NODES[j][1], PAPER, 2, 0.12 + 0.2 * hash(k + e * 7), 0);
+      }
+    }
+    $('n-count').textContent = u < 1.3 ? '' : `surrogate ${String(Math.max(1, Math.min(99, k + (u > 4.1 ? 1 : 0)))).padStart(2, '0')} / 99 · shuffled in time`;
+    // histogram of surrogate maxima vs the observed link
+    const hx0 = 1150, hx1 = 1800, hb = 900, bins = 26, bwid = (hx1 - hx0) / bins;
+    const show = seg(u, 1.0, 1.4);
+    if (show > 0) {
+      g.globalAlpha = a * show;
+      g.fillStyle = 'rgba(232,233,228,0.2)'; g.fillRect(hx0, hb + 1, hx1 - hx0, 1);
+      text('0', hx0, hb + 32, "400 18px 'DM Mono', monospace", MUTED);
+      text('link strength →', hx1, hb + 32, "400 18px 'DM Mono', monospace", MUTED, 'right');
+      const counts = new Array(bins).fill(0);
+      for (let j = 0; j < Math.min(99, k + (u > 4.1 ? 1 : 0)); j++) counts[Math.floor(SURR[j] / 0.8 * bins)] += 1;
+      counts.forEach((c, b) => { if (c) { g.fillStyle = 'rgba(232,233,228,0.55)'; g.fillRect(hx0 + b * bwid + 2, hb - c * 13, bwid - 4, c * 13); } });
+      const ox = hx0 + 0.62 / 0.8 * (hx1 - hx0);
+      const op = ease(seg(u, 1.2, 1.8));
+      g.strokeStyle = ACID; g.lineWidth = 3; g.setLineDash([10, 10]); g.shadowColor = ACID; g.shadowBlur = 16;
+      g.beginPath(); g.moveTo(ox, hb); g.lineTo(ox, lerp(hb, 580, op)); g.stroke(); g.setLineDash([]); g.shadowBlur = 0;
+      text('real data', ox, 560, "500 22px 'DM Mono', monospace", ACID, 'center', op);
+      text('chance', hx0 + 0.25 / 0.8 * (hx1 - hx0), hb - 370, "400 22px 'DM Mono', monospace", PAPER, 'center', seg(u, 2.2, 2.8) * 0.8);
+    }
+    // the real edge survives
+    const ep = easeIO(seg(u, 4.3, 5.0));
+    if (ep > 0) {
+      arrow(NODES[0][0], NODES[0][1], NODES[1][0], NODES[1][1], ACID, 6, 1, 30, ep);
+      text('lag 2', 610, 470, "500 26px 'DM Mono', monospace", ACID, 'center', seg(u, 4.9, 5.3));
+    }
+    $('n-verdict').style.opacity = seg(u, 4.6, 5.1);
+    g.restore();
+  }
+
+  // 5 · title burst
+  const PARTS = Array.from({ length: 260 }, (_, i) => ({ ang: hash(i * 1.9) * Math.PI * 2, sp: 300 + 1300 * hash(i * 4.3) ** 2, len: 20 + 90 * hash(i * 6.1), acid: hash(i * 2.2) > 0.35 }));
+  function drawTitle(t, a) {
+    const u = local(t, 'title');
+    const cx = W / 2, cy = 380;
+    g.save(); g.globalAlpha = a;
+    for (let i = 0; i < 7; i++) {
+      const p = seg(u, i * 0.09, 1.6 + i * 0.09);
+      if (p <= 0 || p >= 1) continue;
+      g.globalAlpha = a * (1 - p) * 0.8; g.strokeStyle = i % 2 ? PAPER : ACID; g.lineWidth = 3 * (1 - p) + 1;
+      g.beginPath(); g.arc(cx, cy, ease(p) * 1300, 0, Math.PI * 2); g.stroke();
+    }
+    const pp = seg(u, 0, 1.8);
+    if (pp < 1) {
+      for (const pt of PARTS) {
+        const d = ease(pp) * pt.sp, x = cx + Math.cos(pt.ang) * d, y = cy + Math.sin(pt.ang) * d;
+        g.globalAlpha = a * (1 - pp); g.strokeStyle = pt.acid ? ACID : PAPER; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x - Math.cos(pt.ang) * pt.len * (1 - pp), y - Math.sin(pt.ang) * pt.len * (1 - pp)); g.stroke();
+      }
+    }
+    // slow orbit rings behind the logo
+    g.globalAlpha = a * seg(u, 0.6, 1.4) * 0.35; g.strokeStyle = ACID; g.lineWidth = 1.5;
+    for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(cx, cy, 130 + i * 46, u * (0.6 + i * 0.3), u * (0.6 + i * 0.3) + Math.PI * 1.2); g.stroke(); }
+    g.restore();
+  }
+
+  // background flourishes for later scenes
+  function drawRings(t, a, cx, cy, n = 5, spacing = 140) {
+    g.save();
+    for (let i = 0; i < n; i++) {
+      const r = ((t * 0.25 + i / n) % 1);
+      g.globalAlpha = a * (1 - r) * 0.18; g.strokeStyle = ACID; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(cx, cy, 60 + r * spacing * n, 0, Math.PI * 2); g.stroke();
+    }
+    g.restore();
+  }
+  function drawCta(t, a) {
+    const u = local(t, 'cta');
+    const cx = W / 2, cy = 330;
+    const conv = easeIO(seg(u, 0, 2.2));
+    g.save();
+    for (let i = 0; i < 28; i++) {
+      const ang = (i / 28) * Math.PI * 2 + 0.2;
+      const far = 1300, near = lerp(far, 90, conv);
+      const sx = cx + Math.cos(ang) * far, sy = cy + Math.sin(ang) * far;
+      const ex = cx + Math.cos(ang) * near, ey = cy + Math.sin(ang) * near;
+      g.beginPath();
+      for (let s = 0; s <= 40; s++) {
+        const f = s / 40, x = lerp(sx, ex, f), y = lerp(sy, ey, f);
+        const wob = signal(f * 9 + i * 3 + t * 2) * 26 * (1 - f);
+        const px = x - Math.sin(ang) * wob, py = y + Math.cos(ang) * wob;
+        s ? g.lineTo(px, py) : g.moveTo(px, py);
+      }
+      g.globalAlpha = a * 0.5 * (1 - seg(u, 2.0, 2.8)); g.strokeStyle = i % 3 ? PAPER : ACID; g.lineWidth = 1.6; g.stroke();
+    }
+    g.restore();
+    drawRings(t, a * seg(u, 1.8, 2.6), cx, cy, 6, 130);
+  }
+
+  // ------------------------------------------------------------ grain
+  const grainCtx = $('grain').getContext('2d');
+  const tiles = [0, 1, 2, 3].map((k) => {
+    const c = document.createElement('canvas'); c.width = 480; c.height = 270;
+    const x = c.getContext('2d'), img = x.createImageData(480, 270);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = Math.floor(hash(i * 0.37 + k * 1013.1) * 255);
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255;
+    }
+    x.putImageData(img, 0, 0); return c;
+  });
+  function drawGrain(t) {
+    grainCtx.clearRect(0, 0, W, H);
+    grainCtx.globalAlpha = 0.045; grainCtx.imageSmoothingEnabled = false;
+    grainCtx.drawImage(tiles[Math.floor(t * 24) % 4], 0, 0, W, H);
+  }
+
+  // ------------------------------------------------------------ DOM scenes
+  const CMD = 'drr-analyze sensors.csv --columns dim_0 dim_1 dim_2 \\\n    --sampling-rate 200 --output-dir results/run-1';
+  const OUT = [
+    'Analyzed 800 rows.', '',
+    '<span class="hi">Dominant frequency:</span>',
+    '  dim_0  <span class="a">12.5 Hz</span>   (resonance depth 0.9596)',
+    '  dim_1  <span class="a">12.5 Hz</span>   (resonance depth 0.9565)',
+    '  dim_2  85.75 Hz  (resonance depth 0.1017)', '',
+    '<span class="hi">Lead-lag edges passing the test at alpha = 0.05:</span>',
+    '  <span class="a">dim_0 -> dim_1  lag 2 samples (0.01 s)</span>, p = 0.01', '',
+    'Report:       results/run-1/report.md',
+    'Full results: results/run-1/analysis.json',
+  ];
+  function terminalText(t) {
+    const typed = Math.floor(seg(t, 40.0, 42.0) * CMD.length);
+    let html = '<span class="p">$</span> <span class="hi">' + CMD.slice(0, typed) + '</span>';
+    const shown = Math.floor(seg(t, 42.4, 44.0) * (OUT.length + 0.999));
+    if (typed < CMD.length || shown === 0) html += '<span class="caret" style="opacity:' + (Math.floor(t * 2.5) % 2 ? 0.25 : 1) + '"></span>';
+    if (shown > 0) html += '\n\n' + OUT.slice(0, shown).join('\n');
+    $('t-pre').innerHTML = html;
+  }
+
+  window.renderFrame = (t) => {
+    g.clearRect(0, 0, W, H);
+    // backdrop glow drifts across the film
+    const gx = 1500 - t * 12, gy = 200 + Math.sin(t / 6) * 80;
+    const bgGrad = g.createRadialGradient(gx, gy, 0, gx, gy, 1100);
+    bgGrad.addColorStop(0, 'rgba(201,255,69,0.075)'); bgGrad.addColorStop(1, 'rgba(201,255,69,0)');
+    g.fillStyle = bgGrad; g.fillRect(0, 0, W, H);
+    grid(t < 5 ? seg(t, 2, 5) : 1);
+
+    const A = {};
+    for (const name of Object.keys(S)) A[name] = fadeWin(t, S[name]);
+    // hard cuts / special transitions
+    A.network = Math.min(A.network, t < 28.0 ? 1 : 0) * (t >= S.network[0] ? seg(t, 22.0, 22.5) : 0);
+    A.title = t >= 28.0 ? fadeWin(t, S.title, 0.01, 0.45) : 0;
+    A.lab = t >= 32.2 && t < 39.6 ? 1 : 0;
+    A.term = t >= 39.0 && t < 45.6 ? 1 : 0;
+    A.honest = t >= 45.2 ? fadeWin(t, S.honest, 0.01, 0.45) : 0;
+
+    if (A.open > 0) drawOpen(t, A.open);
+    if (A.storm > 0) drawStorm(t, A.storm);
+    if (A.question > 0) drawQuestion(t, A.question);
+    if (A.spectrum > 0) drawSpectrum(t, A.spectrum);
+    if (A.network > 0) drawNetwork(t, A.network);
+    if (A.title > 0) drawTitle(t, A.title);
+    if (t > 32 && t < 45.6) drawRings(t, 0.9, t < 39.3 ? 1400 : 500, 540, 6, 150);
+    if (A.cta > 0) drawCta(t, A.cta);
+
+    for (const name of Object.keys(S)) $(name).style.opacity = A[name];
+
+    // text choreography
+    revealWords('open', t, 1.6, 0.16, 0.7, 70);
+    revealWords('storm', t, 5.6, 0.14, 0.6);
+    $('storm').querySelector('.over').style.opacity = seg(t, 5.3, 6.0);
+    revealLetters($('q-title'), t, 11.3, 0.045, 0.5, 'drop');
+    $('q-cap').style.opacity = seg(t, 13.6, 14.2);
+    revealWords('spectrum', t, 16.3, 0.12, 0.6);
+    revealWords('network', t, 22.3, 0.12, 0.6);
+    const tl = seg(t, 28.0, 28.8);
+    $('t-logo').style.transform = `scale(${lerp(2.4, 1, back(tl))}) rotate(${(1 - ease(tl)) * -200}deg)`;
+    $('t-logo').style.opacity = tl;
+    revealLetters($('t-name'), t, 28.35, 0.028, 0.45, 'pop');
+    rise($('t-sub'), seg(t, 29.3, 30.0));
+
+    // title flash
+    $('flash').style.opacity = 0.85 * (1 - seg(t, 28.0, 28.45)) * (t >= 28.0 ? 1 : 0);
+
+    // lab: iris in, 3D card swing, cursor click, slide out left
+    const iris = easeIO(seg(t, 32.2, 33.0));
+    $('lab').style.clipPath = `circle(${iris * 1250}px at 50% 50%)`;
+    const slideOut = easeIO(seg(t, 39.0, 39.6));
+    $('lab').style.transform = `translateX(${-slideOut * W}px)`;
+    const sw = easeIO(seg(t, 32.4, 34.0));
+    const tilt = lerp(-42, -9, sw) + Math.sin(t * 0.8) * 1.2;
+    $('l-card').style.transform = `translateZ(${lerp(-500, 0, sw)}px) rotateY(${tilt}deg) rotateX(${lerp(14, 4, sw)}deg)`;
+    $('l-glare').style.transform = `translateX(${lerp(-1200, 1200, seg(t, 33.4, 35.0))}px)`;
+    const imgScale = 1100 / 2340;
+    // "No link" preset sits at (427, 149) in the 2340-px screenshot
+    const target = [427 * imgScale, 149 * imgScale];
+    const mv = easeIO(seg(t, 34.6, 35.5));
+    const cxp = lerp(760, target[0], mv), cyp = lerp(620, target[1], mv);
+    const cur = $('l-cursor');
+    cur.style.left = cxp + 'px'; cur.style.top = cyp + 'px';
+    cur.style.opacity = seg(t, 34.4, 34.7) * (1 - seg(t, 36.6, 37.0));
+    const click = seg(t, 35.55, 35.75);
+    cur.style.transform = `scale(${1 - 0.3 * Math.sin(click * Math.PI)})`;
+    const rp = seg(t, 35.6, 36.3), rip = $('l-ripple');
+    rip.style.left = target[0] - 10 - rp * 60 + 'px'; rip.style.top = target[1] - 10 - rp * 60 + 'px';
+    rip.style.width = rip.style.height = 20 + rp * 120 + 'px'; rip.style.opacity = rp > 0 && rp < 1 ? 1 - rp : 0;
+    $('l-img2').style.opacity = seg(t, 35.8, 36.2);
+    rise($('l-c1'), seg(t, 33.4, 34.0));
+    rise($('l-c2'), seg(t, 36.2, 36.8));
+    rise($('l-c3'), seg(t, 37.4, 38.0));
+
+    // terminal: slide in from the right, tilt opposite
+    const slideIn = easeIO(seg(t, 39.0, 39.6));
+    $('term').style.transform = `translateX(${(1 - slideIn) * W}px)`;
+    $('t-term').style.transform = `rotateY(${lerp(18, 7, easeIO(seg(t, 39.2, 41)))}deg) rotateX(3deg)`;
+    terminalText(t);
+
+    // evidence: slice wipe from the top, then numbers count up and bars grow
+    const wipe = easeIO(seg(t, 45.2, 45.9));
+    $('honest').style.clipPath = `inset(0 0 ${(1 - wipe) * 100}% 0)`;
+    rise($('h-p1'), seg(t, 45.6, 46.3), 80);
+    rise($('h-p2'), seg(t, 46.0, 46.7), 80);
+    $('h-n1').textContent = lerp(0.797, 0.897, easeIO(seg(t, 47.4, 48.6))).toFixed(3);
+    $('h-n1').style.color = t > 48.6 ? 'var(--acid)' : 'var(--paper)';
+    $('h-b1').style.width = 640 * 0.797 * ease(seg(t, 46.6, 47.2)) + 'px';
+    $('h-b2').style.width = 640 * 0.897 * ease(seg(t, 47.4, 48.6)) + 'px';
+    $('h-n2').textContent = lerp(0, 0.08, easeIO(seg(t, 48.4, 49.4))).toFixed(2);
+    $('h-req').style.left = 54 + 640 / 1.2 + 'px';
+    $('h-req').style.opacity = seg(t, 47.0, 47.4);
+    $('h-b3').style.width = Math.max(0, 640 / 1.2 * 0.08 * ease(seg(t, 48.4, 49.4))) + 'px';
+    rise($('h-foot'), seg(t, 50.0, 50.6));
+
+    // call to action
+    const cl = seg(t, 53.4, 54.2);
+    $('c-logo').style.transform = `scale(${lerp(0.2, 1, back(cl))})`; $('c-logo').style.opacity = cl;
+    revealWords('cta', t, 54.2, 0.16, 0.6);
+    rise($('c-url'), seg(t, 55.8, 56.4));
+    rise($('c-gh'), seg(t, 56.4, 57.0));
+    $('fade').style.opacity = seg(t, 59.2, 60);
+
+    drawGrain(t);
+  };
+  window.DURATION = DURATION;
+
+  if (!location.search.includes('render')) {
+    document.fonts.ready.then(() => {
+      const t0 = performance.now();
+      const loop = () => { window.renderFrame(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); };
+      loop();
+    });
+  }
+})();
+</script>
+</body>
+</html>
