@@ -107,6 +107,8 @@ def analyze_csv(
         raise ValueError(f"surrogate_method must be one of {', '.join(NULL_ASSUMPTIONS)}.")
 
     # Read once: the checksum describes exactly the bytes used in this run.
+    if not Path(path).is_file():
+        raise ValueError(f"Input file not found: {path}")
     raw = Path(path).read_bytes()
     reader = csv.reader(io.StringIO(raw.decode("utf-8-sig")), strict=True)
     header = next(reader, [])
@@ -115,7 +117,18 @@ def analyze_csv(
     requested = list(columns) + ([time_column] if time_column else [])
     missing = [name for name in requested if name not in header]
     if missing:
-        raise ValueError(f"Columns not found: {', '.join(missing)}.")
+        message = (
+            f"Columns not found: {', '.join(missing)}. " f"Available columns: {', '.join(header)}."
+        )
+        if len(header) == 1:
+            delimiter = next((d for d in (";", "\t", "|") if d in header[0]), None)
+            if delimiter is not None:
+                shown = "tab" if delimiter == "\t" else repr(delimiter)
+                message += (
+                    f" The header appears to be separated by {shown}; "
+                    "drr-analyze reads comma-separated files only."
+                )
+        raise ValueError(message)
     indices = [header.index(name) for name in requested]
     rows = []
     for row in reader:
@@ -140,12 +153,24 @@ def analyze_csv(
     values_array = np.asarray(rows, dtype=float)
     if time_column:
         intervals = np.diff(values_array[:, -1])
-        if np.any(intervals <= 0) or not np.allclose(
-            intervals, 1.0 / sampling_rate, rtol=1e-4, atol=1e-9
-        ):
+        expected = 1.0 / sampling_rate
+        bad = ~np.isclose(intervals, expected, rtol=1e-4, atol=1e-9) | (intervals <= 0)
+        if np.any(bad):
+            first = int(np.argmax(bad))
+            # Header is line 1, so data row i (0-based) is on line i + 2.
+            detail = (
+                f"First irregular step: line {first + 2} to {first + 3}, "
+                f"{intervals[first]:.6g} s (expected {expected:.6g} s)."
+            )
+            median = float(np.median(intervals))
+            if median > 0 and not np.isclose(median, expected, rtol=1e-4, atol=1e-9):
+                detail += (
+                    f" The typical step is {median:.6g} s, i.e. about {1.0 / median:.6g} Hz; "
+                    "check --sampling-rate."
+                )
             raise ValueError(
                 "Timestamps must increase uniformly and match --sampling-rate; "
-                "resolve gaps, duplicates, or rate mismatches before analysis."
+                "resolve gaps, duplicates, or rate mismatches before analysis. " + detail
             )
     data = values_array[:, : len(columns)]
     if difference:
@@ -155,9 +180,16 @@ def analyze_csv(
             fractional_width = 64
         data = fractional_difference(data, order=fractional_order, width=fractional_width)
     if window_size > len(data):
-        raise ValueError("window_size exceeds the observations available after preprocessing.")
+        suggestion = max(8, 2 ** int(np.floor(np.log2(len(data))))) if len(data) >= 8 else None
+        raise ValueError(
+            f"window_size ({window_size}) exceeds the {len(data)} observations available "
+            "after preprocessing." + (f" Try --window-size {suggestion}." if suggestion else "")
+        )
     if max_lag > len(data) - 3:
-        raise ValueError("max_lag must leave at least three paired observations.")
+        raise ValueError(
+            f"max_lag ({max_lag}) must leave at least three paired observations; "
+            f"use --max-lag {len(data) - 3} or less."
+        )
     if not np.isfinite(data).all():
         raise ValueError("Preprocessing produced non-finite values; rescale the input.")
     for index, name in enumerate(columns):
@@ -423,9 +455,61 @@ def write_bundle(payload: Dict[str, Any], output_dir: Path) -> None:
         staged.rename(output_dir)
 
 
+def summarize(payload: Dict[str, Any], destination: Path) -> List[str]:
+    """Short terminal summary of the findings, so a run is useful without opening files."""
+    rooting = payload["rooting"]
+    lines = [f"Analyzed {payload['provenance']['analyzed_rows']} rows.", "", "Dominant frequency:"]
+    width = max(len(name) for name in payload["channels"])
+    for name, result in payload["channels"].items():
+        frequency = result["dominant_frequency_hz"]
+        label = f"{frequency:.6g} Hz" if frequency is not None else "no detected peak"
+        depth = result["depth"]["resonance_depth"]
+        lines.append(f"  {name:<{width}}  {label}  (resonance depth {_number(depth)})")
+    lines.append("")
+    if not rooting["inference_available"]:
+        lines.append(
+            "Lead-lag: inference disabled (--n-surrogates 0); see candidate edges in analysis.json."
+        )
+    elif not rooting["significant_edges"]:
+        lines.append(
+            f"Lead-lag: no edge passed the test at alpha = {rooting['alpha']} "
+            "(this does not show that no relationship exists)."
+        )
+    else:
+        lines.append(f"Lead-lag edges passing the test at alpha = {rooting['alpha']}:")
+        for edge in rooting["significant_edges"]:
+            lines.append(
+                f"  {edge['source']} -> {edge['target']}  lag {edge['lag']} samples "
+                f"({edge['lag_seconds']:.6g} s), adjusted p = {edge['adjusted_p_value']:.4g}"
+            )
+    lines += [
+        "",
+        f"Report:       {destination / 'report.md'}",
+        f"Full results: {destination / 'analysis.json'}",
+        "",
+    ]
+    lines += [f"Note: {warning}" for warning in payload["warnings"]]
+    return lines
+
+
+EPILOG = """\
+example:
+  drr-analyze data/raw/coupled_oscillator_sample.csv \\
+    --columns dim_0 dim_1 dim_2 --sampling-rate 200 \\
+    --time-column time_seconds --output-dir results/my-first-analysis
+
+The CSV must be comma-separated with a header row, regularly sampled, and
+contain only finite numbers in the selected columns. Rows are never dropped,
+sorted, or imputed. Guide: docs/user-guide.md#analyze-a-csv
+"""
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Analyze regularly sampled CSV signals and export a reproducible DRR report."
+        prog="drr-analyze",
+        description="Analyze regularly sampled CSV signals and export a reproducible DRR report.",
+        epilog=EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("input", type=Path, help="UTF-8 CSV with a header row.")
     parser.add_argument(
@@ -438,15 +522,38 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument(
         "--output-dir", type=Path, required=True, help="New directory for JSON and Markdown."
     )
-    parser.add_argument("--window-size", type=int, default=256)
-    parser.add_argument("--max-lag", type=int, default=4)
     parser.add_argument(
-        "--n-surrogates", type=int, default=99, help="Surrogate draws; 0 disables inference."
+        "--window-size",
+        type=int,
+        default=256,
+        help="Samples per window for resonance depth (default 256; at least 8).",
     )
-    parser.add_argument("--random-state", type=int, default=42)
-    parser.add_argument("--alpha", type=float, default=0.05)
     parser.add_argument(
-        "--surrogate-method", choices=list(NULL_ASSUMPTIONS), default="circular_shift"
+        "--max-lag",
+        type=int,
+        default=4,
+        help="Largest lead-lag, in samples, to test (default 4).",
+    )
+    parser.add_argument(
+        "--n-surrogates",
+        type=int,
+        default=99,
+        help="Surrogate draws for the significance test (default 99); 0 disables inference.",
+    )
+    parser.add_argument(
+        "--random-state", type=int, default=42, help="Seed for surrogate draws (default 42)."
+    )
+    parser.add_argument(
+        "--alpha",
+        type=float,
+        default=0.05,
+        help="Family-wise significance level for lead-lag edges (default 0.05).",
+    )
+    parser.add_argument(
+        "--surrogate-method",
+        choices=list(NULL_ASSUMPTIONS),
+        default="circular_shift",
+        help="Null model for the significance test (default circular_shift).",
     )
     preprocessing = parser.add_mutually_exclusive_group()
     preprocessing.add_argument(
@@ -480,15 +587,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             )
         payload = analyze_csv(path, **options)
         write_bundle(payload, destination)
-    except (ValueError, OSError, UnicodeError, csv.Error) as exc:
-        parser.error(str(exc))
-    print(
-        f"Analyzed {payload['provenance']['analyzed_rows']} rows; report: {destination / 'report.md'}"
-    )
-    print(f"Complete results: {destination / 'analysis.json'}")
-    for warning in payload["warnings"]:
-        print(f"Note: {warning}")
+    except UnicodeError:
+        _fail(parser, f"{path} is not valid UTF-8 text; re-save it as a UTF-8 CSV.")
+    except csv.Error as exc:
+        _fail(parser, f"Could not parse {path} as CSV: {exc}")
+    except (ValueError, OSError) as exc:
+        _fail(parser, str(exc))
+    print("\n".join(summarize(payload, destination)))
     return 0
+
+
+def _fail(parser: argparse.ArgumentParser, message: str) -> None:
+    """Report a data or file problem without repeating the usage block."""
+    parser.exit(2, f"{parser.prog}: error: {message}\n")
 
 
 if __name__ == "__main__":

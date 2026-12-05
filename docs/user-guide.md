@@ -73,6 +73,12 @@ drr-analyze data/raw/coupled_oscillator_sample.csv \
   --random-state 42 --output-dir results/csv-run-001
 ```
 
+The terminal prints a short summary: each channel's dominant frequency and
+resonance depth, any lead-lag edges that passed the test, and the
+interpretation notes. If the input can't be analyzed, the error names the
+problem and how to fix it, for example the available column names, the first
+irregular timestamp and the sample rate it implies, or a window size that fits.
+
 The destination must not already exist. A successful run writes:
 
 | File | Contents |
