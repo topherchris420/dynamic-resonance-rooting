@@ -60,6 +60,13 @@ validation, calibration, and review.
 
 ## Analyze a CSV
 
+For a private browser workflow, open the [local CSV laboratory](https://dynamic-resonance-rooting.vercel.app/assets/web-demo/csv-lab.html)
+from the synthetic lab. It reads files in a local worker and exports a separate
+browser analysis schema. The browser is intentionally bounded: 32 to 8,192 rows,
+2 to 8 selected signals, 2 MiB, a power-of-two depth window, and a computation budget.
+Its circular-shift Monte Carlo draws are not the same random sequence as Python's;
+use the Python command below for larger files, other nulls, and additional features.
+
 After installing the package, run `drr-analyze --help` (or
 `python -m drr_framework.csv_analysis --help`). The command works locally without
 an account or external data service. Use explicit signal columns so a numeric

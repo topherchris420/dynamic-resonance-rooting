@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'none'; img-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Private CSV laboratory | Dynamic Resonance Rooting</title>
+  <link rel="stylesheet" href="csv-lab.css">
+  <script src="csv-lab.js" defer></script>
+</head>
+<body>
+  <main>
+    <a class="back" href="../../index.html#lab">← Synthetic lab</a>
+    <header><p class="eyebrow">VERS3DYNAMICS / DRR RESEARCH INSTRUMENT</p><h1>Analyze your own signals.</h1><p>Local CSV laboratory. Your file is read in this browser, not sent to a server. No account, analytics, cloud processing, or persistent browser storage in this page.</p></header>
+    <section aria-labelledby="input-title">
+      <h2 id="input-title">01 / Source and channels</h2>
+      <p>UTF-8 comma-separated data with a unique header, 32–8,192 rows, up to 32 columns and 2 MiB. No row dropping, sorting, imputation, or resampling. Select 2–8 numeric signals.</p>
+      <label for="csv-file">Choose local CSV</label><input id="csv-file" type="file" accept=".csv,text/csv,text/plain" autocomplete="off">
+      <p id="file-summary" class="muted">No file loaded.</p>
+      <fieldset id="configuration" disabled>
+        <legend>Analysis settings</legend>
+        <div id="channels" class="channel-list" role="group" aria-label="Select signals in CSV header order"></div>
+        <div class="settings">
+          <label>Time column (seconds)<select id="time-column"><option value="">None (regularity unchecked)</option></select></label>
+          <label>Sampling rate (Hz)<input id="sampling-rate" type="number" min="0.000000001" max="1000000000" step="any" placeholder="e.g. 100" required></label>
+          <label>Depth window (samples)<select id="window-size"><option>8</option><option>16</option><option>32</option><option>64</option><option>128</option><option selected>256</option><option>512</option><option>1024</option></select></label>
+          <label>Maximum lag (samples)<input id="max-lag" type="number" min="1" max="128" value="4" step="1"></label>
+          <label>Surrogate draws (0 = off)<input id="surrogates" type="number" min="0" max="999" value="0" step="1"></label>
+          <label>Seed (unsigned 32-bit)<input id="seed" type="number" min="0" max="4294967295" value="42" step="1"></label>
+          <label>Alpha<input id="alpha" type="number" min="0" max="1" value="0.05" step="any"></label>
+          <label>Preprocessing<select id="difference"><option value="false">Original signal levels</option><option value="true">First differences</option></select></label>
+        </div>
+        <p class="muted">The depth window must be a power of two and fit the analyzed record. The spectrum uses every analyzed row on its exact frequency grid. Rooting tests all selected directed pairs.</p>
+        <p class="muted" id="budget">Work estimate appears once settings are complete.</p>
+        <button id="run" type="button">Run local analysis</button>
+      </fieldset>
+      <div class="actions"><button id="reset" type="button" class="secondary">Clear file / cancel analysis</button></div>
+      <p id="status" role="status" aria-live="polite">Choose a CSV to begin.</p>
+    </section>
+    <section id="results" hidden aria-labelledby="results-title">
+      <h2 id="results-title">02 / Local results</h2>
+      <p id="run-summary"></p>
+      <div id="warnings" class="warning" role="note"></div>
+      <h3>Waveforms</h3><p class="muted">Min/max envelope, each signal on its own amplitude scale. Time is relative to the start of the analyzed record. The display is decimated, the analysis is not.</p>
+      <div id="waveforms"></div>
+      <h3>Channel diagnostics</h3><div class="scroll"><table><thead><tr><th>Signal</th><th>Peak Hz</th><th>Depth</th><th>Spectral</th><th>Persistence</th><th>Phase</th><th>Amplitude</th></tr></thead><tbody id="diagnostics"></tbody></table></div>
+      <h3>Candidate lead-lag edges</h3><p id="edge-summary"></p>
+      <div class="scroll"><table><thead><tr><th>Source</th><th>Target</th><th>Score</th><th>Lag samples</th><th>Lag seconds</th><th>Adjusted p</th><th>Browser screen</th></tr></thead><tbody id="edges"></tbody></table></div>
+      <h3>Reproduction</h3><p>JSON includes input SHA-256, settings, engine version, matrices, spectra and diagnostic results. It excludes raw samples and the source filename. Results, column names and the checksum may still reveal sensitive information. Share only with permission.</p>
+      <button type="button" id="export" disabled>Export analysis JSON</button>
+    </section>
+    <section aria-labelledby="method-title"><h2 id="method-title">03 / Interpretation boundaries</h2><p>Browser inference is exploratory: the existing seeded circular-shift surrogate engine uses independently sampled admissible configurations, with replacement between draws, and max-statistic adjustment. The Python CLI uses a different generator and supports additional null models and features. Identical seeds do not imply identical p-values. Neither browser nor the pinned Python CSV CLI is the separate truncated time-shift (TTS) inference procedure. No result establishes causation or a domain-specific validated prediction.</p><p>For larger recordings or additional methods, use the local Python <code>drr-analyze</code> CLI. Serve this page via HTTPS or localhost. Clear the file when finished; clearing discards application references, not a forensic memory wipe.</p></section>
+  </main>
+</body>
+</html>
