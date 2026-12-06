@@ -4,7 +4,7 @@
   else root.DRRCSV = factory(root.DRR);
 })(typeof self !== 'undefined' ? self : this, function (DRR) {
   'use strict';
-  const VERSION = 'browser-csv-1.0.0';
+  const VERSION = 'browser-csv-1.0.1';
   const ENGINE = 'f6e834394285c008d2184ce19496ac22c6309a31';
   const LIMITS = Object.freeze({ bytes: 2 * 1024 * 1024, rows: 8192, columns: 32,
     channels: 8, field: 4096, window: 1024, lag: 128, surrogates: 999,
@@ -185,11 +185,78 @@
     if (p.difference) channels = channels.map(a => Float64Array.from(a.subarray(1), (v, i) => v - a[i]));
     channels.forEach((a, i) => {
       if (a.every(v => v === a[0])) fail(`Signal ${i + 1} is constant after preprocessing.`);
-      const mu = a.reduce((s, v) => s + v, 0) / a.length;
-      const sd = Math.sqrt(a.reduce((s, v) => s + (v - mu) ** 2, 0) / a.length);
+      const sd = checkConditioning(a, i);
       if (!Number.isFinite(sd) || sd <= Number.EPSILON) fail(`Signal ${i + 1} has numerically negligible variation; rescale before analysis.`);
+      // A large outlier can hide an ill-conditioned prefix, suffix or depth
+      // window. Check the exact slices the unchanged engine will center.
+      for (let lag = 1; lag <= p.max_lag; lag++) {
+        checkConditioning(a.subarray(0, a.length - lag), i);
+        checkConditioning(a.subarray(lag), i);
+      }
+      if (p.n_surrogates) checkCircularConditioning(a, p.max_lag, i);
+      checkConditioning(a.subarray(a.length - p.window_size), i);
+      const segment = Math.min(p.window_size, Math.max(32, Math.floor(a.length / 4)));
+      for (let start = 0; start + segment <= a.length; start += segment)
+        checkConditioning(a.subarray(start, start + segment), i);
     });
     return channels;
+  }
+  function conditioningError(index) {
+    fail(`Signal ${index + 1} has an offset too large relative to its variation. Center columns before analysis (subtract an appropriate reference in your source data); no values were changed.`);
+  }
+  function checkConditioning(a, index) {
+    // Estimate variation after subtracting one observed reference. This is only
+    // a validation calculation; no values passed to the engine are changed.
+    const reference = a[0], n = a.length;
+    let sum = 0, maxAbs = 0, constant = true;
+    for (const v of a) { sum += v - reference; maxAbs = Math.max(maxAbs, Math.abs(v)); constant = constant && v === reference; }
+    const meanOffset = sum / n;
+    let sumSquares = 0;
+    for (const v of a) sumSquares += ((v - reference) - meanOffset) ** 2;
+    const sd = Math.sqrt(sumSquares / n);
+    // gamma_n bounds accumulated rounding of the legacy naive mean. Requiring
+    // its bound to be <= one part per million of stable SD conservatively
+    // rejects offsets that could masquerade as correlated fluctuations.
+    // Exact local plateaus are safe only when that mean remains within the
+    // engine's absolute zero-variance tolerance.
+    if (constant && Math.abs(a.reduce((s, v) => s + v, 0) / n - reference) <= Number.EPSILON) return sd;
+    const gamma = n * Number.EPSILON / (1 - n * Number.EPSILON);
+    if (gamma * maxAbs > 1e-6 * Math.max(sd, Number.EPSILON))
+      conditioningError(index);
+    return sd;
+  }
+  function checkCircularConditioning(a, maxLag, index) {
+    // Circular surrogates can expose slices not present in the observed lag
+    // pairs. Monotonic queues inspect every possible circular slice in O(N*L),
+    // without unstable subtraction of large rolling sums of squares. For a
+    // window of q values, SD >= (max-min)/sqrt(2*q). Using this lower bound is
+    // deliberately conservative and covers every shift, not just this seed.
+    const n = a.length;
+    for (let lag = 1; lag <= maxLag; lag++) {
+      const count = n - lag, gamma = count * Number.EPSILON / (1 - count * Number.EPSILON);
+      const lows = [], highs = [], constants = new Map();
+      let lowHead = 0, highHead = 0;
+      for (let end = 0; end < n + count - 1; end++) {
+        const value = a[end % n];
+        while (lows.length > lowHead && a[lows[lows.length - 1] % n] >= value) lows.pop();
+        while (highs.length > highHead && a[highs[highs.length - 1] % n] <= value) highs.pop();
+        lows.push(end); highs.push(end);
+        while (lows[lowHead] <= end - count) lowHead++;
+        while (highs[highHead] <= end - count) highHead++;
+        if (end < count - 1) continue;
+        const lo = a[lows[lowHead] % n], hi = a[highs[highHead] % n];
+        if (lo === hi) {
+          if (!constants.has(lo)) {
+            let sum = 0;
+            for (let j = 0; j < count; j++) sum += lo;
+            constants.set(lo, Math.abs(sum / count - lo) <= Number.EPSILON);
+          }
+          if (!constants.get(lo)) conditioningError(index);
+        } else if (gamma * Math.max(Math.abs(lo), Math.abs(hi)) > 1e-6 * (hi - lo) / Math.sqrt(2 * count)) {
+          conditioningError(index);
+        }
+      }
+    }
   }
   function envelope(a) {
     const count = Math.min(a.length, 320), bins = [];

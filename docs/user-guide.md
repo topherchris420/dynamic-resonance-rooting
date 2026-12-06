@@ -60,12 +60,57 @@ validation, calibration, and review.
 
 ## Analyze a CSV
 
-For a private browser workflow, open the [local CSV laboratory](https://dynamic-resonance-rooting.vercel.app/assets/web-demo/csv-lab.html)
-from the synthetic lab. It reads files in a local worker and exports a separate
-browser analysis schema. The browser is intentionally bounded: 32 to 8,192 rows,
-2 to 8 selected signals, 2 MiB, a power-of-two depth window, and a computation budget.
-Its circular-shift Monte Carlo draws are not the same random sequence as Python's;
-use the Python command below for larger files, other nulls, and additional features.
+### Private browser laboratory
+
+Open the [local CSV laboratory](https://dynamic-resonance-rooting.vercel.app/assets/web-demo/csv-lab.html)
+from the synthetic lab. The page reads the selected file in a local Web Worker.
+CSV contents are not uploaded, and this page does not use analytics or persistent
+browser storage. Its page and worker policies block network connections. The
+synthetic lab keeps its existing controls, engine, and window export format.
+
+1. Choose a UTF-8, comma-separated file with unique, nonempty column headers.
+2. Select 2 to 8 signal columns explicitly. Unselected columns may contain text.
+3. Enter the sampling rate in Hz. Select a numeric time column in seconds to
+   validate that every interval matches the rate; without it, regular sampling
+   remains an unchecked assumption recorded in the result.
+4. Choose a power-of-two depth window that fits the analyzed record, maximum lag,
+   and optional first differences. Surrogate draws default to zero, which gives
+   descriptive results without inference. Positive draws enable the exploratory
+   browser screen; its smallest attainable p-value is `1 / (draws + 1)`.
+5. Run the analysis, inspect the waveform envelopes and diagnostics, and export
+   JSON if you want to retain the result. Changing settings invalidates the old
+   result. **Clear file / cancel analysis** terminates the worker and discards the
+   application's references; it is not a forensic memory wipe.
+
+The browser accepts 32 to 8,192 data rows, up to 32 CSV columns, and files no larger
+than 2 MiB. Depth windows range from 8 to 1,024 samples, maximum lag is 128, and
+surrogate draws are capped at 999. A work estimate can reject combinations within
+those individual limits, and operations stop after 30 seconds. No rows are
+silently dropped, sorted, padded, imputed, or resampled. Non-power-of-two records
+retain their exact FFT frequency grid. Waveforms use a min/max display envelope;
+the analysis uses every accepted sample. Constant or numerically unreliable
+signals are rejected. If a very large offset masks small variation, center the
+columns upstream, retain that preprocessing record, and choose the corrected CSV.
+
+The separate `browser-csv-1.0` JSON schema records the exact input SHA-256, selected
+column order, row counts, settings, seed, adapter version, engine Git blob,
+spectra, depth components, score/lag/p-value matrices, and named edges. Keep the
+original CSV and the recorded software version to reproduce a run; raw samples
+and the source filename are deliberately excluded. Identical bytes, settings,
+and versions reproduce the same run ID. Results, column names, and the checksum
+can still reveal sensitive information, so review an export before sharing it.
+
+Browser circular-shift screening uses the engine's seeded `mulberry32` generator
+and independent admissible configurations sampled with replacement between draws.
+The Python CSV API uses NumPy's `default_rng`; identical seeds do not give identical
+surrogates or p-values across runtimes. Both use max-statistic adjustment in this
+CSV workflow. Neither this browser screen nor the corresponding Python CSV
+circular-shift workflow is the separate truncated time-shift (TTS) procedure.
+Use Python for larger files, other nulls, fractional differencing, peak confidence,
+or the additional experimental mathematical features. These diagnostics do not
+establish causation or a calibrated domain prediction.
+
+### Local Python analysis
 
 After installing the package, run `drr-analyze --help` (or
 `python -m drr_framework.csv_analysis --help`). The command works locally without
