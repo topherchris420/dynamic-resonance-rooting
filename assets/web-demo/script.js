@@ -610,7 +610,7 @@
     }
     if (Object.keys(requested).length) {
       for (const [name, value] of Object.entries(requested)) setControl(name, value);
-      updateTruthAndNote();
+      // restart() renders the verdict after the evidence data is initialized.
     }
     markPreset();
   }
