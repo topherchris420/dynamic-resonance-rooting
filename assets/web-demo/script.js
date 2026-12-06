@@ -217,11 +217,11 @@
     if (params.coupling === 0) {
       const size = evidence && evidence.calibration.size[0];
       const measured = size ? ` The calibration study measured ${(size.circular_shift * 100).toFixed(1)}% on white noise.` : '';
-      note = `Every edge reported now is a false alarm. At α = 0.05, expect about one window in twenty.${measured}`;
+      note = `Every edge reported now is a false alarm. The test uses a nominal 5% threshold; the observed rate depends on the signal settings.${measured}`;
     } else if (params.coupling <= 0.2) {
       note = 'The link is weak, so some windows will miss it. Watch the Missed count: this is where detection power runs out.';
     } else if (params.noise >= 1) {
-      note = 'Heavy measurement noise buries the link. Expect more misses, but false alarms should stay near one window in twenty.';
+      note = 'Heavy measurement noise can obscure the planted link. Watch how often DRR misses it or reports another edge; the 5% threshold is not a measured false-alarm rate for this preset.';
     } else if (params.rhythm >= 2.2) {
       note = 'A strong pure rhythm repeats every 14 samples, so a delayed copy also looks like an advanced one. Watch direction get harder to call.';
     } else if (params.rhythm === 0) {

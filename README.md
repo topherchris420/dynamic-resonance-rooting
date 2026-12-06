@@ -14,7 +14,7 @@ The project also asks a harder question in public: **when does that structure im
 
 ### 1. Try it in your browser (no install)
 
-The [live lab](https://dynamic-resonance-rooting.vercel.app/#lab) streams three simulated signals with a known answer and runs the real DRR engine on each window. Pick an experiment (**Weak link**, **No link**, **Pure rhythm**, **Noisy sensor**) or move the sliders, then compare what DRR found with the ground truth. **Copy link** shares your settings; **Save window JSON** keeps the samples, settings, surrogate seed and outputs.
+The [live lab](https://dynamic-resonance-rooting.vercel.app/#lab) streams three simulated signals with a known answer and runs the real DRR engine on each window. Pick an experiment (**Weak link**, **Cut the link**, **Pure rhythm**, **Noisy sensor**) or move the sliders, then compare what DRR found with the ground truth. **Copy link** shares your settings; **Save window JSON** keeps the samples, settings, surrogate seed and outputs.
 
 <details>
 <summary>Run the lab locally or replay a saved window</summary>
