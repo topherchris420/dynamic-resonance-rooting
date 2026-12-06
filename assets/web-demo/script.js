@@ -35,7 +35,15 @@
 
   // ------------------------------------------------------------- the system
 
-  const params = { coupling: 0.5, lag: 2, rhythm: 1.0, noise: 0.3 };
+  const DEFAULTS = { coupling: 0.5, lag: 2, rhythm: 1.0, noise: 0.3 };
+  const PRESETS = {
+    default: DEFAULTS,
+    weak: { ...DEFAULTS, coupling: 0.15 },
+    none: { ...DEFAULTS, coupling: 0 },
+    rhythm: { ...DEFAULTS, rhythm: 3, noise: 0.05 },
+    noisy: { ...DEFAULTS, noise: 1.2 },
+  };
+  const params = { ...DEFAULTS };
 
   class System {
     constructor(seed) {
@@ -209,7 +217,11 @@
     if (params.coupling === 0) {
       const size = evidence && evidence.calibration.size[0];
       const measured = size ? ` The calibration study measured ${(size.circular_shift * 100).toFixed(1)}% on white noise.` : '';
-      note = `Every edge reported now is a false alarm. At α = 0.05, expect about one window in twenty.${measured}`;
+      note = `Every edge reported now is a false alarm. The test uses a nominal 5% threshold; the observed rate depends on the signal settings.${measured}`;
+    } else if (params.coupling <= 0.2) {
+      note = 'The link is weak, so some windows will miss it. Watch the Missed count: this is where detection power runs out.';
+    } else if (params.noise >= 1) {
+      note = 'Heavy measurement noise can obscure the planted link. Watch how often DRR misses it or reports another edge; the 5% threshold is not a measured false-alarm rate for this preset.';
     } else if (params.rhythm >= 2.2) {
       note = 'A strong pure rhythm repeats every 14 samples, so a delayed copy also looks like an advanced one. Watch direction get harder to call.';
     } else if (params.rhythm === 0) {
@@ -522,23 +534,86 @@
     noise: (v) => v.toFixed(2),
   };
   let restartTimer = 0;
-  for (const [name, format] of Object.entries(controls)) {
-    const input = document.getElementById(name);
-    const output = document.getElementById(`${name}-out`);
-    input.addEventListener('input', () => {
-      params[name] = Number(input.value);
-      output.textContent = format(params[name]);
-      updateTruthAndNote();
-      clearTimeout(restartTimer);
-      $('#save-window').disabled = true;
-      restartTimer = setTimeout(restart, 120);
+
+  // Keep the current setup in the address bar so it can be shared or bookmarked.
+  function syncUrl() {
+    const query = new URLSearchParams();
+    for (const name of Object.keys(controls)) {
+      if (params[name] !== DEFAULTS[name]) query.set(name, String(params[name]));
+    }
+    const search = query.toString();
+    const url = `${location.pathname}${search ? `?${search}` : ''}${location.hash}`;
+    try { history.replaceState(null, '', url); } catch (error) { /* file:// or sandboxed */ }
+  }
+
+  function markPreset() {
+    document.querySelectorAll('.preset').forEach((button) => {
+      const preset = PRESETS[button.dataset.preset];
+      const active = Object.keys(controls).every((name) => preset[name] === params[name]);
+      button.setAttribute('aria-pressed', String(active));
     });
   }
-  $('#cut-link').addEventListener('click', () => {
-    const input = document.getElementById('coupling');
-    input.value = '0';
-    input.dispatchEvent(new Event('input'));
+
+  function paramsChanged() {
+    updateTruthAndNote();
+    markPreset();
+    syncUrl();
+    clearTimeout(restartTimer);
+    $('#save-window').disabled = true;
+    restartTimer = setTimeout(restart, 120);
+  }
+
+  function setControl(name, value) {
+    const input = document.getElementById(name);
+    input.value = String(value);
+    // The browser clamps and snaps to the slider's range and step.
+    params[name] = Number(input.value);
+    document.getElementById(`${name}-out`).textContent = controls[name](params[name]);
+  }
+
+  function applyParams(next) {
+    for (const name of Object.keys(controls)) setControl(name, next[name]);
+    paramsChanged();
+  }
+
+  for (const name of Object.keys(controls)) {
+    document.getElementById(name).addEventListener('input', (event) => {
+      setControl(name, event.target.value);
+      paramsChanged();
+    });
+  }
+  document.querySelectorAll('.preset').forEach((button) => {
+    button.addEventListener('click', () => applyParams(PRESETS[button.dataset.preset]));
   });
+  $('#reset-lab').addEventListener('click', () => applyParams(DEFAULTS));
+  $('#copy-link').addEventListener('click', async () => {
+    syncUrl();
+    const button = $('#copy-link');
+    let message = 'Link copied';
+    try {
+      await navigator.clipboard.writeText(location.href);
+    } catch (error) {
+      message = 'Copy the address bar';
+    }
+    button.textContent = message;
+    $('#save-window-status').textContent = message === 'Link copied' ? 'Link to these settings copied.' : 'Copy failed; the address bar holds a link to these settings.';
+    setTimeout(() => { button.textContent = 'Copy link'; }, 1800);
+  });
+
+  // Settings shared through the URL, e.g. ?coupling=0.15#lab
+  {
+    const shared = new URLSearchParams(location.search);
+    const requested = {};
+    for (const name of Object.keys(controls)) {
+      const value = Number(shared.get(name));
+      if (shared.has(name) && Number.isFinite(value)) requested[name] = value;
+    }
+    if (Object.keys(requested).length) {
+      for (const [name, value] of Object.entries(requested)) setControl(name, value);
+      updateTruthAndNote();
+    }
+    markPreset();
+  }
   $('#new-window').addEventListener('click', () => {
     if (restartTimer) { restart(); return; }
     freshWindow(); analyze(); drawTraces(); drawHero(); updateProgress();

@@ -159,3 +159,62 @@ def test_cli_success_and_failure_leave_no_partial_output(tmp_path, capsys):
         main(args + ["--window-size", "99999"])
     assert error.value.code == 2
     assert not bad_destination.exists()
+
+
+def _cli_args(destination, *extra):
+    return [
+        str(SAMPLE),
+        "--columns",
+        "dim_0",
+        "dim_1",
+        "--sampling-rate",
+        "200",
+        "--time-column",
+        "time_seconds",
+        "--output-dir",
+        str(destination),
+        *extra,
+    ]
+
+
+def test_cli_prints_findings_summary(tmp_path, capsys):
+    assert main(_cli_args(tmp_path / "result")) == 0
+    out = capsys.readouterr().out
+    assert "Dominant frequency:" in out
+    assert "12.5 Hz" in out
+    assert "dim_0 -> dim_1  lag 2 samples" in out
+    assert "analysis.json" in out
+
+
+def test_cli_data_errors_are_concise_and_actionable(tmp_path, capsys):
+    with pytest.raises(SystemExit) as error:
+        main(_cli_args(tmp_path / "a", "--sampling-rate", "100"))
+    assert error.value.code == 2
+    err = capsys.readouterr().err
+    assert "usage:" not in err
+    assert "about 200 Hz" in err and "line 2 to 3" in err
+
+    with pytest.raises(SystemExit):
+        main(_cli_args(tmp_path / "b", "--window-size", "99999"))
+    assert "Try --window-size 512" in capsys.readouterr().err
+
+    with pytest.raises(SystemExit):
+        main([str(tmp_path / "missing.csv")] + _cli_args(tmp_path / "c")[1:])
+    assert "Input file not found" in capsys.readouterr().err
+
+
+def test_missing_column_lists_available_and_detects_delimiter(tmp_path):
+    with pytest.raises(ValueError, match="Available columns: time_seconds, dim_0"):
+        analyze_csv(SAMPLE, columns=["dim_0", "nope"], sampling_rate=200)
+    semicolon = tmp_path / "semicolon.csv"
+    semicolon.write_text(SAMPLE.read_text().replace(",", ";"))
+    with pytest.raises(ValueError, match="separated by ';'"):
+        analyze_csv(semicolon, columns=["dim_0", "dim_1"], sampling_rate=200)
+
+
+def test_cli_rejects_non_utf8_input(tmp_path, capsys):
+    path = tmp_path / "latin1.csv"
+    path.write_bytes(SAMPLE.read_bytes().replace(b"dim_0", b"dim_\xe9", 1))
+    with pytest.raises(SystemExit):
+        main([str(path)] + _cli_args(tmp_path / "out")[1:])
+    assert "not valid UTF-8" in capsys.readouterr().err

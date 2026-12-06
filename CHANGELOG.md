@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `drr-analyze` prints a findings summary (dominant frequencies, resonance depth,
+  significant lead-lag edges) and reports data errors without the usage block, with a
+  fix: available columns, a likely non-comma delimiter, the first irregular timestamp
+  and implied rate, or a window size that fits. Every option documents its default.
+- The browser lab adds one-click experiments (weak link, no link, pure rhythm, noisy
+  sensor), Reset, shareable settings in the URL with **Copy link**, and a plain-language
+  "How to read these results" panel.
+- New 55-second film, *Where It Starts*, playing inline at the top of the README as a silent looping preview
+  that links to the full video with sound: one continuous
+  hand-drawn camera move from a notebook page into a pond and its roots and back. It is
+  rendered frame by frame from `assets/film/ad/index.html` with a synthesized piano score
+  (`scripts/render_ad.cjs`, `scripts/make_ad_audio.py`); every figure comes from the README.
+- The README leads with a four-step quick start (browser, known example, your own CSV,
+  Python API), CSV requirements and how to read the output; study detail follows.
+
 ### Fixed
 - `circular_shift_rank_ic_test` (and the Quant Lab's `fwd_vol_rotation_pvalue` and
   `run_negative_controls`, which call it) now enumerates every admissible offset when

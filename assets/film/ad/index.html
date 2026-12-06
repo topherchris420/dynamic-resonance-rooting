@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Where It Starts · DRR film source</title>
+<!--
+  Source for assets/film/drr-where-it-starts.mp4.
+  One continuous camera move: an ink rhythm on a notebook page becomes the
+  surface of a pond, sinks into the soil where roots are traced, then pulls
+  back to the notebook on a desk and turns the page.
+  Every frame is a pure function of time t: scripts/render_ad.cjs calls
+  window.renderFrame(t). Open over HTTP to preview in real time.
+  Figures shown come from README.md and the CLI's real output.
+-->
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Caveat:wght@500;700&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  html, body { margin:0; background:#000; }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden; }
+  canvas { position:absolute; left:0; top:0; }
+  .f { position:absolute; left:-9999px; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1920" height="1080"></canvas></div>
+<span class="f" style="font-family:'Instrument Serif'">a</span><span class="f" style="font-family:'Instrument Serif';font-style:italic">a</span>
+<span class="f" style="font-family:Caveat;font-weight:700">a</span><span class="f" style="font-family:Inter">a</span><span class="f" style="font-family:'IBM Plex Mono'">a</span>
+<script>
+(() => {
+  'use strict';
+  const DURATION = 55;
+  const W = 1920, H = 1080;
+  const PAPER = '#f3eee3', INK = '#1f2a2b', WATER = [86, 128, 132], SOIL = [132, 104, 76], SAGE = '#a9b98f';
+  const HIGHLIGHT = 'rgba(201,255,69,0.62)', RED = '#b4442e';
+  const SERIF = "'Instrument Serif', Georgia, serif", HAND = "Caveat, cursive", SANS = 'Inter, sans-serif', MONO = "'IBM Plex Mono', monospace";
+
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const seg = (t, a, b) => clamp((t - a) / (b - a));
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const ease = (x) => 1 - Math.pow(1 - x, 3);
+  const easeIO = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const smooth = (x) => x * x * (3 - 2 * x);
+  const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  const vnoise = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return (hash(i) * (1 - u) + hash(i + 1) * u) * 2 - 1; };
+  const rhythm = (x) => Math.sin(x * 0.055) * 0.55 + Math.sin(x * 0.131 + 1.3) * 0.25 + vnoise(x * 0.04) * 0.25 + vnoise(x * 0.11 + 30) * 0.08;
+
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+  // ------------------------------------------------------------------ textures
+  function makePaper(w, h, seed) {
+    const c = mk(w, h), g = c.getContext('2d');
+    g.fillStyle = PAPER; g.fillRect(0, 0, w, h);
+    g.filter = 'blur(40px)';
+    for (let i = 0; i < 40; i++) {
+      g.fillStyle = hash(seed + i * 3.3) > 0.5 ? 'rgba(160,140,110,0.05)' : 'rgba(255,255,255,0.08)';
+      g.beginPath(); g.arc(hash(seed + i) * w, hash(seed + i * 1.7) * h, 80 + hash(seed + i * 2.9) * 260, 0, Math.PI * 2); g.fill();
+    }
+    g.filter = 'none';
+    for (let i = 0; i < w * h / 60; i++) {
+      const x = hash(seed + i * 0.13) * w, y = hash(seed + i * 0.29 + 7) * h;
+      g.fillStyle = hash(i * 0.7 + seed) > 0.5 ? 'rgba(90,70,40,0.05)' : 'rgba(255,255,255,0.12)';
+      g.fillRect(x, y, 1 + hash(i) * 1.6, 1);
+    }
+    for (let i = 0; i < w * h / 4000; i++) {
+      const x = hash(seed + i * 1.31) * w, y = hash(seed + i * 2.17) * h, a = hash(i * 5.1) * Math.PI;
+      g.strokeStyle = 'rgba(110,90,60,0.06)'; g.lineWidth = 0.8;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14); g.stroke();
+    }
+    return c;
+  }
+  const paperTex = makePaper(W, H, 11);
+  const vignette = (() => {
+    const c = mk(W, H), g = c.getContext('2d');
+    const gr = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 1.05);
+    gr.addColorStop(0, 'rgba(70,50,20,0)'); gr.addColorStop(1, 'rgba(70,50,20,0.28)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H); return c;
+  })();
+
+  // watercolour: a solid base tone, a few stronger variations, pigment flecks, feathered edges
+  function makeWash(w, h, [r, gg, b], seed, fadeTop, fadeBottom) {
+    const c = mk(w, h), g = c.getContext('2d');
+    g.fillStyle = `rgba(${r},${gg},${b},0.40)`; g.fillRect(0, 0, w, h);
+    g.filter = 'blur(36px)';
+    for (let i = 0; i < 220; i++) {
+      const x = hash(seed + i * 0.77) * w, y = hash(seed + i * 1.37) * h, dark = hash(seed + i * 2.1) > 0.45;
+      g.fillStyle = dark ? `rgba(${r * 0.75 | 0},${gg * 0.8 | 0},${b * 0.8 | 0},${0.10 + 0.12 * hash(i * 3.1 + seed)})` : `rgba(250,246,236,${0.08 + 0.10 * hash(i * 4.3 + seed)})`;
+      g.beginPath(); g.ellipse(x, y, 90 + hash(i * 3.7 + seed) * 260, 40 + hash(i * 4.9 + seed) * 90, (hash(i * 6.1) - 0.5) * 0.3, 0, Math.PI * 2); g.fill();
+    }
+    g.filter = 'blur(1.5px)';
+    for (let i = 0; i < 160; i++) {
+      const x = hash(seed + i * 5.5) * w, y = hash(seed + i * 6.6) * h, len = 120 + hash(i * 8.8) * 420;
+      g.strokeStyle = `rgba(${r * 0.7 | 0},${gg * 0.75 | 0},${b * 0.75 | 0},${0.07 + 0.07 * hash(i * 9.9)})`; g.lineWidth = 2 + hash(i) * 6;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + len / 2, y + (hash(i * 1.3) - 0.5) * 16, x + len, y + (hash(i * 1.1) - 0.5) * 8); g.stroke();
+    }
+    g.filter = 'none';
+    for (let i = 0; i < w * h / 500; i++) { // granulation
+      g.fillStyle = `rgba(${r * 0.6 | 0},${gg * 0.6 | 0},${b * 0.6 | 0},${0.05 + 0.08 * hash(i * 0.37 + seed)})`;
+      g.fillRect(hash(seed + i * 0.11) * w, hash(seed + i * 0.23 + 3) * h, 1.5, 1.5);
+    }
+    // feather the edges
+    g.globalCompositeOperation = 'destination-in';
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, `rgba(0,0,0,${fadeTop ? 0 : 1})`);
+    gr.addColorStop(clamp(fadeTop / h), 'rgba(0,0,0,1)');
+    gr.addColorStop(clamp(1 - fadeBottom / h), 'rgba(0,0,0,1)');
+    gr.addColorStop(1, `rgba(0,0,0,${fadeBottom ? 0 : 1})`);
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'source-over';
+    if (!fadeTop) { // pigment pools along the waterline
+      g.filter = 'blur(4px)'; g.fillStyle = `rgba(${r * 0.6 | 0},${gg * 0.65 | 0},${b * 0.65 | 0},0.22)`; g.fillRect(0, 0, w, 10); g.filter = 'none';
+    }
+    return c;
+  }
+  const washWater = makeWash(2600, 820, WATER, 5, 0, 300);
+  const washSoil = (() => {
+    const c = makeWash(2600, 2100, SOIL, 9, 320, 0), g = c.getContext('2d');
+    for (let i = 0; i < 2600; i++) {
+      const x = hash(i * 1.9 + 3) * 2600, y = 320 + hash(i * 2.3 + 1) * 1780;
+      g.strokeStyle = 'rgba(31,42,43,0.10)'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + 10, y - 10); g.stroke();
+      if (i % 9 === 0) { g.beginPath(); g.ellipse(x, y, 4 + hash(i) * 9, 3 + hash(i * 2) * 5, hash(i * 3), 0, Math.PI * 2); g.strokeStyle = 'rgba(31,42,43,0.18)'; g.stroke(); }
+    }
+    return c;
+  })();
+  const labImg = new Image(); labImg.src = 'lab-default.jpg';
+
+  // ------------------------------------------------------------------ ink tools
+  const boil = (t) => Math.floor(t * 12); // line boil "on twos" for a hand-drawn feel
+  function ink(g, pts, width, t, { color = INK, alpha = 1, seed = 1, wob = 1 } = {}) {
+    if (pts.length < 2) return;
+    const b = boil(t);
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = color;
+    for (let pass = 0; pass < 2; pass++) {
+      g.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const j = vnoise(i * 0.09 + seed * 17 + b * 3.1 + pass * 50) * wob * (pass ? 1.3 : 0.6);
+        const [x, y] = pts[i];
+        i ? g.lineTo(x + j, y + j * 0.7) : g.moveTo(x + j, y + j * 0.7);
+      }
+      g.globalAlpha = alpha * (pass ? 0.32 : 0.9); g.lineWidth = pass ? width * 0.45 : width; g.stroke();
+    }
+    g.restore();
+  }
+  function highlighter(g, pts, width, progress) {
+    if (progress <= 0) return;
+    const n = Math.max(2, Math.floor(pts.length * progress));
+    g.save(); g.globalCompositeOperation = 'multiply'; g.strokeStyle = HIGHLIGHT; g.lineCap = 'butt'; g.lineJoin = 'round'; g.lineWidth = width;
+    g.beginPath(); pts.slice(0, n).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); g.restore();
+  }
+  function hlBar(g, x0, x1, y, width, progress) {
+    if (progress <= 0) return;
+    highlighter(g, [[x0, y], [lerp(x0, x1, progress), y]], width, 1);
+  }
+  function text(g, s, x, y, font, color = INK, alpha = 1, align = 'left') {
+    g.save(); g.globalAlpha *= alpha; g.font = font; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillText(s, x, y); g.restore();
+  }
+  function write(g, s, x, y, font, progress, color = INK, align = 'left') {
+    if (progress <= 0) return;
+    g.save(); g.font = font;
+    const w = g.measureText(s).width, x0 = align === 'center' ? x - w / 2 : x;
+    g.beginPath(); g.rect(x0 - 20, y - 400, (w + 40) * progress, 600); g.clip();
+    text(g, s, x0, y, font, color, 1, 'left'); g.restore();
+  }
+  function arrow(g, x0, y0, x1, y1, t, progress = 1, seed = 3) {
+    if (progress <= 0) return;
+    const pts = []; const mx = (x0 + x1) / 2 + (y1 - y0) * 0.25, my = (y0 + y1) / 2 - (x1 - x0) * 0.25;
+    for (let i = 0; i <= 30 * progress; i++) { const u = i / 30; pts.push([(1 - u) ** 2 * x0 + 2 * (1 - u) * u * mx + u * u * x1, (1 - u) ** 2 * y0 + 2 * (1 - u) * u * my + u * u * y1]); }
+    ink(g, pts, 3, t, { seed });
+    if (progress >= 1) {
+      const a = Math.atan2(y1 - my, x1 - mx);
+      ink(g, [[x1 - Math.cos(a - 0.5) * 22, y1 - Math.sin(a - 0.5) * 22], [x1, y1], [x1 - Math.cos(a + 0.5) * 22, y1 - Math.sin(a + 0.5) * 22]], 3, t, { seed: seed + 1 });
+    }
+  }
+
+  // ------------------------------------------------------------------ the pond world
+  const SURF = 700, SOILTOP = 1300;
+  const PAD_A = 640, PAD_B = 1300, DROP_X = 520, RIPPLE_V = 380;
+  const DROPS = [11.6, 13.3, 15.0, 16.7, 18.4, 20.1];
+  const arriveA = (d) => d + Math.abs(PAD_A - DROP_X) / RIPPLE_V;
+  const arriveB = (d) => d + Math.abs(PAD_B - DROP_X) / RIPPLE_V;
+  function bob(t, arrive) {
+    let y = 0;
+    for (const d of DROPS) { const ta = arrive(d); if (t > ta) y += 11 * Math.exp(-2.6 * (t - ta)) * Math.sin(9 * (t - ta)); }
+    return y;
+  }
+
+  function surfaceParams(t) {
+    const z = lerp(1, 7, easeIO(seg(t, 6.8, 10.8)));
+    const amp = lerp(118, 4, easeIO(seg(t, 6.8, 10.6)));
+    const x0 = lerp(160, -1400, easeIO(seg(t, 6.8, 9.5))), x1 = lerp(1760, 3300, easeIO(seg(t, 6.8, 9.5)));
+    return { z, amp, x0, x1, width: lerp(3.2, 4.2, seg(t, 6.8, 10)) };
+  }
+  function surfacePoints(t, upTo = 1) {
+    const { z, amp, x0, x1 } = surfaceParams(t);
+    const pts = [], end = lerp(x0, x1, upTo);
+    for (let x = x0; x <= end; x += 5) pts.push([x, SURF - rhythm((x - 960) / z + 960 + t * 6) * amp]);
+    return pts;
+  }
+
+  function growRoots(x, y, seed, t0) {
+    const segs = [];
+    const rec = (x, y, ang, len, depth, ts, s) => {
+      if (depth > 6 || len < 12) return;
+      const pts = []; const n = 10;
+      let px = x, py = y, a = ang;
+      for (let i = 1; i <= n; i++) { a += (hash(s * 3.3 + i) - 0.5) * 0.22; px += Math.cos(a) * len / n; py += Math.sin(a) * len / n; pts.push([px, py]); }
+      const dur = len / 420;
+      segs.push({ pts: [[x, y], ...pts], depth, ts, dur });
+      const kids = depth < 2 ? 3 : 2;
+      for (let k = 0; k < kids; k++) {
+        const spread = (k - (kids - 1) / 2) * 0.62 + (hash(s * 7.7 + k) - 0.5) * 0.3;
+        rec(px, py, a + spread, len * (0.66 + 0.12 * hash(s + k * 2.2)), depth + 1, ts + dur, s * 1.9 + k * 13.1 + 1);
+      }
+    };
+    rec(x, y, Math.PI / 2, 260, 0, t0, seed);
+    return segs;
+  }
+  const ROOTS_A = growRoots(PAD_A, SOILTOP, 3.1, 24.4);
+  const ROOTS_B = growRoots(PAD_B, SOILTOP, 8.7, 24.8);
+  const tips = (segs) => segs.filter((s) => s.depth >= 3).map((s) => s.pts[s.pts.length - 1]);
+  const TIPS_A = tips(ROOTS_A), TIPS_B = tips(ROOTS_B);
+  const pickA = TIPS_A.reduce((p, q) => (q[0] > p[0] ? q : p), TIPS_A[0]);
+  const pickB = TIPS_B.reduce((p, q) => (q[0] < p[0] ? q : p), TIPS_B[0]);
+  const TRUE_ROOT = (() => {
+    const pts = []; const [x0, y0] = pickA, [x1, y1] = pickB; const mx = (x0 + x1) / 2, my = Math.max(y0, y1) + 230;
+    for (let i = 0; i <= 60; i++) { const u = i / 60; pts.push([(1 - u) ** 2 * x0 + 2 * (1 - u) * u * mx + u * u * x1, (1 - u) ** 2 * y0 + 2 * (1 - u) * u * my + u * u * y1 + Math.sin(u * 9) * 6]); }
+    return pts;
+  })();
+
+  function drawRoots(g, segs, t, wscale) {
+    for (const s of segs) {
+      const p = seg(t, s.ts, s.ts + s.dur);
+      if (p <= 0) continue;
+      const n = Math.max(2, Math.ceil(s.pts.length * p));
+      ink(g, s.pts.slice(0, n), (6 * Math.pow(0.68, s.depth) + 1.1) * wscale, t, { seed: s.ts * 10 });
+    }
+  }
+
+  function pad(g, x, y, t, label, labelAlpha) {
+    g.save();
+    g.fillStyle = SAGE; g.globalAlpha *= 0.75;
+    g.beginPath(); g.ellipse(x, y, 118, 24, 0, 0.12, Math.PI * 2 - 0.12); g.lineTo(x, y); g.closePath(); g.fill();
+    g.restore();
+    const pts = [];
+    for (let i = 0; i <= 48; i++) { const a = 0.12 + (Math.PI * 2 - 0.24) * (i / 48); pts.push([x + Math.cos(a) * 118, y + Math.sin(a) * 24]); }
+    pts.push([x, y]); pts.push(pts[0]);
+    ink(g, pts, 3, t, { seed: x });
+    ink(g, [[x - 60, y - 4], [x - 20, y + 2], [x + 30, y - 3]], 1.6, t, { seed: x + 2, alpha: 0.5 });
+    if (labelAlpha > 0) text(g, label, x, y - 46, `700 46px ${HAND}`, INK, labelAlpha, 'center');
+  }
+
+  function drawPond(g, t, cam) {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    g.drawImage(paperTex, 0, 0);
+    g.setTransform(cam.z, 0, 0, cam.z, W / 2 - cam.x * cam.z, H / 2 - cam.y * cam.z);
+    const ws = 1 / Math.max(cam.z, 0.55);
+
+    // ruled notebook lines, zooming away with the line
+    const { z } = surfaceParams(t);
+    const rules = 1 - seg(t, 6.8, 8.6);
+    if (rules > 0) {
+      g.save(); g.globalAlpha = rules;
+      for (let k = -12; k <= 12; k++) {
+        const y = SURF - 32 + (k * 64) * z;
+        g.strokeStyle = 'rgba(70,110,160,0.16)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-500, y); g.lineTo(2400, y); g.stroke();
+      }
+      const mx = 960 + (110 - 960) * z;
+      g.strokeStyle = 'rgba(190,70,60,0.3)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(mx, -2000); g.lineTo(mx, 4000); g.stroke();
+      g.restore();
+    }
+
+    // watercolour blooms beneath the line
+    const bloom = smooth(seg(t, 8.0, 11.2));
+    if (bloom > 0) {
+      const drawWater = () => g.drawImage(washWater, -1500, SURF, 4900, 820);
+      if (bloom < 1) {
+        const steps = 16;
+        for (let k = 0; k < steps; k++) {
+          g.save(); g.globalAlpha = 1 / steps;
+          g.beginPath(); g.ellipse(960, SURF, bloom * (700 + k * 160), bloom * (420 + k * 110), 0, 0, Math.PI * 2); g.clip();
+          drawWater(); g.restore();
+        }
+      } else drawWater();
+      if (t > 21) {
+        const sb = smooth(seg(t, 21.5, 24.5));
+        const steps = 10;
+        for (let k = 0; k < steps; k++) {
+          g.save(); g.globalAlpha = 1 / steps;
+          g.beginPath(); g.rect(-1600, SOILTOP - 320, 5200, sb * (1700 + k * 90)); g.clip();
+          g.drawImage(washSoil, -1500, SOILTOP - 320, 4900, 2100);
+          g.restore();
+        }
+      }
+    }
+
+    // the line itself (becomes the water surface)
+    const drawn = seg(t, 1.0, 4.6);
+    const sp = surfacePoints(t, drawn);
+    ink(g, sp, surfaceParams(t).width, t, { seed: 2 });
+    if (drawn > 0 && drawn < 1) {
+      const [nx, ny] = sp[sp.length - 1];
+      g.fillStyle = INK; g.beginPath(); g.arc(nx, ny, 5, 0, Math.PI * 2); g.fill();
+    }
+
+    if (t > 10.5) {
+      const pondA = seg(t, 10.6, 11.4);
+      for (const d of DROPS) {
+        if (t < d) continue;
+        const age = t - d, r = RIPPLE_V * age;
+        for (let k = 0; k < 3; k++) {
+          const rr = r - k * 34; if (rr <= 4) continue;
+          const a = Math.exp(-age * 0.75) * (1 - k * 0.3) * 0.9;
+          if (a < 0.03) continue;
+          const pts = []; for (let i = 0; i <= 64; i++) { const ang = Math.PI * 2 * i / 64; pts.push([DROP_X + Math.cos(ang) * rr, SURF + 6 + Math.sin(ang) * rr * 0.15]); }
+          ink(g, pts, 1.8 * ws, t, { alpha: a, seed: d + k });
+        }
+      }
+      for (const d of DROPS) {
+        const f = seg(t, d - 0.5, d);
+        if (f > 0 && f < 1) {
+          const y = lerp(SURF - 520, SURF, f * f);
+          g.save(); g.fillStyle = INK; g.globalAlpha = 0.85;
+          g.beginPath(); g.moveTo(DROP_X, y - 26); g.quadraticCurveTo(DROP_X + 12, y - 2, DROP_X, y + 6); g.quadraticCurveTo(DROP_X - 12, y - 2, DROP_X, y - 26); g.fill(); g.restore();
+        }
+        const sp2 = seg(t, d, d + 0.35);
+        if (sp2 > 0 && sp2 < 1) for (let k = -2; k <= 2; k++) {
+          if (!k) continue;
+          const h = Math.sin(sp2 * Math.PI) * 40;
+          ink(g, [[DROP_X + k * 10, SURF], [DROP_X + k * (18 + sp2 * 20), SURF - h]], 2.2, t, { seed: k + d, alpha: 1 - sp2 });
+        }
+      }
+      g.save(); g.globalAlpha = pondA;
+      pad(g, PAD_A, SURF + 8 + bob(t, arriveA), t, 'A', seg(t, 13.2, 13.7));
+      pad(g, PAD_B, SURF + 8 + bob(t, arriveB), t, 'B', seg(t, 15.2, 15.7));
+      g.restore();
+      if (t < 22.5) {
+        const na = seg(t, 13.6, 14.6), nb = seg(t, 15.8, 16.8), fade = 1 - seg(t, 21.2, 22.0);
+        g.save(); g.globalAlpha = fade;
+        write(g, 'moves first', PAD_A - 300, SURF - 210, `700 54px ${HAND}`, na);
+        if (na >= 1) arrow(g, PAD_A - 170, SURF - 190, PAD_A - 40, SURF - 70, t, seg(t, 14.6, 15.0), 5);
+        write(g, 'answers, a beat later', PAD_B - 100, SURF - 230, `700 54px ${HAND}`, nb);
+        if (nb >= 1) arrow(g, PAD_B + 60, SURF - 205, PAD_B + 20, SURF - 72, t, seg(t, 16.8, 17.2), 7);
+        g.restore();
+      }
+    }
+
+    if (t > 22.5) {
+      const st = seg(t, 22.6, 24.4);
+      for (const [x, s] of [[PAD_A, 1], [PAD_B, 2]]) {
+        const pts = []; for (let y = SURF + 30; y <= lerp(SURF + 30, SOILTOP, st); y += 8) pts.push([x + Math.sin(y * 0.02 + s) * 10, y]);
+        ink(g, pts, 3.2 * ws, t, { seed: s * 9 });
+      }
+      drawRoots(g, ROOTS_A, t, ws);
+      drawRoots(g, ROOTS_B, t, ws);
+      const k = Math.floor(seg(t, 27.0, 30.8) * 99);
+      if (t > 27.0 && t < 30.9) {
+        for (const [kk, alpha] of [[k, 0.6], [k - 1, 0.28]]) {
+          if (kk < 0) continue;
+          for (let e = 0; e < 2; e++) {
+            const a = TIPS_A[Math.floor(hash(kk * 3.1 + e) * TIPS_A.length)], b = TIPS_B[Math.floor(hash(kk * 5.3 + e + 9) * TIPS_B.length)];
+            const pts = []; const mx = (a[0] + b[0]) / 2 + (hash(kk + e) - 0.5) * 300, my = (a[1] + b[1]) / 2 + (hash(kk * 2 + e) - 0.3) * 300;
+            for (let i = 0; i <= 30; i++) { const u = i / 30; pts.push([(1 - u) ** 2 * a[0] + 2 * (1 - u) * u * mx + u * u * b[0], (1 - u) ** 2 * a[1] + 2 * (1 - u) * u * my + u * u * b[1]]); }
+            ink(g, pts, 2 * ws, t, { color: '#6d7676', alpha, seed: kk * 7 + e, wob: 2 });
+          }
+        }
+      }
+      const rp = easeIO(seg(t, 31.0, 32.6));
+      if (rp > 0) {
+        highlighter(g, TRUE_ROOT, 30 * ws, seg(t, 32.6, 33.5));
+        ink(g, TRUE_ROOT.slice(0, Math.max(2, Math.ceil(TRUE_ROOT.length * rp))), 5 * ws, t, { seed: 77 });
+      }
+      const lx = Math.max(...TIPS_B.map((p) => p[0])) + 30, ly = (pickA[1] + pickB[1]) / 2 + 150;
+      write(g, 'A → B, lag 2', lx, ly, `700 ${Math.round(54 * ws)}px ${HAND}`, seg(t, 33.4, 34.2));
+      write(g, 'beats all 99 (p = 0.01)', lx, ly + 76 * ws, `700 ${Math.round(54 * ws)}px ${HAND}`, seg(t, 34.0, 34.9));
+    }
+  }
+
+  function pondCam(t) {
+    const down = easeIO(seg(t, 22.0, 27.0));
+    return { x: 960, y: lerp(SURF, 1530, down), z: lerp(1, 0.5, down) };
+  }
+
+  // ------------------------------------------------------------------ captions
+  function caption(s, t, a, b, { y = 190, size = 76, hl = null, left = null } = {}) {
+    const p = seg(t, a, a + 0.9) * (1 - seg(t, b - 0.7, b));
+    if (p <= 0) return;
+    const font = `400 ${size}px ${SERIF}`;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, (1 - ease(seg(t, a, a + 0.9))) * 18);
+    ctx.font = font;
+    if (hl) {
+      const full = ctx.measureText(s).width, pre = ctx.measureText(s.slice(0, s.indexOf(hl))).width, hw = ctx.measureText(hl).width;
+      const x0 = (left ?? W / 2 - full / 2) + pre;
+      ctx.save(); ctx.globalAlpha = p; hlBar(ctx, x0 - 6, x0 + hw + 6, y - size * 0.28, size * 0.62, seg(t, a + 1.0, a + 1.6)); ctx.restore();
+    }
+    text(ctx, s, left ?? W / 2, y, font, INK, p, left == null ? 'center' : 'left');
+    ctx.restore();
+  }
+
+  // ------------------------------------------------------------------ the desk
+  const plate = mk(W, H), plateCtx = plate.getContext('2d');
+  const pagePaper = makePaper(2220, 1520, 23);
+  const LP = { x: -150, y: -190, w: 2220, h: 1520 }, SPINE = 2070, RP = { x: SPINE, y: -190, w: 2220, h: 1520 };
+  let pattern = null;
+
+  function pageRect(g, r) {
+    g.drawImage(pagePaper, r.x, r.y, r.w, r.h);
+  }
+  function drawRightContent(g, t) {
+    g.save(); g.translate(RP.x + 1090, 330); g.rotate(0.045);
+    g.shadowColor = 'rgba(40,30,20,0.35)'; g.shadowBlur = 40; g.shadowOffsetY = 18;
+    g.fillStyle = '#fbfaf6'; g.fillRect(-640, -520, 1280, 1150); g.shadowColor = 'transparent';
+    if (labImg.complete) g.drawImage(labImg, -580, -460, 1160, 948);
+    text(g, 'the live lab: hide a link, watch it get found', 0, 585, `700 62px ${HAND}`, INK, 1, 'center');
+    g.fillStyle = 'rgba(232,220,190,0.75)';
+    g.save(); g.rotate(-0.3); g.fillRect(-760, -360, 260, 70); g.restore();
+    g.save(); g.rotate(0.28); g.fillRect(470, -720, 260, 70); g.restore();
+    g.restore();
+    g.save(); g.translate(RP.x + 1110, 1130); g.rotate(-0.025);
+    const sw = 1900, sh = 380;
+    g.shadowColor = 'rgba(40,30,20,0.3)'; g.shadowBlur = 24; g.shadowOffsetY = 10;
+    g.beginPath(); g.moveTo(-sw / 2, -sh / 2);
+    for (let i = 0; i <= 60; i++) g.lineTo(-sw / 2 + sw * i / 60, -sh / 2 + (hash(i * 3.3) - 0.5) * 14);
+    for (let i = 60; i >= 0; i--) g.lineTo(-sw / 2 + sw * i / 60, sh / 2 + (hash(i * 7.1) - 0.5) * 14);
+    g.closePath(); g.fillStyle = '#fbfaf5'; g.fill(); g.shadowColor = 'transparent';
+    const font = `400 52px ${MONO}`;
+    text(g, '$ drr-analyze sensors.csv --columns ...', -sw / 2 + 60, -90, font, '#3a4444');
+    text(g, 'dim_0 12.5 Hz   dim_1 12.5 Hz', -sw / 2 + 60, 0, font, '#3a4444');
+    const line = 'dim_0 -> dim_1  lag 2 samples, p = 0.01';
+    g.font = `500 52px ${MONO}`; const lw = g.measureText(line).width;
+    hlBar(g, -sw / 2 + 50, -sw / 2 + 70 + lw, 72, 58, seg(t, 41.0, 41.8));
+    text(g, line, -sw / 2 + 60, 90, `500 52px ${MONO}`, INK);
+    g.restore();
+  }
+  function drawTitlePage(g, t) {
+    const cx = RP.x + RP.w / 2;
+    const a1 = seg(t, 48.2, 49.2);
+    text(g, 'Dynamic Resonance Rooting', cx, 360 + (1 - ease(a1)) * 30, `400 168px ${SERIF}`, INK, a1, 'center');
+    const a2 = seg(t, 49.0, 49.9);
+    g.save(); g.font = `italic 400 112px ${SERIF}`; const full = g.measureText('Find where it starts.').width; const pre = g.measureText('Find ').width; g.restore();
+    hlBar(g, cx - full / 2 + pre - 8, cx + full / 2 + 8, 515, 64, seg(t, 49.9, 50.6));
+    text(g, 'Find where it starts.', cx, 545, `italic 400 112px ${SERIF}`, INK, a2, 'center');
+    write(g, 'Where does yours start?', cx, 860, `700 150px ${HAND}`, seg(t, 50.8, 52.4), INK, 'center');
+    text(g, 'dynamic-resonance-rooting.vercel.app   ·   open source, MIT', cx, 1080, `400 50px ${SANS}`, '#4a5555', seg(t, 52.5, 53.3), 'center');
+  }
+
+  function drawDesk(t) {
+    const back = easeIO(seg(t, 36.0, 40.5));
+    const into = easeIO(seg(t, 47.4, 50.2));
+    let cx = lerp(960, SPINE, back), cy = lerp(540, 600, back), s = lerp(1, 0.4, back), rot = lerp(0, -0.03, back);
+    cx = lerp(cx, RP.x + RP.w / 2, into); cy = lerp(cy, 640, into); s = lerp(s, 0.84, into); rot = lerp(rot, 0, into);
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#2c2621'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.globalAlpha = 0.18; ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(paperTex, 0, 0); ctx.restore();
+    ctx.setTransform(1, 0, 0, 1, W / 2, H / 2); ctx.rotate(rot); ctx.scale(s, s); ctx.translate(-cx, -cy);
+
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 120; ctx.shadowOffsetY = 40;
+    ctx.fillStyle = '#e9e2d3'; ctx.fillRect(LP.x - 20, LP.y - 20, LP.w + RP.w + 40, LP.h + 40); ctx.restore();
+    pageRect(ctx, LP); pageRect(ctx, RP);
+    ctx.drawImage(plate, 0, 0, W, H);
+    const frame = seg(t, 37.0, 38.5);
+    if (frame > 0) {
+      const pts = [[-12, -12], [W + 12, -12], [W + 12, H + 12], [-12, H + 12], [-12, -12]];
+      ctx.save(); ctx.globalAlpha = frame; ink(ctx, pts, 4, t, { seed: 41 }); ctx.restore();
+      write(ctx, 'fig. 1 — where it starts', 0, -60, `700 92px ${HAND}`, seg(t, 38.2, 39.6));
+    }
+    write(ctx, 'BTC & ETH forecasts: 0.08% better, needed 1%.', 0, H + 150, `700 76px ${HAND}`, seg(t, 42.6, 44.4));
+    write(ctx, "Didn't hold. Published anyway.", 0, H + 250, `700 76px ${HAND}`, seg(t, 44.0, 45.4), RED);
+
+    drawTitlePage(ctx, t);
+    const sg = ctx.createLinearGradient(SPINE - 120, 0, SPINE + 120, 0);
+    sg.addColorStop(0, 'rgba(60,40,20,0)'); sg.addColorStop(0.5, 'rgba(60,40,20,0.22)'); sg.addColorStop(1, 'rgba(60,40,20,0)');
+    ctx.fillStyle = sg; ctx.fillRect(SPINE - 120, LP.y, 240, LP.h);
+
+    const th = Math.PI * easeIO(seg(t, 45.8, 47.6));
+    const c = Math.cos(th);
+    ctx.save(); ctx.translate(SPINE, 0); ctx.scale(Math.abs(c) < 0.002 ? 0.002 : c, 1); ctx.translate(-SPINE, 0);
+    pageRect(ctx, RP);
+    if (c > 0) drawRightContent(ctx, t);
+    const curl = ctx.createLinearGradient(SPINE, 0, SPINE + RP.w, 0);
+    curl.addColorStop(0, `rgba(40,28,15,${0.38 * Math.sin(th)})`); curl.addColorStop(0.6, `rgba(40,28,15,${0.12 * Math.sin(th)})`); curl.addColorStop(1, `rgba(255,250,240,${0.18 * Math.sin(th)})`);
+    ctx.fillStyle = curl; ctx.fillRect(RP.x, RP.y, RP.w, RP.h);
+    ctx.restore();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  // ------------------------------------------------------------------ frame
+  window.renderFrame = (t) => {
+    if (t < 36.0) {
+      drawPond(ctx, t, pondCam(t));
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+      caption('Every system has a rhythm.', t, 1.4, 6.6);
+      caption('Some things move first.', t, 11.8, 15.4);
+      caption('DRR finds the rhythm, and where it starts.', t, 16.2, 21.4, { hl: 'where it starts' });
+      caption('Every link is tested against 99 versions of chance.', t, 27.0, 30.6, { size: 62, y: 1000, left: 110 });
+      caption('Only the real root holds.', t, 31.2, 35.6, { size: 70, y: 1000, left: 110, hl: 'real root' });
+      if (t > 27.0 && t < 31.2) {
+        const k = Math.min(99, 1 + Math.floor(seg(t, 27.0, 30.8) * 99));
+        text(ctx, `chance, imagined: ${k} / 99`, W - 110, 82, `700 54px ${HAND}`, '#55605f', seg(t, 27.0, 27.4) * (1 - seg(t, 30.8, 31.2)), 'right');
+      }
+    } else {
+      drawPond(plateCtx, t, pondCam(35.99));
+      drawDesk(t);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+    ctx.drawImage(vignette, 0, 0);
+    const fade = Math.max(1 - seg(t, 0, 0.8), seg(t, 54.2, 55));
+    if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
+  };
+  window.DURATION = DURATION;
+  window.ready = Promise.all([document.fonts.ready, new Promise((r) => (labImg.complete ? r() : (labImg.onload = r)))]);
+
+  if (!location.search.includes('render')) {
+    window.ready.then(() => {
+      const t0 = performance.now();
+      const loop = () => { window.renderFrame(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); };
+      loop();
+    });
+  }
+})();
+</script>
+</body>
+</html>

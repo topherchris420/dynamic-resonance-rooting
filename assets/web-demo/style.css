@@ -154,6 +154,22 @@ body.paused .sound-bars i { animation: none; height: 30%; }
 .control small { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
 input[type='range'] { width: 100%; margin: 12px 0 0; accent-color: var(--acid); height: 24px; background: transparent; }
 .control-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.presets { margin: 0; padding: 0; border: 0; min-width: 0; }
+.presets legend { padding: 0; margin-bottom: 10px; font-weight: 600; font-size: 15px; }
+.preset-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.preset {
+  padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line-strong);
+  background: transparent; color: var(--paper-2); font-size: 13px;
+}
+.preset:hover { border-color: var(--acid); color: var(--acid); }
+.preset[aria-pressed='true'] { border-color: var(--acid); background: var(--acid); color: var(--ink); }
+.presets small { display: block; margin-top: 8px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.lab-glossary { border-top: 1px solid var(--line); padding-top: 12px; font-size: 13px; line-height: 1.5; color: var(--paper-2); }
+.lab-glossary summary { cursor: pointer; font-weight: 600; color: var(--paper); }
+.lab-glossary summary:hover { color: var(--acid); }
+.lab-glossary dl { display: grid; gap: 4px; margin: 12px 0 0; }
+.lab-glossary dt { font-weight: 600; color: var(--paper); margin-top: 6px; }
+.lab-glossary dd { margin: 0; }
 .ghost-button {
   flex: 1 1 auto; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line-strong);
   background: transparent; color: var(--paper); font-size: 14px;

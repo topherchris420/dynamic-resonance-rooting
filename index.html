@@ -57,6 +57,17 @@
 
         <div class="lab-shell">
           <form class="lab-controls" id="lab-controls" aria-label="System parameters">
+            <fieldset class="presets" aria-describedby="presets-help">
+              <legend>Try an experiment</legend>
+              <div class="preset-buttons">
+                <button type="button" class="preset" data-preset="default" aria-pressed="true">Default</button>
+                <button type="button" class="preset" data-preset="weak" aria-pressed="false">Weak link</button>
+                <button type="button" class="preset" data-preset="none" aria-pressed="false">Cut the link</button>
+                <button type="button" class="preset" data-preset="rhythm" aria-pressed="false">Pure rhythm</button>
+                <button type="button" class="preset" data-preset="noisy" aria-pressed="false">Noisy sensor</button>
+              </div>
+              <small id="presets-help">Each sets the sliders below. The note under the verdict explains what to watch for.</small>
+            </fieldset>
             <div class="control">
               <label for="coupling">Coupling <output id="coupling-out" for="coupling">0.50</output></label>
               <input id="coupling" name="coupling" type="range" min="0" max="0.8" step="0.05" value="0.5" />
@@ -78,11 +89,12 @@
               <small>Measurement noise on every channel.</small>
             </div>
             <div class="control-actions">
-              <button type="button" id="cut-link" class="ghost-button">Cut the link</button>
+              <button type="button" id="reset-lab" class="ghost-button">Reset</button>
               <button type="button" id="new-window" class="ghost-button">New window</button>
+              <button type="button" id="copy-link" class="ghost-button" aria-describedby="copy-link-help">Copy link</button>
               <button type="button" id="save-window" class="ghost-button" aria-describedby="save-window-help" disabled>Save window JSON</button>
             </div>
-            <small class="save-window-help" id="save-window-help">Keep the samples, settings, and results from the last completed analysis.</small>
+            <small class="save-window-help"><span id="copy-link-help">Copy link shares these settings.</span> <span id="save-window-help">Save window JSON keeps the samples, settings, and results from the last completed analysis.</span></small>
             <span id="save-window-status" class="visually-hidden" role="status"></span>
           </form>
 
@@ -111,11 +123,26 @@
               <div><dt>Missed</dt><dd id="tally-miss">0</dd></div>
               <div><dt>False alarms</dt><dd id="tally-false">0</dd></div>
             </dl>
-            <p class="verdict-note" id="verdict-note">Set coupling to 0 and every edge DRR reports is a false alarm. At α = 0.05 you should see about one in twenty.</p>
+            <p class="verdict-note" id="verdict-note">Select Cut the link to set coupling to 0. Every edge DRR reports then is a false alarm. The nominal 5% threshold is not a guarantee for these signals.</p>
+            <details class="lab-glossary">
+              <summary>How to read these results</summary>
+              <dl>
+                <dt>Edge, e.g. dim_0 → dim_1, lag 2</dt>
+                <dd>Changes in dim_0 tend to show up in dim_1 two samples (20 ms) later. That is a lead–lag pattern, not proof that one causes the other.</dd>
+                <dt>Adjusted p</dt>
+                <dd>How often shuffled copies of the data produced a link at least this strong, corrected for testing every pair and lag at once. Below α = 0.05 counts as found.</dd>
+                <dt>Surrogates</dt>
+                <dd>99 copies of the window with each channel shifted in time, which breaks any real link but keeps each signal's own rhythm. They show what chance alone looks like.</dd>
+                <dt>Resonance depth</dt>
+                <dd>A 0-to-1 score for how strong and steady a channel's main rhythm is. It describes the signal; it is not a significance test.</dd>
+                <dt>Recovered, missed, false alarm</dt>
+                <dd>Counted since you last changed a setting. Recovered needs the right pair and the exact lag; a false alarm is any edge other than dim_0 → dim_1.</dd>
+              </dl>
+            </details>
           </div>
 
           <figure class="lab-panel lab-graph">
-            <figcaption>Directed edges <span>max-statistic adjusted</span></figcaption>
+            <figcaption>Directed edges <span title="p-values corrected for testing every pair and lag together (max-statistic method)">max-statistic adjusted</span></figcaption>
             <svg id="edge-graph" viewBox="0 0 320 240" role="img" aria-label="Rooting graph of the three channels"></svg>
           </figure>
 
@@ -125,7 +152,7 @@
           </figure>
 
           <figure class="lab-panel lab-depth">
-            <figcaption>Resonance depth <span>drr_composite_v2</span></figcaption>
+            <figcaption>Resonance depth <span title="Name of the depth formula used by the engine">drr_composite_v2</span></figcaption>
             <div class="depth-hero"><strong id="depth-value">—</strong><span>dim_0</span></div>
             <ul class="depth-meters" id="depth-meters"></ul>
             <p class="depth-others" id="depth-others">dim_1 — · dim_2 —</p>
