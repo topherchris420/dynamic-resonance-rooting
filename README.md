@@ -6,9 +6,9 @@ The project also asks a harder question in public: **when does that structure im
 
 [Try it in your browser](https://dynamic-resonance-rooting.vercel.app/#lab) · [Analyze your own CSV](#quick-start) · [What the evidence says](#what-the-evidence-says) · [Read the paper](paper/drr-v3/main.pdf)
 
-[![Watch Where It Starts, a 55-second film about DRR](assets/film/drr-where-it-starts-poster.jpg)](assets/film/drr-where-it-starts.mp4)
+[![Where It Starts, a 55-second film about DRR, playing silently. Select it to watch with sound.](assets/film/drr-where-it-starts-preview.webp)](assets/film/drr-where-it-starts.mp4)
 
-**Where It Starts** (55 s, sound on). An ink rhythm on a notebook page becomes a pond, ripples show which lily pad moves first, and the camera sinks to the roots, where 99 chance connections are sketched and erased before the real one is inked. Then it pulls back to the desk. Every figure in it comes from this README. [Watch](assets/film/drr-where-it-starts.mp4) · [Web copy](https://dynamic-resonance-rooting.vercel.app/assets/film/drr-where-it-starts.mp4) · [Source](assets/film/ad/index.html)
+**Where It Starts** (55 s). The preview above plays silently; [watch with sound](assets/film/drr-where-it-starts.mp4). An ink rhythm on a notebook page becomes a pond, ripples show which lily pad moves first, and the camera sinks to the roots, where 99 chance connections are sketched and erased before the real one is inked. Then it pulls back to the desk. Every figure in it comes from this README. [Web copy](https://dynamic-resonance-rooting.vercel.app/assets/film/drr-where-it-starts.mp4) · [Source](assets/film/ad/index.html)
 
 ## Quick start
 

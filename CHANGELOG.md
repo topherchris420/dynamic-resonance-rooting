@@ -17,7 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The browser lab adds one-click experiments (weak link, no link, pure rhythm, noisy
   sensor), Reset, shareable settings in the URL with **Copy link**, and a plain-language
   "How to read these results" panel.
-- New 55-second film, *Where It Starts*, linked at the top of the README: one continuous
+- New 55-second film, *Where It Starts*, playing inline at the top of the README as a silent looping preview
+  that links to the full video with sound: one continuous
   hand-drawn camera move from a notebook page into a pond and its roots and back. It is
   rendered frame by frame from `assets/film/ad/index.html` with a synthesized piano score
   (`scripts/render_ad.cjs`, `scripts/make_ad_audio.py`); every figure comes from the README.
