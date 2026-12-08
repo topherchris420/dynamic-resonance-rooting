@@ -9,6 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Whitened correlation for directed rooting (`method="whitened_correlation"`,
+  `drr-analyze --rooting-method whitened_correlation`, and
+  `DRR.rooting(columns, {method: 'whitened_correlation'})` in the browser engine).
+  Before scoring, each source and target are filtered by the target's Burg
+  autoregressive filter, with the order chosen by AIC (`drr_framework.whitening`).
+  The result records the filters under `whitening`. Lagged correlation stays the
+  default, so every committed artifact replays unchanged.
+- Preregistered paired study DRR-WR-001 (`drr_framework.whitened_rooting`,
+  `scripts/run_whitened_rooting_study.py`,
+  `results/expected/whitened_rooting_study.{json,md}`, `docs/whitened-rooting.md`).
+  With AR(1) 0.95 memory on every channel, whitened correlation recovered a planted
+  edge in 200/200 paired trials against 39/200, and reported the reverse edge in
+  0/200 against 24/200. On random walks, false alarms fell from 96/400 to 27/400.
+  6 of 7 hypotheses were supported. H5, a gain at couplings 0.1–0.2, failed at
+  0.1 (b = 17, c = 8, Holm-adjusted p = 0.108).
+- The live lab runs both statistics on every window, with a two-row tally, a
+  statistic toggle for the edge graph and a **Long memory** preset. Saved windows
+  carry the whitened analysis, and `scripts/replay_browser_window.cjs` checks it.
+  When the settings match a preset the study measured, the lab's note quotes the
+  study's tally. A new landing-page evidence card shows the study, including the
+  failed hypothesis.
+
 ### Changed
 - `drr-analyze` prints a findings summary (dominant frequencies, resonance depth,
   significant lead-lag edges) and reports data errors without the usage block, with a

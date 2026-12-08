@@ -1,18 +1,19 @@
 # DRR benchmarks
 
 Every number in this file is produced by code in this repository and recorded
-in a committed artifact. There are four:
+in a committed artifact. There are five:
 
 | Artifact | What it measures | Regenerate |
 | --- | --- | --- |
 | [`results/expected/rooting_calibration_study.json`](results/expected/rooting_calibration_study.json) | Size, power, and reference distributions of the DRR operators on simulated systems with a known truth | `python scripts/run_calibration_study.py --output-dir results/expected` |
 | [`results/expected/dependent_noise_null_study.json`](results/expected/dependent_noise_null_study.json) | Family-wise error of each surrogate null under long memory, volatility clustering, and a random walk, power under long memory, and six preregistered hypotheses | `python scripts/run_dependent_noise_study.py --output-dir results/expected` |
+| [`results/expected/whitened_rooting_study.json`](results/expected/whitened_rooting_study.json) | Paired comparison of lagged and whitened correlation for directed rooting: false alarms under memory and on random walks, recovery of a planted edge as memory grows and as the link weakens, the landing-page lab presets, and seven preregistered hypotheses | `python scripts/run_whitened_rooting_study.py --output-dir results/expected --workers 4` |
 | [`results/expected/qbo_structural_change_benchmark.json`](results/expected/qbo_structural_change_benchmark.json) | The preregistered external comparison on NOAA CPC QBO zonal wind | `python scripts/run_structural_change_benchmark.py --output-dir results/expected` |
 | [`results/expected/resonance_math_benchmark.json`](results/expected/resonance_math_benchmark.json) | Whether experimental phase and harmonic mathematics add value to the relationship tests: false-relationship and detection rates of DRR rooting, conventional baselines, the new phase test and its ablations on held-out simulations, with nine preregistered hypotheses | `python scripts/run_resonance_math_benchmark.py --output-dir results/expected --workers 4` |
 
 `tests/test_calibration_study.py`, `tests/test_dependent_noise_study.py`,
-`tests/test_structural_change_benchmark.py`, and
-`tests/test_resonance_math_benchmark.py` rerun parts of all four and fail if a
+`tests/test_whitened_rooting_study.py`, `tests/test_structural_change_benchmark.py`,
+and `tests/test_resonance_math_benchmark.py` rerun parts of all five and fail if a
 committed number no longer reproduces.
 
 ## 1. Does the rooting test keep its promised false-alarm rate?
@@ -84,8 +85,9 @@ found 38% of the time at AR 0.9. Surrogates that preserve strong memory give a
 wider null. Spurious edges rise to 18.5%, and most of them (15.5 points) are
 the reverse edge: the target appears to lead its own source because the
 source's past is visible in both. Lagged correlation measures lead–lag, not
-causation. Conditioning on each target's own past (a Granger-style
-design) would address this, and DRR does not currently do it.
+causation. The opt-in `whitened_correlation` statistic filters each target's
+own memory out of both series before scoring; [section 7](#7-does-whitening-each-target-fix-rooting-under-memory)
+measures what that buys.
 
 ## 3. What does a resonance-depth value mean?
 
@@ -281,6 +283,39 @@ DRR rooting fails on coherent oscillators and that the phase test without its
 gate fails on a shared sweep. The one that was not supported is the phase
 test's power on 1:1 coupling. The statements, rules and outcomes are in the
 [report](docs/resonance-math-report.md) and the artifact.
+
+## 7. Does whitening each target fix rooting under memory?
+
+The paired study DRR-WR-001 runs lagged correlation and whitened correlation on
+the same simulated windows with the same surrogates. Its design and hypotheses
+were fixed before the confirmatory run. [`docs/whitened-rooting.md`](docs/whitened-rooting.md)
+explains the statistic and reports every row. Coupling 0.3 at lag 2, every
+channel AR(1) with the coefficient shown, 200 paired trials per row; b counts
+trials where only whitened correlation reports the event and c those where only
+lagged correlation does.
+
+| Channel memory | Exact edge, lagged | Exact edge, whitened | b / c | McNemar p |
+| --- | ---: | ---: | ---: | ---: |
+| AR(1) 0.00 | 200/200 (0.981–1.000) | 200/200 (0.981–1.000) | 0 / 0 | 1.000 |
+| AR(1) 0.50 | 197/200 (0.957–0.995) | 200/200 (0.981–1.000) | 3 / 0 | 0.250 |
+| AR(1) 0.80 | 127/200 (0.566–0.699) | 200/200 (0.981–1.000) | 73 / 0 | 2.1e-22 |
+| AR(1) 0.90 | 76/200 (0.316–0.449) | 200/200 (0.981–1.000) | 124 / 0 | 9.4e-38 |
+| AR(1) 0.95 | 39/200 (0.146–0.255) | 200/200 (0.981–1.000) | 161 / 0 | 6.8e-49 |
+
+| Channel memory | Reverse edge, lagged | Reverse edge, whitened | b / c | McNemar p |
+| --- | ---: | ---: | ---: | ---: |
+| AR(1) 0.00 | 0/200 (0.000–0.019) | 0/200 (0.000–0.019) | 0 / 0 | 1.000 |
+| AR(1) 0.50 | 1/200 (0.001–0.028) | 0/200 (0.000–0.019) | 0 / 1 | 1.000 |
+| AR(1) 0.80 | 20/200 (0.066–0.149) | 0/200 (0.000–0.019) | 0 / 20 | 1.9e-06 |
+| AR(1) 0.90 | 24/200 (0.082–0.172) | 0/200 (0.000–0.019) | 0 / 24 | 1.2e-07 |
+| AR(1) 0.95 | 24/200 (0.082–0.172) | 0/200 (0.000–0.019) | 0 / 24 | 1.2e-07 |
+
+**Reading.** Whitened correlation recovered the planted edge in every trial at
+every memory level and never reported the reverse edge. On independent random
+walks its false alarms fell from 96 to 27 of 400 systems. Six of seven
+preregistered hypotheses were supported. The gain at the weakest coupling, 0.10,
+was not significant (b = 17, c = 8, Holm-adjusted p = 0.108). Lagged correlation
+remains the default, so every artifact above replays unchanged.
 
 ## Withdrawn material
 

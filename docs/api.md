@@ -27,7 +27,9 @@ Important methods:
   rooting_alpha=0.05, rooting_surrogate_method="circular_shift",
   rooting_correction="max_statistic")`: build a directed NetworkX graph from
   significant rooting edges only. The full rooting payload remains in
-  `self.rooting_results`.
+  `self.rooting_results`. `rooting_method` accepts `"lagged_correlation"`,
+  `"whitened_correlation"` (default whitening order cap), or
+  `"transfer_entropy"`; see [`RootingAnalyzer`](#rootinganalyzer).
 - `analyze_system(data, multivariate=False, window_size=100, state_space=True,
   method="fft", peak_height_ratio=0.1, rooting_method="lagged_correlation",
   rooting_max_lag=None, rooting_n_surrogates=25, rooting_random_state=0,
@@ -128,6 +130,27 @@ method, inference flag, and the minimum attainable p-value. With
 Rooting graphs use `significant_edges` only. `candidate_edges` are retained for
 inspection, but they do not enter the NetworkX graph.
 
+`method` is `"lagged_correlation"` (the default), `"whitened_correlation"`, or
+`"transfer_entropy"`. `"whitened_correlation"` filters every source and the
+target by the target's Burg autoregressive filter before the same
+lagged-correlation search and surrogate test, so each target's own rhythm and
+memory neither hide a lead nor create a reverse one. The filter order is chosen
+by AIC up to `whitening_max_order`, which defaults to
+`max(1, min(floor(10 * log10(n)), (n - 1) // 4))`. The other methods ignore
+`whitening_max_order`. The result adds `whitening`:
+`{"filter": "target_autoregressive", "estimator": "burg", "order_selection":
+"aic", "max_order", "orders", "coefficients", "rows_used"}`. A `ValueError`
+names the remedy when the filters leave too few rows for `max_lag` and the
+surrogates. [How it works and how it was tested](whitened-rooting.md)
+
+```python
+from drr_framework.whitening import whiten_targets
+
+filters = whiten_targets(multivariate_data)  # one filter per target column
+filters.orders, filters.rows_used
+filters.metadata()  # the dictionary rooting results store under "whitening"
+```
+
 Three nulls are available, each named for the assumption it makes about a
 series. `DRR_BENCHMARKS.md` reports the measured family-wise error of each.
 
@@ -182,6 +205,24 @@ error of any null on any draw function; `coupled_edge_recovery` measures power.
 `run_dependent_noise_study()` runs the preregistered study behind
 `results/expected/dependent_noise_null_study.json`, whose hypotheses and decision
 rule are fixed in `DEFAULT_CONFIG` before the rows are seen.
+
+### Whitened rooting study
+
+```python
+from drr_framework.whitened_rooting import DEFAULT_CONFIG, run_study_row
+
+row = run_study_row(DEFAULT_CONFIG, "memory", 3, n_trials=20)
+row["methods"]["whitened_correlation"]["exact"]  # {"rate", "count", "trials", "ci95", ...}
+row["paired"]["exact"]  # {"b", "c", "p_value"}: exact McNemar on paired trials
+```
+
+`run_whitened_rooting_study(workers=1)` runs the preregistered paired study
+DRR-WR-001 behind `results/expected/whitened_rooting_study.json`. Each trial
+runs lagged and whitened correlation on the same data with the same surrogate
+seed. `mcnemar_exact(b, c)` and `holm(p_values)` are its paired test and
+multiplicity adjustment, and `simulate_lab_window` is the Python port of the
+landing page's lab generator. `evaluate_hypotheses` recomputes each outcome
+from the rows alone.
 
 ## Experimental mathematical features
 
