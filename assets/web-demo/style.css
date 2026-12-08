@@ -266,13 +266,21 @@ body.paused .live-dot { background: var(--muted); }
 .chart .ref { stroke: var(--paper-2); stroke-width: 1; }
 .chart .hit { fill: transparent; }
 .chart .hit:hover + .mark, .chart .mark:hover { opacity: 0.85; }
-details { margin-top: 14px; font-size: 13.5px; color: var(--paper-2); }
+/* Wide tables scroll inside their card instead of widening the page on phones. */
+details { margin-top: 14px; font-size: 13.5px; color: var(--paper-2); overflow-x: auto; }
 summary { cursor: pointer; color: var(--muted); font: 400 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
 summary:hover { color: var(--acid); }
 details table { width: 100%; margin-top: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 details th, details td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; }
 details th:first-child, details td:first-child { text-align: left; }
+details td:not(:first-child) { white-space: nowrap; }
 details th { font-weight: 600; color: var(--paper); }
+.evidence-card .card-verdict { margin: 14px 0 0; max-width: 760px; font-size: 14.5px; color: var(--paper-2); }
+.evidence-card .card-verdict b { color: var(--paper); font-weight: 600; }
+.evidence-card .card-link { display: inline-block; margin-top: 16px; color: var(--acid); text-decoration: none; font-weight: 600; }
+.evidence-card .card-link:hover, .evidence-card .card-link:focus-visible { text-decoration: underline; }
+.nowrap { white-space: nowrap; }
+.chart .panel-title { fill: var(--paper-2); }
 .chart-tooltip {
   position: fixed; z-index: 40; pointer-events: none; max-width: 260px; padding: 9px 12px; border-radius: 8px;
   border: 1px solid var(--line-strong); background: #141b18; color: var(--paper); font-size: 13px; line-height: 1.45;

@@ -146,3 +146,54 @@ def test_lab_compares_both_statistics_and_exports_them(
         assert errors == []
     finally:
         context.close()
+
+
+@pytest.mark.parametrize("width", [1280, 390], ids=["desktop", "mobile"])
+def test_whitened_card_and_preset_notes_quote_the_study(browser, origin, width):
+    page = browser.new_page(viewport={"width": width, "height": 900})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{origin}/index.html#lab")
+    page.wait_for_function("document.querySelectorAll('#whitened-table tr').length > 1")
+    study = json.loads(page.locator("#evidence-data").text_content())["whitened"]
+
+    # The table holds a header, one heading per panel, and one line per condition.
+    rows = page.locator("#whitened-table tr")
+    assert rows.count() == 3 + len(study["memory"]) + len(study["power"])
+    assert page.locator("#whitened-chart [data-tip]").count() == len(study["memory"]) + len(
+        study["power"]
+    )
+    verdict = page.locator("#whitened-verdict").text_content()
+    assert verdict.startswith(f"{study['supported']} of {study['total']} hypotheses")
+    for hypothesis in study["hypotheses"]:
+        assert (f"Not supported: {hypothesis['id']}." in verdict) == (
+            hypothesis["outcome"] != "supported"
+        )
+
+    trials = study["lab_trials"]
+    for row in study["lab"]:
+        page.locator(f'[data-preset="{row["id"]}"]').click()
+        note = page.locator("#verdict-note").text_content()
+        lagged, whitened = row["lagged"], row["whitened"]
+        if "exact_count" in lagged:
+            expected = (
+                f"lagged correlation recovered the link in {lagged['exact_count']} and raised "
+                f"{lagged['false_alarm_count']} false alarms; whitened correlation recovered it "
+                f"in {whitened['exact_count']} and raised {whitened['false_alarm_count']}."
+            )
+        else:
+            expected = (
+                f"lagged correlation raised {lagged['false_alarm_count']} false alarms and "
+                f"whitened correlation {whitened['false_alarm_count']}."
+            )
+        assert f"Over {trials} windows of this preset in {study['study_id']}, {expected}" in note
+
+    # Off-preset settings were never measured, so the note quotes nothing.
+    page.locator("#coupling").fill("0.4")
+    assert study["study_id"] not in page.locator("#verdict-note").text_content()
+    assert (
+        page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        <= 0
+    )
+    assert errors == []
+    page.close()

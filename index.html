@@ -151,7 +151,7 @@
                 <dt>Lagged correlation</dt>
                 <dd>The strongest correlation between one channel and another channel's future, over lags 1 to 6. A channel's own rhythm or memory can make it look like a leader when it is not.</dd>
                 <dt>Whitened correlation</dt>
-                <dd>The same test after both channels pass through a filter fitted to the target channel, which strips out the target's own rhythm and memory. A real delayed link survives the filter; a lead created by memory does not. <a href="docs/whitened-rooting.md">How it works and how it was tested</a>.</dd>
+                <dd>The same test after both channels pass through a filter fitted to the target channel, which strips out the target's own rhythm and memory. A real delayed link survives the filter; a lead created by memory does not. <a href="https://github.com/topherchris420/dynamic-resonance-rooting/blob/main/docs/whitened-rooting.md">How it works and how it was tested</a>.</dd>
               </dl>
             </details>
           </div>
@@ -204,6 +204,18 @@
             <div class="legend" aria-hidden="true"><span><i class="swatch accent"></i>Circular shift · assumes stationarity</span><span><i class="swatch paper"></i>Phase randomization · assumes linear Gaussian</span><span><i class="swatch neutral"></i>Permutation · assumes independence</span></div>
             <svg id="memory-chart" class="chart" role="img" aria-labelledby="memory-card"></svg>
             <details><summary>Show the numbers</summary><table id="memory-table"></table></details>
+          </figure>
+
+          <figure class="evidence-card wide" id="whitened-card">
+            <figcaption>
+              <h3 id="whitened-title">Whitening keeps the edge as memory grows</h3>
+              <p id="whitened-caption">Share of paired trials in which each statistic recovered the planted edge at its true lag. Both statistics test the same simulated windows with the same surrogates.</p>
+            </figcaption>
+            <div class="legend" aria-hidden="true"><span><i class="swatch accent"></i>Whitened correlation</span><span><i class="swatch neutral"></i>Lagged correlation (the default)</span></div>
+            <svg id="whitened-chart" class="chart" role="img" aria-labelledby="whitened-title" aria-describedby="whitened-caption"></svg>
+            <p class="card-verdict" id="whitened-verdict">Every hypothesis was fixed before the confirmatory run, and any that failed is reported here.</p>
+            <details><summary>Show the numbers</summary><table id="whitened-table"></table></details>
+            <a class="card-link" href="https://github.com/topherchris420/dynamic-resonance-rooting/blob/main/docs/whitened-rooting.md">Read the preregistered study <span class="nowrap">DRR-WR-001 <span aria-hidden="true">↗</span></span></a>
           </figure>
 
           <figure class="evidence-card" id="power-card">
@@ -652,6 +664,527 @@
     "status": "not_supported",
     "tolerance": 0.05,
     "unique_event_ids": []
+  },
+  "whitened": {
+    "alpha": 0.05,
+    "coupling": 0.3,
+    "hypotheses": [
+      {
+        "id": "H1",
+        "outcome": "supported",
+        "statement": "Whitened correlation is controlled on every stationary process: white noise, AR(1) 0.5, 0.9 and 0.97, fractional Gaussian noise at H = 0.9 and 0.95, and GARCH(1,1) noise."
+      },
+      {
+        "id": "H2",
+        "outcome": "supported",
+        "statement": "Whitened correlation is controlled on independent random walks; lagged correlation is not."
+      },
+      {
+        "id": "H3",
+        "outcome": "supported",
+        "statement": "At channel memory 0.8, 0.9 and 0.95, whitened correlation recovers the planted edge at its true lag in more paired trials than lagged correlation."
+      },
+      {
+        "id": "H4",
+        "outcome": "supported",
+        "statement": "At every memory level, whitened correlation rarely reports the reverse edge: its rate's Wilson upper bound is below 0.05."
+      },
+      {
+        "evidence": [
+          {
+            "adjusted_p_value": 0.108,
+            "b": 17,
+            "c": 8,
+            "label": "Coupling 0.10"
+          },
+          {
+            "adjusted_p_value": 3.83e-08,
+            "b": 57,
+            "c": 11,
+            "label": "Coupling 0.15"
+          },
+          {
+            "adjusted_p_value": 3.89e-08,
+            "b": 37,
+            "c": 3,
+            "label": "Coupling 0.20"
+          }
+        ],
+        "id": "H5",
+        "outcome": "not_supported",
+        "statement": "With AR(1) 0.5 memory and coupling 0.1, 0.15 and 0.2, whitened correlation recovers the planted edge at its true lag in more paired trials."
+      },
+      {
+        "id": "H6",
+        "outcome": "supported",
+        "statement": "In the Default, Pure rhythm and Long memory lab presets, whitened correlation raises fewer false alarms."
+      },
+      {
+        "id": "H7",
+        "outcome": "supported",
+        "statement": "In the Weak link lab preset, whitened correlation's exact recovery is not significantly lower than lagged correlation's."
+      }
+    ],
+    "lab": [
+      {
+        "id": "default",
+        "label": "Default",
+        "lagged": {
+          "exact_count": 200,
+          "false_alarm_count": 17,
+          "reverse_count": 17
+        },
+        "whitened": {
+          "exact_count": 200,
+          "false_alarm_count": 0,
+          "reverse_count": 0
+        }
+      },
+      {
+        "id": "weak",
+        "label": "Weak link",
+        "lagged": {
+          "exact_count": 43,
+          "false_alarm_count": 6,
+          "reverse_count": 6
+        },
+        "whitened": {
+          "exact_count": 37,
+          "false_alarm_count": 4,
+          "reverse_count": 2
+        }
+      },
+      {
+        "id": "none",
+        "label": "Cut the link",
+        "lagged": {
+          "false_alarm_count": 15,
+          "reverse_count": 6
+        },
+        "whitened": {
+          "false_alarm_count": 16,
+          "reverse_count": 3
+        }
+      },
+      {
+        "id": "rhythm",
+        "label": "Pure rhythm",
+        "lagged": {
+          "exact_count": 191,
+          "false_alarm_count": 34,
+          "reverse_count": 34
+        },
+        "whitened": {
+          "exact_count": 193,
+          "false_alarm_count": 0,
+          "reverse_count": 0
+        }
+      },
+      {
+        "id": "noisy",
+        "label": "Noisy sensor",
+        "lagged": {
+          "exact_count": 200,
+          "false_alarm_count": 0,
+          "reverse_count": 0
+        },
+        "whitened": {
+          "exact_count": 200,
+          "false_alarm_count": 0,
+          "reverse_count": 0
+        }
+      },
+      {
+        "id": "memory",
+        "label": "Long memory",
+        "lagged": {
+          "exact_count": 200,
+          "false_alarm_count": 47,
+          "reverse_count": 47
+        },
+        "whitened": {
+          "exact_count": 200,
+          "false_alarm_count": 0,
+          "reverse_count": 0
+        }
+      }
+    ],
+    "lab_trials": 200,
+    "lag": 2,
+    "memory": [
+      {
+        "ar": 0.0,
+        "coupling": 0.3,
+        "label": "AR(1) 0.00",
+        "lagged": {
+          "exact": 1.0,
+          "exact_ci": [
+            0.9812,
+            1.0
+          ],
+          "exact_count": 200,
+          "reverse": 0.0,
+          "reverse_ci": [
+            0.0,
+            0.0188
+          ],
+          "reverse_count": 0
+        },
+        "paired": {
+          "b": 0,
+          "c": 0,
+          "p_value": 1.0
+        },
+        "whitened": {
+          "exact": 1.0,
+          "exact_ci": [
+            0.9812,
+            1.0
+          ],
+          "exact_count": 200,
+          "reverse": 0.0,
+          "reverse_ci": [
+            0.0,
+            0.0188
+          ],
+          "reverse_count": 0
+        }
+      },
+      {
+        "ar": 0.5,
+        "coupling": 0.3,
+        "label": "AR(1) 0.50",
+        "lagged": {
+          "exact": 0.985,
+          "exact_ci": [
+            0.9568,
+            0.9949
+          ],
+          "exact_count": 197,
+          "reverse": 0.005,
+          "reverse_ci": [
+            0.0009,
+            0.0278
+          ],
+          "reverse_count": 1
+        },
+        "paired": {
+          "b": 3,
+          "c": 0,
+          "p_value": 0.25
+        },
+        "whitened": {
+          "exact": 1.0,
+          "exact_ci": [
+            0.9812,
+            1.0
+          ],
+          "exact_count": 200,
+          "reverse": 0.0,
+          "reverse_ci": [
+            0.0,
+            0.0188
+          ],
+          "reverse_count": 0
+        }
+      },
+      {
+        "ar": 0.8,
+        "coupling": 0.3,
+        "label": "AR(1) 0.80",
+        "lagged": {
+          "exact": 0.635,
+          "exact_ci": [
+            0.5663,
+            0.6986
+          ],
+          "exact_count": 127,
+          "reverse": 0.1,
+          "reverse_ci": [
+            0.0657,
+            0.1494
+          ],
+          "reverse_count": 20
+        },
+        "paired": {
+          "b": 73,
+          "c": 0,
+          "p_value": 2.12e-22
+        },
+        "whitened": {
+          "exact": 1.0,
+          "exact_ci": [
+            0.9812,
+            1.0
+          ],
+          "exact_count": 200,
+          "reverse": 0.0,
+          "reverse_ci": [
+            0.0,
+            0.0188
+          ],
+          "reverse_count": 0
+        }
+      },
+      {
+        "ar": 0.9,
+        "coupling": 0.3,
+        "label": "AR(1) 0.90",
+        "lagged": {
+          "exact": 0.38,
+          "exact_ci": [
+            0.3156,
+            0.4489
+          ],
+          "exact_count": 76,
+          "reverse": 0.12,
+          "reverse_ci": [
+            0.082,
+            0.1723
+          ],
+          "reverse_count": 24
+        },
+        "paired": {
+          "b": 124,
+          "c": 0,
+          "p_value": 9.4e-38
+        },
+        "whitened": {
+          "exact": 1.0,
+          "exact_ci": [
+            0.9812,
+            1.0
+          ],
+          "exact_count": 200,
+          "reverse": 0.0,
+          "reverse_ci": [
+            0.0,
+            0.0188
+          ],
+          "reverse_count": 0
+        }
+      },
+      {
+        "ar": 0.95,
+        "coupling": 0.3,
+        "label": "AR(1) 0.95",
+        "lagged": {
+          "exact": 0.195,
+          "exact_ci": [
+            0.1461,
+            0.2554
+          ],
+          "exact_count": 39,
+          "reverse": 0.12,
+          "reverse_ci": [
+            0.082,
+            0.1723
+          ],
+          "reverse_count": 24
+        },
+        "paired": {
+          "b": 161,
+          "c": 0,
+          "p_value": 6.84e-49
+        },
+        "whitened": {
+          "exact": 1.0,
+          "exact_ci": [
+            0.9812,
+            1.0
+          ],
+          "exact_count": 200,
+          "reverse": 0.0,
+          "reverse_ci": [
+            0.0,
+            0.0188
+          ],
+          "reverse_count": 0
+        }
+      }
+    ],
+    "n_samples": 512,
+    "n_surrogates": 99,
+    "n_trials": 200,
+    "power": [
+      {
+        "ar": 0.5,
+        "coupling": 0.1,
+        "label": "Coupling 0.10",
+        "lagged": {
+          "exact": 0.125,
+          "exact_ci": [
+            0.0861,
+            0.178
+          ],
+          "exact_count": 25,
+          "reverse": 0.01,
+          "reverse_ci": [
+            0.0027,
+            0.0357
+          ],
+          "reverse_count": 2
+        },
+        "paired": {
+          "b": 17,
+          "c": 8,
+          "p_value": 0.108
+        },
+        "whitened": {
+          "exact": 0.17,
+          "exact_ci": [
+            0.1243,
+            0.2282
+          ],
+          "exact_count": 34,
+          "reverse": 0.02,
+          "reverse_ci": [
+            0.0078,
+            0.0503
+          ],
+          "reverse_count": 4
+        }
+      },
+      {
+        "ar": 0.5,
+        "coupling": 0.15,
+        "label": "Coupling 0.15",
+        "lagged": {
+          "exact": 0.34,
+          "exact_ci": [
+            0.2779,
+            0.4081
+          ],
+          "exact_count": 68,
+          "reverse": 0.01,
+          "reverse_ci": [
+            0.0027,
+            0.0357
+          ],
+          "reverse_count": 2
+        },
+        "paired": {
+          "b": 57,
+          "c": 11,
+          "p_value": 1.28e-08
+        },
+        "whitened": {
+          "exact": 0.57,
+          "exact_ci": [
+            0.5007,
+            0.6367
+          ],
+          "exact_count": 114,
+          "reverse": 0.0,
+          "reverse_ci": [
+            0.0,
+            0.0188
+          ],
+          "reverse_count": 0
+        }
+      },
+      {
+        "ar": 0.5,
+        "coupling": 0.2,
+        "label": "Coupling 0.20",
+        "lagged": {
+          "exact": 0.73,
+          "exact_ci": [
+            0.6646,
+            0.7868
+          ],
+          "exact_count": 146,
+          "reverse": 0.005,
+          "reverse_ci": [
+            0.0009,
+            0.0278
+          ],
+          "reverse_count": 1
+        },
+        "paired": {
+          "b": 37,
+          "c": 3,
+          "p_value": 1.95e-08
+        },
+        "whitened": {
+          "exact": 0.9,
+          "exact_ci": [
+            0.8506,
+            0.9343
+          ],
+          "exact_count": 180,
+          "reverse": 0.005,
+          "reverse_ci": [
+            0.0009,
+            0.0278
+          ],
+          "reverse_count": 1
+        }
+      },
+      {
+        "ar": 0.5,
+        "coupling": 0.3,
+        "label": "Coupling 0.30",
+        "lagged": {
+          "exact": 0.98,
+          "exact_ci": [
+            0.9497,
+            0.9922
+          ],
+          "exact_count": 196,
+          "reverse": 0.015,
+          "reverse_ci": [
+            0.0051,
+            0.0432
+          ],
+          "reverse_count": 3
+        },
+        "paired": {
+          "b": 4,
+          "c": 0,
+          "p_value": 0.125
+        },
+        "whitened": {
+          "exact": 1.0,
+          "exact_ci": [
+            0.9812,
+            1.0
+          ],
+          "exact_count": 200,
+          "reverse": 0.0,
+          "reverse_ci": [
+            0.0,
+            0.0188
+          ],
+          "reverse_count": 0
+        }
+      }
+    ],
+    "power_ar": 0.5,
+    "power_trials": 200,
+    "random_walk": {
+      "lagged": {
+        "ci": [
+          0.2007,
+          0.2842
+        ],
+        "count": 96,
+        "rate": 0.24
+      },
+      "whitened": {
+        "ci": [
+          0.0468,
+          0.0964
+        ],
+        "count": 27,
+        "rate": 0.0675
+      }
+    },
+    "size_trials": 400,
+    "source": "results/expected/whitened_rooting_study.json",
+    "study_id": "DRR-WR-001",
+    "supported": 6,
+    "total": 7
   }
 }
     </script>

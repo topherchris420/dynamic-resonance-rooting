@@ -46,3 +46,29 @@ def test_page_runs_the_tested_engine_and_no_hardcoded_readings():
     assert not re.search(r">\s*\d+\.\d{2,}\s*%?\s*<", visible)
     script = SCRIPT.read_text(encoding="utf-8")
     assert "DRR.rooting(" in script and "DRR.depth(" in script
+
+
+def test_page_shows_the_whitened_study_from_its_artifact():
+    whitened = _embedded()["whitened"]
+    artifact = json.loads(sync_site_evidence.WHITENED.read_text(encoding="utf-8"))
+    assert whitened["study_id"] == artifact["study_id"] == "DRR-WR-001"
+    memory = artifact["sections"]["memory"]
+    assert [row["ar"] for row in whitened["memory"]] == [row["ar"] for row in memory]
+    for shown, row in zip(whitened["memory"], memory):
+        for method, key in (("lagged_correlation", "lagged"), ("whitened_correlation", "whitened")):
+            assert shown[key]["exact_count"] == row["methods"][method]["exact"]["count"]
+            assert shown[key]["reverse_count"] == row["methods"][method]["reverse"]["count"]
+    outcomes = [h["outcome"] for h in artifact["hypotheses"]]
+    assert whitened["supported"] == outcomes.count("supported")
+    assert whitened["total"] == len(outcomes)
+
+    page = PAGE.read_text(encoding="utf-8")
+    card = re.search(
+        r'<figure class="evidence-card wide" id="whitened-card">(.*?)</figure>', page, re.S
+    )
+    assert card, "index.html lost the whitened study card"
+    assert "DRR-WR-001" in card.group(1)
+    assert "docs/whitened-rooting.md" in card.group(1)
+    assert 'id="whitened-chart"' in card.group(1) and 'id="whitened-table"' in card.group(1)
+    script = SCRIPT.read_text(encoding="utf-8")
+    assert "#whitened-chart" in script and "evidence.whitened" in script
