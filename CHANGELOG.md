@@ -33,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   failed hypothesis.
 
 ### Changed
+- `drr_framework.RootingAnalyzer` is now defined in `drr_framework.rooting`. It extends
+  the frozen `drr_framework.modules.RootingAnalyzer` with `"whitened_correlation"` and
+  rejects an unknown `method` with a `ValueError`, where the frozen class silently scored
+  lagged correlation. `modules.py` is unchanged, because sealed studies record its SHA-256.
 - `drr-analyze` prints a findings summary (dominant frequencies, resonance depth,
   significant lead-lag edges) and reports data errors without the usage block, with a
   fix: available columns, a likely non-comma delimiter, the first irregular timestamp

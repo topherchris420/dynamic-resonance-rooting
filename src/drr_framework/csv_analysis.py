@@ -16,7 +16,8 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 
 import numpy as np
 
-from .modules import DepthCalculator, ResonanceDetector, RootingAnalyzer
+from .modules import DepthCalculator, ResonanceDetector
+from .rooting import RootingAnalyzer
 from .preprocessing import fractional_difference
 
 NULL_ASSUMPTIONS = {

@@ -11,7 +11,8 @@ License: MIT
 # Lazy import pattern for optional dependencies
 # Core modules that work without optional dependencies
 from .disagreement import ObservationalPerspective, ObservationalScale, DRR_ScopeResolver
-from .modules import ResonanceDetector, RootingAnalyzer, DepthCalculator, AnomalyDetector
+from .modules import ResonanceDetector, DepthCalculator, AnomalyDetector
+from .rooting import RootingAnalyzer
 from .benchmarks import BenchmarkSystems, generate_micro_doppler_analog
 from .datasets import (
     PolicyResonanceDataset,

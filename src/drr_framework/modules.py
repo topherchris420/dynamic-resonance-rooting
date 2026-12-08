@@ -3,7 +3,6 @@ from typing import Dict, List, Optional, Tuple, cast
 
 import numpy as np
 from ._spectral import rfft, rfftfreq, find_peaks, hilbert, welch
-from .whitening import WhitenedTargets, whiten_targets
 
 logger = logging.getLogger(__name__)
 
@@ -35,9 +34,6 @@ DEPTH_METHOD_VERSION = "drr_composite_v2"
 #: Surrogate nulls accepted by :meth:`RootingAnalyzer.analyze`, each named for
 #: the assumption it makes about a series.
 SURROGATE_METHODS = ("circular_shift", "phase_randomization", "permutation")
-
-#: Rooting statistics accepted by :meth:`RootingAnalyzer.analyze`.
-ROOTING_METHODS = ("lagged_correlation", "transfer_entropy", "whitened_correlation")
 
 
 def phase_randomized_surrogate(data: np.ndarray, rng: np.random.Generator) -> np.ndarray:
@@ -406,28 +402,12 @@ class RootingAnalyzer:
         method: str = "lagged_correlation",
         surrogate_method: str = "circular_shift",
         correction: str = "max_statistic",
-        whitening_max_order: Optional[int] = None,
     ) -> dict:
         """Estimate directed lead-lag rooting scores among variables.
 
-        ``method`` is one of :data:`ROOTING_METHODS`:
-
-        * ``"lagged_correlation"`` (default) scores each directed pair by the
-          largest absolute correlation between the source and the target's
-          future over lags ``1..max_lag``.
-        * ``"whitened_correlation"`` computes the same score after filtering
-          both series with the target's whitening filter: a Burg
-          autoregressive filter, order chosen by AIC up to
-          ``whitening_max_order`` (default ``floor(10 * log10(n))``, at most
-          ``(n - 1) // 4``). The filter turns the target into nearly white
-          innovations while keeping any lagged relationship, so the target's
-          own rhythm and memory neither hide a lead nor create a reverse one.
-          The result adds a ``whitening`` entry with the selected orders and
-          filter coefficients. ``results/expected/whitened_rooting_study.json``
-          compares the two statistics.
-        * ``"transfer_entropy"`` uses ``pyinform`` when it is available and
-          otherwise falls back to lagged correlation, reporting the method
-          actually used.
+        The default path uses deterministic lagged correlation. If ``method`` is
+        ``transfer_entropy`` and ``pyinform`` is available, the analyzer uses that
+        backend and otherwise reports the fallback method explicitly.
 
         Surrogate inference uses one of three nulls, each resting on a stated
         assumption about the series:
@@ -463,42 +443,22 @@ class RootingAnalyzer:
             )
         if correction not in {"max_statistic", "none"}:
             raise ValueError("correction must be 'max_statistic' or 'none'")
-        if method not in ROOTING_METHODS:
-            raise ValueError(
-                "method must be one of 'lagged_correlation', 'transfer_entropy', "
-                "or 'whitened_correlation'"
-            )
 
         data = np.asarray(data, dtype=float)
         if not np.all(np.isfinite(data)):
             raise ValueError("data contains non-finite values")
 
-        whitening: Optional[dict] = None
-        if method == "whitened_correlation":
-            whitened = whiten_targets(data, whitening_max_order)
-            self._check_whitened_rows(whitened, max_lag, n_surrogates, surrogate_method)
-            scores, effective_lag = self._whitened_correlation_scores(whitened.blocks, max_lag)
-            p_values, adjusted_p_values = self._whitened_surrogate_statistics(
-                blocks=whitened.blocks,
-                observed=scores,
-                max_lag=max_lag,
-                n_surrogates=n_surrogates,
-                random_state=random_state,
-                surrogate_method=surrogate_method,
-            )
-            method_used = "whitened_correlation"
-            whitening = whitened.metadata()
-        else:
-            scores, effective_lag, method_used = self._score_matrix(data, max_lag, method)
-            p_values, adjusted_p_values = self._surrogate_statistics(
-                data=data,
-                observed=scores,
-                max_lag=max_lag,
-                n_surrogates=n_surrogates,
-                random_state=random_state,
-                method_used=method_used,
-                surrogate_method=surrogate_method,
-            )
+        scores, effective_lag, method_used = self._score_matrix(data, max_lag, method)
+
+        p_values, adjusted_p_values = self._surrogate_statistics(
+            data=data,
+            observed=scores,
+            max_lag=max_lag,
+            n_surrogates=n_surrogates,
+            random_state=random_state,
+            method_used=method_used,
+            surrogate_method=surrogate_method,
+        )
         edge_threshold = float(np.mean(scores) + np.std(scores))
         candidate_edges = self._candidate_edges(scores, effective_lag, edge_threshold)
         significant_edges = self._significant_edges(
@@ -509,7 +469,7 @@ class RootingAnalyzer:
             correction=correction,
         )
 
-        result = {
+        return {
             "method": method_used,
             "score_matrix": scores,
             "transfer_entropy": scores,
@@ -526,121 +486,6 @@ class RootingAnalyzer:
             "minimum_attainable_p_value": 1.0 / (n_surrogates + 1.0),
             "inference_available": n_surrogates > 0,
         }
-        if whitening is not None:
-            result["whitening"] = whitening
-        return result
-
-    @staticmethod
-    def _check_whitened_rows(
-        whitened: WhitenedTargets, max_lag: int, n_surrogates: int, surrogate_method: str
-    ) -> None:
-        """Fail clearly when the whitening filters leave too few rows."""
-        n_variables = whitened.blocks.shape[0]
-        needed = max_lag + 2
-        if n_surrogates > 0 and surrogate_method == "circular_shift":
-            needed = max(needed, n_variables * (max_lag + 1))
-        if whitened.rows_used < needed:
-            orders = ", ".join(str(order) for order in whitened.orders)
-            raise ValueError(
-                f"Whitening leaves {whitened.rows_used} rows (filter orders {orders}), but "
-                f"this test needs at least {needed}; use fewer lags, a lower "
-                "whitening_max_order, or a longer record."
-            )
-
-    def _whitened_correlation_scores(
-        self, blocks: np.ndarray, max_lag: int
-    ) -> Tuple[np.ndarray, np.ndarray]:
-        """Score every source against each target on that target's block."""
-        n_variables = blocks.shape[0]
-        scores = np.zeros((n_variables, n_variables), dtype=float)
-        effective_lag = np.zeros((n_variables, n_variables), dtype=int)
-        for target in range(n_variables):
-            block_scores, block_lags = self._lagged_correlation_scores(blocks[target], max_lag)
-            scores[:, target] = block_scores[:, target]
-            effective_lag[:, target] = block_lags[:, target]
-        return scores, effective_lag
-
-    def _whitened_surrogate_statistics(
-        self,
-        blocks: np.ndarray,
-        observed: np.ndarray,
-        max_lag: int,
-        n_surrogates: int,
-        random_state: Optional[int],
-        surrogate_method: str,
-    ) -> Tuple[np.ndarray, np.ndarray]:
-        """Surrogate p-values for whitened scores.
-
-        Each surrogate draws one transform per variable and applies it to that
-        variable's column in every block, which matches transforming the raw
-        series before a circular filter. Scores are computed in batches, and
-        the p-value formulas are those of :meth:`_surrogate_statistics`.
-        """
-        p_values = np.full_like(observed, np.nan, dtype=float)
-        adjusted_p_values = np.full_like(observed, np.nan, dtype=float)
-        np.fill_diagonal(p_values, 1.0)
-        np.fill_diagonal(adjusted_p_values, 1.0)
-        if n_surrogates == 0:
-            return p_values, adjusted_p_values
-
-        rng = np.random.default_rng(random_state)
-        n_variables, n_rows, _ = blocks.shape
-        targets = np.arange(n_variables)
-        exceedances = np.zeros_like(observed, dtype=float)
-        max_exceedances = np.zeros_like(observed, dtype=float)
-        off_diagonal = ~np.eye(n_variables, dtype=bool)
-        batch = max(1, min(n_surrogates, 4_000_000 // max(1, blocks.size)))
-        remaining = n_surrogates
-        while remaining:
-            size = min(batch, remaining)
-            stack = np.stack(
-                [
-                    self._whitened_surrogate(blocks, max_lag, rng, surrogate_method)
-                    for _ in range(size)
-                ]
-            )
-            full = self._stacked_lagged_correlation_scores(
-                stack.reshape(size * n_variables, n_rows, n_variables), max_lag
-            ).reshape(size, n_variables, n_variables, n_variables)
-            # full[b, j, i, l] scores source i against target l on block j; each
-            # target is scored on its own block, giving (surrogate, source, target).
-            surrogate_scores = full[:, targets, :, targets].transpose(1, 2, 0)
-            exceedances += np.sum(surrogate_scores >= observed, axis=0)
-            family_max = np.max(surrogate_scores[:, off_diagonal], axis=1)
-            max_exceedances += np.sum(family_max[:, None, None] >= observed, axis=0)
-            remaining -= size
-
-        p_values = (exceedances + 1.0) / (n_surrogates + 1.0)
-        adjusted_p_values = (max_exceedances + 1.0) / (n_surrogates + 1.0)
-        np.fill_diagonal(p_values, 1.0)
-        np.fill_diagonal(adjusted_p_values, 1.0)
-        return p_values, adjusted_p_values
-
-    def _whitened_surrogate(
-        self,
-        blocks: np.ndarray,
-        max_lag: int,
-        rng: np.random.Generator,
-        surrogate_method: str,
-    ) -> np.ndarray:
-        """One surrogate of every block, transforming each variable consistently."""
-        n_variables, n_rows, _ = blocks.shape
-        if surrogate_method == "phase_randomization":
-            spectrum = np.fft.rfft(blocks, axis=1)
-            rotation = np.exp(1j * rng.uniform(0.0, 2.0 * np.pi, (spectrum.shape[1], n_variables)))
-            rotation[0] = 1.0
-            if n_rows % 2 == 0:
-                rotation[-1] = 1.0
-            return np.fft.irfft(spectrum * rotation, n=n_rows, axis=1)
-        surrogate = np.empty_like(blocks)
-        if surrogate_method == "permutation":
-            for index in range(n_variables):
-                surrogate[:, :, index] = blocks[:, rng.permutation(n_rows), index]
-            return surrogate
-        offsets = self._circular_shift_offsets(n_rows, n_variables, max_lag + 1, rng)
-        for index, shift in enumerate(offsets):
-            surrogate[:, :, index] = np.roll(blocks[:, :, index], int(shift), axis=1)
-        return surrogate
 
     def _score_matrix(
         self, data: np.ndarray, max_lag: int, method: str

@@ -9,7 +9,8 @@ import networkx as nx
 from typing import Any, Dict, Mapping, Optional, Union
 import logging
 
-from .modules import ResonanceDetector, RootingAnalyzer, DepthCalculator
+from .modules import ResonanceDetector, DepthCalculator
+from .rooting import RootingAnalyzer
 from .recurrence import delay_embedding
 from .state_space import analyze_resonance_state_space
 from .benchmarks import BenchmarkSystems

@@ -80,6 +80,7 @@ def test_blocks_align_with_a_direct_linear_filter():
 
 **Files:**
 - Modify: `src/drr_framework/modules.py` (`RootingAnalyzer.analyze` and new private helpers), `src/drr_framework/analysis.py` (docstrings name the new value)
+- Amended at final review: the code lives in `src/drr_framework/rooting.py`, a subclass of the frozen `modules.RootingAnalyzer`. `modules.py` stays byte-identical because sealed studies hash it.
 - Test: `tests/test_whitened_rooting.py`
 
 **Interfaces:**

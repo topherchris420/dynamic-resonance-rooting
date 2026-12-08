@@ -143,6 +143,12 @@ by AIC up to `whitening_max_order`, which defaults to
 names the remedy when the filters leave too few rows for `max_lag` and the
 surrogates. [How it works and how it was tested](whitened-rooting.md)
 
+Import the analyzer from `drr_framework`, as above. It is defined in
+`drr_framework.rooting` and rejects an unknown `method`.
+`drr_framework.modules.RootingAnalyzer` is a frozen class that sealed studies hash
+byte for byte: it predates `"whitened_correlation"` and scores every method except
+`"transfer_entropy"` as lagged correlation, reporting `"method": "lagged_correlation"`.
+
 ```python
 from drr_framework.whitening import whiten_targets
 

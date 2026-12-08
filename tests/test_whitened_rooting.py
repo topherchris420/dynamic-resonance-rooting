@@ -7,7 +7,7 @@ import pytest
 
 from drr_framework import DynamicResonanceRooting
 from drr_framework.calibration import simulate_ar1, simulate_directed_pair
-from drr_framework.modules import ROOTING_METHODS, RootingAnalyzer
+from drr_framework.rooting import ROOTING_METHODS, RootingAnalyzer
 from drr_framework.whitening import whiten_targets
 
 WHITENED = "whitened_correlation"
@@ -142,6 +142,26 @@ def test_unknown_method_is_rejected_instead_of_silently_replaced():
     assert ROOTING_METHODS == ("lagged_correlation", "transfer_entropy", WHITENED)
     with pytest.raises(ValueError, match="method must be one of"):
         RootingAnalyzer().analyze(data, max_lag=3, method="whitened")
+
+
+def test_documented_import_runs_the_whitened_statistic():
+    from drr_framework import RootingAnalyzer as Documented
+
+    data = simulate_directed_pair(256, 0.3, 2, 0.5, np.random.default_rng(4))
+    result = Documented().analyze(data, max_lag=3, method=WHITENED)
+
+    assert result["method"] == WHITENED
+    assert "whitening" in result
+
+
+def test_frozen_analyzer_predates_whitening_as_the_docs_warn():
+    from drr_framework import modules
+
+    data = simulate_directed_pair(256, 0.3, 2, 0.5, np.random.default_rng(4))
+    result = modules.RootingAnalyzer().analyze(data, max_lag=3, method=WHITENED)
+
+    assert result["method"] == "lagged_correlation"
+    assert "whitening" not in result
 
 
 def test_constant_column_scores_zero():

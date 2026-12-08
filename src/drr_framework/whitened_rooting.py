@@ -41,7 +41,7 @@ from .dependent_noise import (
     simulate_garch,
     simulate_random_walk,
 )
-from .modules import RootingAnalyzer
+from .rooting import RootingAnalyzer
 
 SCHEMA_VERSION = "drr-whitened-rooting-study-v1"
 

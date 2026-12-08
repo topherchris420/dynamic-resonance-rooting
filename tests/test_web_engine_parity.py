@@ -18,7 +18,8 @@ import pytest
 
 from drr_framework._spectral import hilbert, welch
 from drr_framework.calibration import simulate_directed_pair
-from drr_framework.modules import DepthCalculator, RootingAnalyzer
+from drr_framework.modules import DepthCalculator
+from drr_framework.rooting import RootingAnalyzer
 from drr_framework.whitening import default_whitening_order, select_whitening_filter
 
 ROOT = Path(__file__).resolve().parents[1]

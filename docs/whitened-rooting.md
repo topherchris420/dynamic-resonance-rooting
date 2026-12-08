@@ -111,6 +111,12 @@ result["whitening"]["orders"]  # one autoregressive order per target channel
 `DynamicResonanceRooting.analyze_system(..., rooting_method="whitened_correlation")`
 passes the choice through and uses the default order cap.
 
+Import `RootingAnalyzer` from `drr_framework`, as above.
+`drr_framework.modules.RootingAnalyzer` is a frozen class that sealed studies
+hash byte for byte: it predates this statistic and scores every method except
+`"transfer_entropy"` as lagged correlation, reporting
+`"method": "lagged_correlation"`.
+
 From the command line, on the README's sample file:
 
 ```bash
