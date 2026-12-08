@@ -1,0 +1,56 @@
+name: Browser lab regression
+
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'assets/web-demo/**'
+      - 'scripts/check_browser_lab.py'
+      - 'scripts/replay_browser_window.cjs'
+      - '.github/workflows/browser-lab.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'assets/web-demo/**'
+      - 'scripts/check_browser_lab.py'
+      - 'scripts/replay_browser_window.cjs'
+      - '.github/workflows/browser-lab.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: ${{ matrix.browser }} / ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+        target: [checkout, production]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Test repository checkout
+        if: matrix.target == 'checkout'
+        env:
+          DRR_BROWSER: ${{ matrix.browser }}
+        run: python scripts/check_browser_lab.py
+      - name: Test public deployment
+        if: matrix.target == 'production'
+        env:
+          DRR_BROWSER: ${{ matrix.browser }}
+          DRR_BASE_URL: https://dynamic-resonance-rooting.vercel.app/
+        run: python scripts/check_browser_lab.py
