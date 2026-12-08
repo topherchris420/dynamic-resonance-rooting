@@ -16,6 +16,8 @@ The project also asks a harder question in public: **when does that structure im
 
 The [live lab](https://dynamic-resonance-rooting.vercel.app/#lab) streams three simulated signals with a known answer and runs the real DRR engine on each window. Pick an experiment (**Weak link**, **Cut the link**, **Pure rhythm**, **Noisy sensor**) or move the sliders, then compare what DRR found with the ground truth. **Copy link** shares your settings; **Save window JSON** keeps the samples, settings, surrogate seed and outputs.
 
+For a [guided first experiment in the private CSV lab](https://dynamic-resonance-rooting.vercel.app/assets/web-demo/csv-lab.html#first-experiment), choose **Load example CSV**, then **Run local analysis**. Find the delay between two synthetic sensors, check the independent noise channel, and try a one-sample search on the same recording. You can then choose a CSV from your device and run the same analysis locally.
+
 <details>
 <summary>Run the lab locally or replay a saved window</summary>
 
