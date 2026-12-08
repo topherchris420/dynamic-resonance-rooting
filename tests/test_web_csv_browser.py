@@ -212,6 +212,77 @@ def test_local_csv_browser(server, browser, playwright, width):
         context.close()
 
 
+def test_guided_first_experiment(server, browser, playwright):
+    origin, requests = server
+    context = browser.new_context(accept_downloads=True, viewport={"width": 390, "height": 844})
+    try:
+        page = context.new_page()
+        page.goto(origin + CSV_PATH + "#first-experiment")
+        expect = playwright.expect
+        run = page.get_by_role("button", name="Run local analysis")
+        load = page.get_by_role("button", name="Load example CSV")
+        load.click()
+        expect(run).to_be_focused()
+        expect(page.locator("#channels input:checked")).to_have_count(3)
+        expect(page.get_by_label("time_seconds", exact=True)).to_be_disabled()
+        expect(page.locator("#sampling-rate")).to_have_value("100")
+        context.set_offline(True)
+        before = list(requests)
+        run.press("Enter")
+        expect(page.locator("#results-title")).to_be_focused()
+        expect(page.locator("#guide-observed")).to_contain_text("3 samples (30 ms)")
+        expect(page.locator("#guide-observed")).to_contain_text("passed")
+        expect(page.locator("#guide-control")).to_contain_text("No edge involving control passed")
+        assert page.evaluate("document.scrollingElement.scrollWidth <= innerWidth")
+
+        def export_record():
+            with page.expect_download() as event:
+                page.get_by_role("button", name="Export analysis JSON").click()
+            return json.loads(Path(event.value.path()).read_bytes())
+
+        baseline = export_record()
+        assert baseline["synthetic_example"]["planted_lag_samples"] == 3
+        (edge,) = baseline["rooting"]["significant_edges"]
+        assert (edge["source"], edge["target"], edge["lag"]) == ("drive", "echo", 3)
+        assert baseline["provenance"]["sampling_regularity"] == "validated"
+        assert baseline["provenance"]["parameters"]["n_surrogates"] == 99
+        page.get_by_role("button", name="Test a one-sample limit").click()
+        expect(page.locator("#guide-range")).to_be_visible()
+        constrained = export_record()
+        assert constrained["provenance"]["parameters"]["max_lag"] == 1
+        assert constrained["provenance"]["input_sha256"] == baseline["provenance"]["input_sha256"]
+        assert constrained["run_id"] != baseline["run_id"]
+        assert all(e["lag"] == 1 for e in constrained["rooting"]["candidate_edges"])
+        page.locator("#surrogates").fill("0")
+        expect(page.locator("#guide-results")).to_be_hidden()
+        run.click()
+        expect(page.locator("#guide-control")).to_contain_text("screen is off")
+        assert requests == before
+
+        context.set_offline(False)
+        page.locator("#reset").click()
+        expect(load).to_be_enabled()
+        load.click()
+        expect(run).to_be_focused()
+        run.click()
+        expect(page.locator("#guide-results")).to_be_visible()
+        assert export_record() == baseline
+        # Even a private CSV with identical headers must start with a clean form.
+        upload_csv(page, csv_bytes("time_seconds,drive,echo,control"))
+        expect(page.locator("#status")).to_contain_text("File loaded locally")
+        expect(page.locator("#channels input:checked")).to_have_count(0)
+        expect(page.locator("#sampling-rate")).to_have_value("")
+        expect(page.locator("#surrogates")).to_have_value("0")
+        expect(page.locator("#export")).to_be_disabled()
+        select_signals(page)
+        run.click()
+        expect(page.locator("#results")).to_be_visible()
+        expect(page.locator("#guide-results")).to_be_hidden()
+        assert "synthetic_example" not in export_record()
+    finally:
+        context.close()
+
+
 def test_file_replacement_and_worker_timeout(server, browser, playwright):
     origin, _ = server
     context = browser.new_context()
