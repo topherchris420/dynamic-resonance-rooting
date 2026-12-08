@@ -162,18 +162,21 @@ class BrowserLab(unittest.TestCase):
             self.assertEqual(record["sampling_rate_hz"], 100)
             self.assertEqual(record["depth_window"], 256)
             self.assertEqual(record["welch_segment"], 256)
-            truth = None if expected["coupling"] == 0 else {
-                "source": 0, "target": 1, "lag": expected["lag"]
-            }
+            truth = (
+                None
+                if expected["coupling"] == 0
+                else {"source": 0, "target": 1, "lag": expected["lag"]}
+            )
             self.assertEqual(record["ground_truth"], truth)
             self.assertEqual([c["name"] for c in record["channels"]], ["dim_0", "dim_1", "dim_2"])
             for channel in record["channels"]:
                 self.assertEqual(len(channel["samples"]), 512)
                 self.assertTrue(all(math.isfinite(x) for x in channel["samples"]))
             analysis = record["analysis"]
-            self.assertEqual(analysis["rooting_options"], {
-                "maxLag": 6, "nSurrogates": 99, "alpha": 0.05, "seed": actual_index
-            })
+            self.assertEqual(
+                analysis["rooting_options"],
+                {"maxLag": 6, "nSurrogates": 99, "alpha": 0.05, "seed": actual_index},
+            )
             self.assertEqual(len(analysis["depths"]), 3)
             self.assertEqual(len(analysis["welch_dim_0"]["psd"]), 129)
             self.assertEqual(len(analysis["welch_dim_0"]["frequencies_hz"]), 129)
@@ -187,7 +190,9 @@ class BrowserLab(unittest.TestCase):
             if not truth:
                 verdict = "False alarm: there is no real link" if extras else "Correctly silent"
             elif exact:
-                verdict = "Recovered it, plus an extra edge" if extras else "Recovered the true edge"
+                verdict = (
+                    "Recovered it, plus an extra edge" if extras else "Recovered the true edge"
+                )
             elif right_pair:
                 verdict = "Right direction, wrong lag"
             elif extras:
@@ -205,8 +210,12 @@ class BrowserLab(unittest.TestCase):
                 expect(self.page.locator("#verdict-found")).to_contain_text("No edge passes")
             if self.page.locator("#tally-runs").text_content() == "1":
                 expect(self.page.locator("#tally-false")).to_have_text(str(int(extras)))
-                expect(self.page.locator("#tally-hit")).to_have_text(str(int(exact)) if truth else "\u2014")
-                expect(self.page.locator("#tally-miss")).to_have_text(str(int(not exact)) if truth else "\u2014")
+                expect(self.page.locator("#tally-hit")).to_have_text(
+                    str(int(exact)) if truth else "\u2014"
+                )
+                expect(self.page.locator("#tally-miss")).to_have_text(
+                    str(int(not exact)) if truth else "\u2014"
+                )
             result = self.replay(path)
             self.assertEqual(result.returncode, 0, result.stderr)
             replayed = json.loads(result.stdout)
@@ -231,7 +240,11 @@ class BrowserLab(unittest.TestCase):
     def replay(self, path):
         return subprocess.run(
             [self.node, str(ROOT / "scripts/replay_browser_window.cjs"), str(path)],
-            cwd=ROOT, capture_output=True, text=True, timeout=30, check=False,
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
         )
 
     def test_shared_startup(self):
@@ -240,14 +253,26 @@ class BrowserLab(unittest.TestCase):
             ("?coupling=0", PRESETS["none"], "none"),
             ("?coupling=-0.5", PRESETS["none"], "none"),
             ("?coupling=0.15", PRESETS["weak"], "weak"),
-            ("?coupling=0.35&lag=5&rhythm=2.4&noise=0.65",
-             {"coupling": 0.35, "lag": 5, "rhythm": 2.4, "noise": 0.65}, None),
-            ("?coupling=NaN&lag=Infinity&rhythm=bad&noise=-Infinity&unknown=1",
-             DEFAULTS, "default"),
-            ("?coupling=99&lag=-3&rhythm=99&noise=0",
-             {"coupling": 0.8, "lag": 1, "rhythm": 3, "noise": 0.05}, None),
-            ("?coupling=0.179&lag=3.4&rhythm=1.24&noise=0.333",
-             {"coupling": 0.2, "lag": 3, "rhythm": 1.2, "noise": 0.35}, None),
+            (
+                "?coupling=0.35&lag=5&rhythm=2.4&noise=0.65",
+                {"coupling": 0.35, "lag": 5, "rhythm": 2.4, "noise": 0.65},
+                None,
+            ),
+            (
+                "?coupling=NaN&lag=Infinity&rhythm=bad&noise=-Infinity&unknown=1",
+                DEFAULTS,
+                "default",
+            ),
+            (
+                "?coupling=99&lag=-3&rhythm=99&noise=0",
+                {"coupling": 0.8, "lag": 1, "rhythm": 3, "noise": 0.05},
+                None,
+            ),
+            (
+                "?coupling=0.179&lag=3.4&rhythm=1.24&noise=0.333",
+                {"coupling": 0.2, "lag": 3, "rhythm": 1.2, "noise": 0.35},
+                None,
+            ),
             # Number("") is zero in the existing parser; do not silently change it.
             ("?coupling=", PRESETS["none"], "none"),
         ]
@@ -294,7 +319,9 @@ class BrowserLab(unittest.TestCase):
             re.compile(r"^(Link copied|Copy the address bar)$")
         )
         expect(self.page.locator("#save-window-status")).to_have_text(
-            re.compile(r"^(Link to these settings copied\.|Copy failed; the address bar holds a link to these settings\.)$")
+            re.compile(
+                r"^(Link to these settings copied\.|Copy failed; the address bar holds a link to these settings\.)$"
+            )
         )
         shared = self.page.url
         self.check_url(expected)
