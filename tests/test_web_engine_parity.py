@@ -17,7 +17,9 @@ import numpy as np
 import pytest
 
 from drr_framework._spectral import hilbert, welch
+from drr_framework.calibration import simulate_directed_pair
 from drr_framework.modules import DepthCalculator, RootingAnalyzer
+from drr_framework.whitening import default_whitening_order, select_whitening_filter
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / "assets" / "web-demo" / "drr-engine.js"
@@ -174,3 +176,131 @@ def test_javascript_offsets_are_uniform_over_valid_configurations():
     assert set(js) == python_support
     expected = 24000 / len(js)
     assert max(abs(count - expected) for count in js.values()) < 0.15 * expected
+
+
+def test_default_rooting_output_is_unchanged_for_saved_windows():
+    # Windows saved from the live page replay against this engine, so the default
+    # statistic, its surrogate draws and its p-values must not move.
+    js = _run_node(
+        "const crypto = require('crypto');\n"
+        "const rng = DRR.createRng(99);\n"
+        "const x = Float64Array.from({length: 512}, () => rng.normal());\n"
+        "const cols = [x, Float64Array.from(x, (v, t) => 0.6 * (x[t - 2] || 0) + rng.normal()),\n"
+        "  Float64Array.from(x, () => rng.normal())];\n"
+        "const r = DRR.rooting(cols, {maxLag: 6, nSurrogates: 99, alpha: 0.05, seed: 7});\n"
+        "const text = JSON.stringify(r, (k, v) =>\n"
+        "  (v instanceof Float64Array || v instanceof Int32Array) ? Array.from(v) : v);\n"
+        "process.stdout.write(JSON.stringify(\n"
+        "  {sha: crypto.createHash('sha256').update(text).digest('hex')}));",
+        {},
+    )
+    assert js["sha"] == "b575444c683f131a0be46af310f309de4ea0f384145fc8af9e1aaead029c3a9d"
+
+
+def _whitening_fixtures() -> dict:
+    rng = np.random.default_rng(77)
+    noise = rng.standard_normal(712)
+    ar = np.zeros(712)
+    for t in range(1, 712):
+        ar[t] = 0.9 * ar[t - 1] + noise[t]
+    return {
+        "ar_0.9": ar[200:],
+        "white": rng.standard_normal(512),
+        "noiseless_sine": np.sin(0.3 * np.arange(256)),
+        "sine_plus_noise": np.sin(2 * np.pi * 0.11 * np.arange(301))
+        + 0.5 * rng.standard_normal(301),
+        "constant": np.full(64, 3.0),
+    }
+
+
+def test_whitening_orders_and_coefficients_match_python():
+    fixtures = _whitening_fixtures()
+    lengths = [2, 5, 32, 64, 100, 256, 300, 301, 512, 1000, 10000]
+    js = _run_node(
+        "const filters = {};\n"
+        "for (const [name, series] of Object.entries(input.series)) {\n"
+        "  const cap = DRR.defaultWhiteningOrder(series.length);\n"
+        "  filters[name] = Array.from(DRR.selectWhiteningFilter(Float64Array.from(series), cap));\n"
+        "}\n"
+        "const caps = input.lengths.map((n) => DRR.defaultWhiteningOrder(n));\n"
+        "process.stdout.write(JSON.stringify({filters, caps}));",
+        {
+            "series": {name: series.tolist() for name, series in fixtures.items()},
+            "lengths": lengths,
+        },
+    )
+    assert js["caps"] == [default_whitening_order(n) for n in lengths]
+    for name, series in fixtures.items():
+        expected = select_whitening_filter(series, default_whitening_order(len(series)))
+        assert len(js["filters"][name]) == len(expected), name
+        np.testing.assert_allclose(js["filters"][name], expected, rtol=0, atol=1e-9, err_msg=name)
+
+
+@pytest.mark.parametrize("cap", [None, 2])
+def test_whitened_rooting_scores_lags_and_candidates_match_python(cap):
+    data = simulate_directed_pair(512, 0.3, 2, 0.9, np.random.default_rng(12))
+    js = _run_node(
+        "const cols = input.columns.map((c) => Float64Array.from(c));\n"
+        "const options = {maxLag: 4, nSurrogates: 0, method: 'whitened_correlation'};\n"
+        "if (input.cap !== null) options.whiteningMaxOrder = input.cap;\n"
+        "const r = DRR.rooting(cols, options);\n"
+        "process.stdout.write(JSON.stringify({method: r.method, scores: Array.from(r.scores),\n"
+        "  lags: Array.from(r.lags), threshold: r.edge_threshold, whitening: r.whitening,\n"
+        "  candidates: r.candidate_edges.map(e => [e.source, e.target, e.lag])}));",
+        {"columns": data.T.tolist(), "cap": cap},
+    )
+    python = RootingAnalyzer().analyze(
+        data, max_lag=4, method="whitened_correlation", whitening_max_order=cap
+    )
+    assert js["method"] == "whitened_correlation"
+    np.testing.assert_allclose(js["scores"], python["score_matrix"].ravel(), rtol=0, atol=1e-9)
+    assert js["lags"] == python["effective_lag"].ravel().tolist()
+    assert js["threshold"] == pytest.approx(python["edge_threshold"], abs=1e-9)
+    expected_whitening = python["whitening"]
+    for key in ("orders", "max_order", "rows_used"):
+        assert js["whitening"][key] == expected_whitening[key], key
+    for js_row, row in zip(js["whitening"]["coefficients"], expected_whitening["coefficients"]):
+        np.testing.assert_allclose(js_row, row, rtol=0, atol=1e-9)
+    expected = [
+        [int(edge["source"][4:]), int(edge["target"][4:]), edge["lag"]]
+        for edge in python["candidate_edges"]
+    ]
+    assert js["candidates"] == expected
+
+
+def test_javascript_whitened_test_holds_size_and_finds_memory_edge():
+    js = _run_node(
+        "const rng = DRR.createRng(23);\n"
+        "const n = 512;\n"
+        "const ar = (length) => {\n"
+        "  const out = new Float64Array(length); let x = 0;\n"
+        "  for (let t = 0; t < length + 200; t += 1) {\n"
+        "    x = 0.9 * x + rng.normal(); if (t >= 200) out[t - 200] = x;\n"
+        "  }\n"
+        "  return out;\n"
+        "};\n"
+        "const options = (seed) => ({maxLag: 4, nSurrogates: 99, seed,\n"
+        "  method: 'whitened_correlation'});\n"
+        "let nullHits = 0, exact = 0, reverse = 0;\n"
+        "for (let i = 0; i < 60; i += 1) {\n"
+        "  const r = DRR.rooting([ar(n), ar(n), ar(n)], options(100 + i));\n"
+        "  if (r.significant_edges.length) nullHits += 1;\n"
+        "}\n"
+        "const scale = Math.sqrt(1 - 0.81);\n"
+        "for (let i = 0; i < 20; i += 1) {\n"
+        "  const source = ar(n + 2).map((v) => v * scale);\n"
+        "  const own = ar(n + 2).map((v) => v * scale);\n"
+        "  const target = new Float64Array(n + 2);\n"
+        "  for (let t = 2; t < n + 2; t += 1) target[t] = 0.3 * source[t - 2] + Math.sqrt(0.91) * own[t];\n"
+        "  const cols = [source.subarray(2), target.subarray(2), ar(n)];\n"
+        "  const r = DRR.rooting(cols, options(500 + i));\n"
+        "  if (r.significant_edges.some((e) => e.source === 0 && e.target === 1 && e.lag === 2))\n"
+        "    exact += 1;\n"
+        "  if (r.significant_edges.some((e) => e.source === 1 && e.target === 0)) reverse += 1;\n"
+        "}\n"
+        "process.stdout.write(JSON.stringify({nullHits, exact, reverse}));",
+        {},
+    )
+    assert js["nullHits"] <= 8
+    assert js["exact"] >= 18
+    assert js["reverse"] <= 2
