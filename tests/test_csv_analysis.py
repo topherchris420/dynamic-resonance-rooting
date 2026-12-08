@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from drr_framework.csv_analysis import analyze_csv, main, write_bundle
+from drr_framework.csv_analysis import analyze_csv, main, summarize, write_bundle
 
 SAMPLE = Path(__file__).resolve().parents[1] / "data/raw/coupled_oscillator_sample.csv"
 OPTIONS = {
@@ -88,6 +88,7 @@ def test_named_columns_and_preprocessing_provenance(tmp_path):
         ({"random_state": -1}, "integer >= 0"),
         ({"alpha": float("nan")}, "between 0 and 1"),
         ({"surrogate_method": "invalid"}, "surrogate_method"),
+        ({"rooting_method": "whitened"}, "rooting_method"),
     ],
 )
 def test_invalid_configuration(override, match):
@@ -218,3 +219,66 @@ def test_cli_rejects_non_utf8_input(tmp_path, capsys):
     with pytest.raises(SystemExit):
         main([str(path)] + _cli_args(tmp_path / "out")[1:])
     assert "not valid UTF-8" in capsys.readouterr().err
+
+
+def test_whitened_statistic_is_recorded_reported_and_finds_the_sample_edge(tmp_path):
+    payload = analyze_csv(SAMPLE, **OPTIONS, n_surrogates=99, rooting_method="whitened_correlation")
+    default = analyze_csv(SAMPLE, **OPTIONS, n_surrogates=99)
+
+    assert payload["provenance"]["parameters"]["rooting_method"] == "whitened_correlation"
+    assert payload["rooting"]["method"] == "whitened_correlation"
+    assert payload["run_id"] != default["run_id"]
+    whitening = payload["rooting"]["whitening"]
+    assert whitening["columns"] == ["dim_0", "dim_1", "dim_2"]
+    assert len(whitening["orders"]) == 3
+    edges = [(e["source"], e["target"], e["lag"]) for e in payload["rooting"]["significant_edges"]]
+    assert ("dim_0", "dim_1", 2) in edges
+    destination = tmp_path / "run"
+    write_bundle(payload, destination)
+    text = (destination / "analysis.json").read_text()
+    assert "NaN" not in text and "Infinity" not in text
+    report = (destination / "report.md").read_text()
+    orders = ", ".join(
+        f"{name} {order}" for name, order in zip(["dim_0", "dim_1", "dim_2"], whitening["orders"])
+    )
+    assert f"Statistic: whitened lagged correlation; target AR orders: {orders}." in report
+    write_bundle(default, tmp_path / "default")
+    assert "Statistic:" not in (tmp_path / "default" / "report.md").read_text()
+    assert not [line for line in summarize(default, tmp_path) if "Lead-lag statistic" in line]
+
+
+def test_cli_accepts_the_whitened_flag(tmp_path, capsys):
+    destination = tmp_path / "whitened"
+
+    assert main(_cli_args(destination, "--rooting-method", "whitened_correlation")) == 0
+
+    out = capsys.readouterr().out
+    assert "Lead-lag statistic: whitened lagged correlation" in out
+    assert "dim_0 -> dim_1  lag 2 samples" in out
+    saved = json.loads((destination / "analysis.json").read_text())
+    assert saved["provenance"]["parameters"]["rooting_method"] == "whitened_correlation"
+
+
+def test_whitened_short_csv_reports_remedy(tmp_path, capsys):
+    rng = np.random.default_rng(0)
+    walks = rng.standard_normal((40, 2)).cumsum(axis=0)
+    rhythm = np.sin(0.5 * np.arange(40)) + 0.05 * rng.standard_normal(40)
+    path = tmp_path / "short.csv"
+    np.savetxt(path, np.column_stack([walks, rhythm]), delimiter=",", header="a,b,c", comments="")
+    args = [str(path), "--columns", "a", "b", "c", "--sampling-rate", "10"]
+    args += ["--window-size", "32", "--max-lag", "12"]
+
+    # The raw series have the 39 rows circular shifts need; whitening the rhythm costs more.
+    assert main(args + ["--output-dir", str(tmp_path / "lagged")]) == 0
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as error:
+        main(
+            args
+            + ["--output-dir", str(tmp_path / "whitened")]
+            + ["--rooting-method", "whitened_correlation"]
+        )
+
+    assert error.value.code == 2
+    err = capsys.readouterr().err
+    assert "Whitening leaves" in err and "fewer lags" in err
+    assert not (tmp_path / "whitened").exists()
