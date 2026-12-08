@@ -120,8 +120,11 @@ class BrowserLab(unittest.TestCase):
             expect(self.page.locator("#verdict-note")).to_contain_text("Every edge reported")
             evidence = json.loads(self.page.locator("#evidence-data").text_content())
             measured = evidence["calibration"]["size"][0]["circular_shift"] * 100
+            # The label uses ECMAScript toFixed, not Python's ties-to-even
+            # formatting. Derive it from independent embedded evidence.
+            caption_percent = self.page.evaluate("(value) => value.toFixed(1)", measured)
             expect(self.page.locator("#verdict-note")).to_contain_text(
-                "calibration study measured {:.1f}%".format(measured)
+                "calibration study measured {}%".format(caption_percent)
             )
         else:
             expect(truth).to_contain_text("dim_0")
@@ -256,24 +259,22 @@ class BrowserLab(unittest.TestCase):
 
     def test_presets_reset_and_new_window(self):
         self.open_lab()
-        index = 1
-        for name, expected in PRESETS.items():
+        for index, (name, expected) in enumerate(PRESETS.items(), start=2):
             with self.subTest(preset=name):
                 self.page.locator('[data-preset="{}"]'.format(name)).click()
                 self.ready()
                 self.check_controls(expected, name)
                 self.check_url(expected)
-                index += 1
                 self.download(expected, index=index)
         self.page.locator("#reset-lab").click()
         self.ready()
         self.check_controls(DEFAULTS, "default")
         self.check_url(DEFAULTS)
-        index += 1
-        previous = self.download(DEFAULTS, index=index)
+        reset_index = len(PRESETS) + 2
+        previous = self.download(DEFAULTS, index=reset_index)
         self.page.locator("#new-window").click()
         expect(self.page.locator("#tally-runs")).to_have_text("2")
-        next_record = self.download(DEFAULTS, index=index + 1)
+        next_record = self.download(DEFAULTS, index=reset_index + 1)
         self.assertNotEqual(previous["channels"], next_record["channels"])
 
     def test_share_reload_and_export_after_slider(self):

@@ -1,0 +1,323 @@
+/* Local CSV adapter. No I/O other than caller-provided bytes and Web Crypto. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./drr-engine.js'));
+  else root.DRRCSV = factory(root.DRR);
+})(typeof self !== 'undefined' ? self : this, function (DRR) {
+  'use strict';
+  const VERSION = 'browser-csv-1.0.1';
+  const ENGINE = 'f6e834394285c008d2184ce19496ac22c6309a31';
+  const LIMITS = Object.freeze({ bytes: 2 * 1024 * 1024, rows: 8192, columns: 32,
+    channels: 8, field: 4096, window: 1024, lag: 128, surrogates: 999,
+    work: 100000000, magnitude: 1e100, minRate: 1e-9, maxRate: 1e9 });
+  const fail = (message) => { throw new Error(message); };
+  const power2 = (n) => n > 0 && (n & (n - 1)) === 0;
+  const finiteNumber = (s, label) => {
+    if (typeof s !== 'string' || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(s.trim()))
+      fail(`${label}: expected a finite decimal number.`);
+    const v = Number(s);
+    if (!Number.isFinite(v)) fail(`${label}: expected a finite decimal number.`);
+    return v;
+  };
+  const integer = (v, min, max, name) => {
+    if (!Number.isSafeInteger(v) || v < min || v > max) fail(`${name} must be an integer from ${min} to ${max}.`);
+    return v;
+  };
+  async function sha256(bytes) {
+    if (!globalThis.crypto || !globalThis.crypto.subtle) fail('SHA-256 requires HTTPS or localhost.');
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
+      b => b.toString(16).padStart(2, '0')).join('');
+  }
+  // Strict comma-separated grammar; quoted commas, doubled quotes and multiline fields.
+  // Reject malformed records rather than silently dropping rows or guessing delimiters.
+  function parseCSV(text) {
+    if (typeof text !== 'string' || text.length > LIMITS.bytes) fail('CSV exceeds the size limit.');
+    if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+    let row = [], field = '', state = 0, records = [], line = 1, recordLine = 1;
+    const add = (c) => {
+      field += c;
+      if (field.length > LIMITS.field) fail(`Field too long near line ${line}.`);
+    };
+    const pushField = () => {
+      row.push(field); field = ''; state = 0;
+      if (row.length > LIMITS.columns) fail(`At most ${LIMITS.columns} columns are supported.`);
+    };
+    const pushRow = () => {
+      pushField();
+      if (records.length && row.length !== records[0].values.length)
+        fail(`CSV record starting at line ${recordLine} has the wrong number of fields.`);
+      records.push({ values: row, line: recordLine }); row = [];
+      if (records.length > LIMITS.rows + 1) fail(`At most ${LIMITS.rows} data rows are supported; no rows were dropped.`);
+    };
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (c === '\0') fail(`NUL character at line ${line}.`);
+      if (state === 2) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { add('"'); i++; }
+          else state = 3;
+        } else {
+          add(c);
+          if (c === '\n' || (c === '\r' && text[i + 1] !== '\n')) line++;
+        }
+      } else if (c === ',') pushField();
+      else if (c === '\r' || c === '\n') {
+        pushRow();
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        line++; recordLine = line;
+      } else if (c === '"' && state === 0) state = 2;
+      else if (c === '"' || state === 3) fail(`Malformed CSV quoting at line ${line}.`);
+      else { state = 1; add(c); }
+    }
+    if (state === 2) fail(`Unclosed quoted field at line ${recordLine}.`);
+    if (row.length || field.length || state !== 0) pushRow();
+    if (!records.length) fail('CSV is empty.');
+    const header = records.shift().values;
+    if (header.length < 2) fail('Select a comma-separated CSV with at least two columns.');
+    if (header.some(h => !h.trim() || h.length > 256) || new Set(header).size !== header.length)
+      fail('CSV headers must be unique, nonempty, and at most 256 characters.');
+    if (records.length < 32) fail('At least 32 observations are required.');
+    return { header, records };
+  }
+  async function loadBytes(bytes) {
+    if (!(bytes instanceof ArrayBuffer) || bytes.byteLength > LIMITS.bytes) fail('CSV exceeds the 2 MiB size limit.');
+    let text;
+    try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
+    catch (_) { fail('Input must be valid UTF-8 CSV.'); }
+    const data = parseCSV(text);
+    return { ...data, sha: await sha256(bytes) };
+  }
+  function validate(data, p) {
+    const columns = p.columns;
+    if (!Array.isArray(columns) || columns.length < 2 || columns.length > LIMITS.channels ||
+      new Set(columns).size !== columns.length || columns.some(c => !data.header.includes(c)))
+      fail('Select 2 to 8 distinct signal columns.');
+    if (p.time_column !== null && (!data.header.includes(p.time_column) || columns.includes(p.time_column)))
+      fail('Time must be an existing column distinct from the signals.');
+    const fs = p.sampling_rate;
+    if (!Number.isFinite(fs) || fs < LIMITS.minRate || fs > LIMITS.maxRate)
+      fail('Sampling rate must be between 1e-9 and 1e9 Hz.');
+    if (typeof p.difference !== 'boolean') fail('Choose a preprocessing setting.');
+    const n = data.records.length - Number(p.difference), k = columns.length;
+    integer(p.window_size, 8, Math.min(LIMITS.window, n), 'Depth window');
+    if (!power2(p.window_size)) fail('Depth window must be a power of two; input rows are not changed.');
+    integer(p.max_lag, 1, Math.min(n - 3, LIMITS.lag), 'Maximum lag');
+    integer(p.n_surrogates, 0, LIMITS.surrogates, 'Surrogate count');
+    integer(p.random_state, 0, 0xffffffff, 'Seed');
+    if (!Number.isFinite(p.alpha) || p.alpha <= 0 || p.alpha >= 1) fail('Alpha must be strictly between 0 and 1.');
+    if (p.n_surrogates && n < k * (p.max_lag + 1)) fail('Circular-shift assignment is impossible; reduce lag or channels.');
+    // The engine standardizes each channel and evaluates every directed pair at each lag.
+    const work = (p.n_surrogates + 1) * n * p.max_lag * (k * k + 6 * k);
+    if (work > LIMITS.work) fail(`Work estimate ${work.toLocaleString('en-US')} exceeds ${LIMITS.work.toLocaleString('en-US')}; explicitly reduce channels, lag or surrogates. No settings were changed.`);
+    return { n, k, work };
+  }
+  // Exact N-point DFT via Bluestein chirp convolution. Only power-of-two transforms
+  // are delegated to the existing engine. Padding is internal, not a change to
+  // the observed record or its frequency grid. No quadratic full-record fallback.
+  function fftExact(re, im) {
+    const n = re.length;
+    if (n !== im.length || n < 1 || n > LIMITS.rows) fail('Invalid transform length.');
+    if (power2(n)) { DRR.fft(re, im, false); return; }
+    let m = 1;
+    while (m < 2 * n - 1) m *= 2;
+    const ar = new Float64Array(m), ai = new Float64Array(m);
+    const br = new Float64Array(m), bi = new Float64Array(m);
+    for (let j = 0; j < n; j++) {
+      const angle = Math.PI * ((j * j) % (2 * n)) / n;
+      const c = Math.cos(angle), s = Math.sin(angle);
+      ar[j] = re[j] * c + im[j] * s;
+      ai[j] = im[j] * c - re[j] * s;
+      br[j] = c; bi[j] = s;
+      if (j) { br[m - j] = c; bi[m - j] = s; }
+    }
+    DRR.fft(ar, ai, false); DRR.fft(br, bi, false);
+    for (let j = 0; j < m; j++) {
+      const x = ar[j] * br[j] - ai[j] * bi[j];
+      ai[j] = ar[j] * bi[j] + ai[j] * br[j]; ar[j] = x;
+    }
+    DRR.fft(ar, ai, true);
+    for (let j = 0; j < n; j++) {
+      const angle = Math.PI * ((j * j) % (2 * n)) / n;
+      const c = Math.cos(angle), s = Math.sin(angle);
+      re[j] = ar[j] * c + ai[j] * s;
+      im[j] = ai[j] * c - ar[j] * s;
+    }
+  }
+  // Match Python FFT's centered, one-sided magnitudes and interior peak gate.
+  // Tied peak ranking can differ from NumPy/SciPy; choose lower bin first explicitly.
+  function spectrum(series, fs) {
+    const n = series.length, mu = series.reduce((sum, v) => sum + v, 0) / n;
+    const re = Float64Array.from(series, v => v - mu), im = new Float64Array(n);
+    fftExact(re, im);
+    const magnitudes = Array.from({ length: Math.floor(n / 2) + 1 }, (_, i) => Math.hypot(re[i], im[i]));
+    const frequency_axis = magnitudes.map((_, i) => i * fs / n);
+    const cutoff = Math.max(...magnitudes) * 0.1, peaks = [];
+    for (let i = 1; i < magnitudes.length - 1; i++) {
+      if (magnitudes[i] <= magnitudes[i - 1]) continue;
+      let j = i;
+      while (j + 1 < magnitudes.length && magnitudes[j + 1] === magnitudes[i]) j++;
+      if (j < magnitudes.length - 1 && magnitudes[j] > magnitudes[j + 1] && magnitudes[i] >= cutoff)
+        peaks.push(Math.floor((i + j) / 2));
+      i = j;
+    }
+    peaks.sort((a, b) => magnitudes[b] - magnitudes[a] || a - b);
+    return { method: 'fft', frequency_axis, spectrum: magnitudes,
+      dominant_freq: peaks.map(i => frequency_axis[i]), peak_magnitude: peaks.map(i => magnitudes[i]) };
+  }
+  function readColumns(data, p) {
+    const indexes = p.columns.map(c => data.header.indexOf(c));
+    const timeIndex = data.header.indexOf(p.time_column);
+    let channels = indexes.map(() => new Float64Array(data.records.length));
+    let previous = null;
+    data.records.forEach(({ values, line }, i) => {
+      indexes.forEach((j, k) => {
+        const v = finiteNumber(values[j], `Signal ${k + 1}, line ${line}`);
+        if (Math.abs(v) > LIMITS.magnitude) fail(`Signal ${k + 1}, line ${line}: rescale values above 1e100.`);
+        channels[k][i] = v;
+      });
+      if (timeIndex >= 0) {
+        const t = finiteNumber(values[timeIndex], `Time, line ${line}`);
+        const expected = 1 / p.sampling_rate;
+        if (previous !== null && (!(t > previous) || Math.abs(t - previous - expected) > 1e-9 + 1e-4 * expected))
+          fail(`Timestamps must increase uniformly and match the rate; first irregular step ends at line ${line}.`);
+        previous = t;
+      }
+    });
+    if (p.difference) channels = channels.map(a => Float64Array.from(a.subarray(1), (v, i) => v - a[i]));
+    channels.forEach((a, i) => {
+      if (a.every(v => v === a[0])) fail(`Signal ${i + 1} is constant after preprocessing.`);
+      const sd = checkConditioning(a, i);
+      if (!Number.isFinite(sd) || sd <= Number.EPSILON) fail(`Signal ${i + 1} has numerically negligible variation; rescale before analysis.`);
+      // A large outlier can hide an ill-conditioned prefix, suffix or depth
+      // window. Check the exact slices the unchanged engine will center.
+      for (let lag = 1; lag <= p.max_lag; lag++) {
+        checkConditioning(a.subarray(0, a.length - lag), i);
+        checkConditioning(a.subarray(lag), i);
+      }
+      if (p.n_surrogates) checkCircularConditioning(a, p.max_lag, i);
+      checkConditioning(a.subarray(a.length - p.window_size), i);
+      const segment = Math.min(p.window_size, Math.max(32, Math.floor(a.length / 4)));
+      for (let start = 0; start + segment <= a.length; start += segment)
+        checkConditioning(a.subarray(start, start + segment), i);
+    });
+    return channels;
+  }
+  function conditioningError(index) {
+    fail(`Signal ${index + 1} has an offset too large relative to its variation. Center columns before analysis (subtract an appropriate reference in your source data); no values were changed.`);
+  }
+  function checkConditioning(a, index) {
+    // Estimate variation after subtracting one observed reference. This is only
+    // a validation calculation; no values passed to the engine are changed.
+    const reference = a[0], n = a.length;
+    let sum = 0, maxAbs = 0, constant = true;
+    for (const v of a) { sum += v - reference; maxAbs = Math.max(maxAbs, Math.abs(v)); constant = constant && v === reference; }
+    const meanOffset = sum / n;
+    let sumSquares = 0;
+    for (const v of a) sumSquares += ((v - reference) - meanOffset) ** 2;
+    const sd = Math.sqrt(sumSquares / n);
+    // gamma_n bounds accumulated rounding of the legacy naive mean. Requiring
+    // its bound to be <= one part per million of stable SD conservatively
+    // rejects offsets that could masquerade as correlated fluctuations.
+    // Exact local plateaus are safe only when that mean remains within the
+    // engine's absolute zero-variance tolerance.
+    if (constant && Math.abs(a.reduce((s, v) => s + v, 0) / n - reference) <= Number.EPSILON) return sd;
+    const gamma = n * Number.EPSILON / (1 - n * Number.EPSILON);
+    if (gamma * maxAbs > 1e-6 * Math.max(sd, Number.EPSILON))
+      conditioningError(index);
+    return sd;
+  }
+  function checkCircularConditioning(a, maxLag, index) {
+    // Circular surrogates can expose slices not present in the observed lag
+    // pairs. Monotonic queues inspect every possible circular slice in O(N*L),
+    // without unstable subtraction of large rolling sums of squares. For a
+    // window of q values, SD >= (max-min)/sqrt(2*q). Using this lower bound is
+    // deliberately conservative and covers every shift, not just this seed.
+    const n = a.length;
+    for (let lag = 1; lag <= maxLag; lag++) {
+      const count = n - lag, gamma = count * Number.EPSILON / (1 - count * Number.EPSILON);
+      const lows = [], highs = [], constants = new Map();
+      let lowHead = 0, highHead = 0;
+      for (let end = 0; end < n + count - 1; end++) {
+        const value = a[end % n];
+        while (lows.length > lowHead && a[lows[lows.length - 1] % n] >= value) lows.pop();
+        while (highs.length > highHead && a[highs[highs.length - 1] % n] <= value) highs.pop();
+        lows.push(end); highs.push(end);
+        while (lows[lowHead] <= end - count) lowHead++;
+        while (highs[highHead] <= end - count) highHead++;
+        if (end < count - 1) continue;
+        const lo = a[lows[lowHead] % n], hi = a[highs[highHead] % n];
+        if (lo === hi) {
+          if (!constants.has(lo)) {
+            let sum = 0;
+            for (let j = 0; j < count; j++) sum += lo;
+            constants.set(lo, Math.abs(sum / count - lo) <= Number.EPSILON);
+          }
+          if (!constants.get(lo)) conditioningError(index);
+        } else if (gamma * Math.max(Math.abs(lo), Math.abs(hi)) > 1e-6 * (hi - lo) / Math.sqrt(2 * count)) {
+          conditioningError(index);
+        }
+      }
+    }
+  }
+  function envelope(a) {
+    const count = Math.min(a.length, 320), bins = [];
+    let min = Infinity, max = -Infinity;
+    for (let i = 0; i < count; i++) {
+      const start = Math.floor(i * a.length / count), end = Math.floor((i + 1) * a.length / count);
+      let lo = Infinity, hi = -Infinity;
+      for (let j = start; j < end; j++) { lo = Math.min(lo, a[j]); hi = Math.max(hi, a[j]); }
+      min = Math.min(min, lo); max = Math.max(max, hi); bins.push([lo, hi]);
+    }
+    return { min, max, bins };
+  }
+  // JSON-only output; fail closed for unexpected non-finite results.
+  function assertFinite(value) {
+    if (typeof value === 'number' && !Number.isFinite(value)) fail('Analysis produced a non-finite result; rescale or revise settings.');
+    if (value && typeof value === 'object') Object.values(value).forEach(assertFinite);
+  }
+  async function analyze(data, settings) {
+    const { n, k, work } = validate(data, settings);
+    const p = { columns: settings.columns.slice(), time_column: settings.time_column,
+      sampling_rate: settings.sampling_rate, window_size: settings.window_size, max_lag: settings.max_lag,
+      n_surrogates: settings.n_surrogates, random_state: settings.random_state, alpha: settings.alpha,
+      difference: settings.difference, spectral_method: 'fft', rooting_method: 'lagged_correlation',
+      surrogate_method: 'circular_shift', correction: 'max_statistic' };
+    const cols = readColumns(data, p);
+    const channels = cols.map((a, i) => {
+      const s = spectrum(a, p.sampling_rate);
+      return { name: p.columns[i], dominant_frequency_hz: s.dominant_freq[0] ?? null,
+        spectrum: s, depth: DRR.depth(a, p.window_size, p.sampling_rate, s.dominant_freq) };
+    });
+    const r = DRR.rooting(cols, { maxLag: p.max_lag, nSurrogates: p.n_surrogates, seed: p.random_state, alpha: p.alpha });
+    const matrix = (arr, unavailable = false) => Array.from({ length: k }, (_, i) =>
+      Array.from({ length: k }, (_, j) => unavailable && !p.n_surrogates && i !== j ? null : arr[i * k + j]));
+    const edge = e => ({ source: p.columns[e.source], target: p.columns[e.target], weight: e.weight,
+      lag: e.lag, lag_seconds: e.lag / p.sampling_rate,
+      p_value: p.n_surrogates ? e.p_value : null, adjusted_p_value: p.n_surrogates ? e.adjusted_p_value : null });
+    const warnings = [
+      'Statistical lead-lag relationships do not establish causation; correlation scores are absolute, not signed.',
+      'Resonance depth is descriptive, not a significance test or calibrated probability.',
+      'Circular-shift null assumes stationarity; seams and nonstationarity can distort inference.',
+      'Browser surrogate screening uses mulberry32 with replacement across configurations. Python uses NumPy default_rng and supports other nulls; p-values need not match. Neither is a TTS test.',
+      'This browser adapter does not include Python fractional differencing, peak confidence, or experimental mathematical features. Numerical peak ties can differ.'
+    ];
+    if (p.time_column === null) warnings.push('Sampling regularity was not checked: no time column selected.');
+    if (p.difference) warnings.push('Analysis and plots describe first differences; one initial row supplies history.');
+    if (!p.n_surrogates) warnings.push('Inference disabled: candidate edges are exploratory.');
+    else if (r.minimum_attainable_p_value > p.alpha) warnings.push('Too few surrogate draws to reach alpha.');
+    const provenance = { input_sha256: data.sha, input_rows: data.records.length, analyzed_rows: n,
+      versions: { adapter: VERSION, engine_git_blob: ENGINE, depth: DRR.DEPTH_METHOD_VERSION, rng: 'mulberry32' },
+      parameters: p, work_estimate: work, sampling_regularity: p.time_column === null ? 'unchecked' : 'validated' };
+    const run_id = await sha256(new TextEncoder().encode(JSON.stringify(provenance)));
+    const payload = { schema_version: 'browser-csv-1.0', run_id, provenance, warnings, channels,
+      rooting: { method: r.method, matrix_columns: p.columns, score_matrix: matrix(r.scores), effective_lag: matrix(r.lags),
+        p_values: matrix(r.p_values, true), adjusted_p_values: matrix(r.adjusted_p_values, true),
+        edge_threshold: r.edge_threshold, candidate_edges: r.candidate_edges.map(edge), significant_edges: r.significant_edges.map(edge),
+        alpha: p.alpha, n_surrogates: p.n_surrogates, inference_available: p.n_surrogates > 0,
+        minimum_attainable_p_value: p.n_surrogates ? r.minimum_attainable_p_value : null,
+        null_assumption: 'Stationarity; circular shift preserves within-channel dependence except at the seam.',
+        surrogate_sampling: 'independent uniform admissible configurations; with replacement between draws', correction: 'max_statistic' } };
+    assertFinite(payload);
+    return { payload, plots: cols.map(envelope) };
+  }
+  return { VERSION, ENGINE, LIMITS, finiteNumber, parseCSV, loadBytes, validate, fftExact, spectrum, analyze };
+});
