@@ -150,3 +150,16 @@ def test_an_explicit_cap_is_honoured_and_order_zero_only_centers():
 def test_invalid_input_is_rejected(data, max_order):
     with pytest.raises(ValueError):
         whiten_targets(data, max_order=max_order)
+
+
+def test_a_noiseless_rhythm_gets_a_filter_that_rounding_cannot_change():
+    # Past the order where the residual is numerically zero, AIC would fit rounding
+    # noise, and two machines or engines would disagree on the filter.
+    sine = np.sin(0.3 * np.arange(256))
+    nudged = sine + 1e-13 * np.random.default_rng(7).standard_normal(256)
+
+    a = select_whitening_filter(sine, 24)
+    b = select_whitening_filter(nudged, 24)
+
+    assert len(a) == len(b)
+    np.testing.assert_allclose(a, b, rtol=0, atol=1e-6)

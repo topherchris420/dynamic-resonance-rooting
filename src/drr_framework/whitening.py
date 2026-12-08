@@ -26,6 +26,11 @@ import numpy as np
 
 _TINY = np.finfo(float).tiny
 
+#: Innovation variance below this fraction of a series' own variance counts as
+#: zero. At that point the series is deterministic to double precision, and
+#: higher orders would only fit rounding error, which differs between machines.
+RELATIVE_VARIANCE_FLOOR = 1e-12
+
 
 def default_whitening_order(n_samples: int) -> int:
     """Largest autoregressive order tried when no cap is given.
@@ -71,11 +76,14 @@ def burg_ar(series: np.ndarray, max_order: int) -> Tuple[List[np.ndarray], np.nd
 def select_whitening_filter(series: np.ndarray, max_order: int) -> np.ndarray:
     """Burg filter whose order minimizes AIC, ``n * ln(sigma2_p) + 2p``.
 
-    Ties go to the lowest order, and a constant series gets order 0.
+    Variances are floored at :data:`RELATIVE_VARIANCE_FLOOR` times the order-0
+    variance, so every order that leaves a numerically zero residual ties and
+    the tie goes to the lowest order. A constant series gets order 0.
     """
     filters, variances = burg_ar(series, max_order)
     n_samples = np.asarray(series).size
-    criteria = n_samples * np.log(np.maximum(variances, _TINY)) + 2.0 * np.arange(len(variances))
+    floor = max(float(variances[0]) * RELATIVE_VARIANCE_FLOOR, _TINY)
+    criteria = n_samples * np.log(np.maximum(variances, floor)) + 2.0 * np.arange(len(variances))
     return filters[int(np.argmin(criteria))]
 
 
