@@ -54,3 +54,81 @@ assert.throws(() => replay(record), /valid drr-browser-window/);
         check=True,
         timeout=30,
     )
+
+
+@pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
+def test_browser_window_replay_checks_the_whitened_comparison_when_present():
+    subprocess.run(
+        [
+            NODE,
+            "-e",
+            """
+const assert = require('node:assert/strict');
+const DRR = require('./assets/web-demo/drr-engine');
+const { replay } = require('./scripts/replay_browser_window.cjs');
+const rng = DRR.createRng(43);
+let red = 0;
+const x = Array.from({length: 512}, () => (red = 0.8 * red + 0.6 * rng.normal()));
+const cols = [x, x.map((_, i) => 0.5 * (x[i - 2] || 0) + 0.8 * rng.normal()),
+  x.map(() => rng.normal())];
+const options = {maxLag: 6, nSurrogates: 99, alpha: 0.05, seed: 3};
+const whitenedOptions = {...options, method: 'whitened_correlation'};
+const rooting = DRR.rooting(cols, options);
+const whitened = DRR.rooting(cols, whitenedOptions);
+const welch = DRR.welch(cols[0], 100, 256);
+const base = {
+  schema: 'drr-browser-window-v1',
+  window_index: 3,
+  sampling_rate_hz: 100,
+  depth_window: 256,
+  welch_segment: 256,
+  channels: cols.map((samples, i) => ({name: 'dim_' + i, samples})),
+  analysis: {
+    rooting_options: options,
+    candidate_edges: rooting.candidate_edges,
+    significant_edges: rooting.significant_edges,
+    depths: cols.map(c => DRR.depth(c, 256, 100, null)),
+    welch_dim_0: { frequencies_hz: Array.from(welch.freqs), psd: Array.from(welch.psd) },
+    verdict: 'Recovered the true edge',
+    whitened: {
+      rooting_options: whitenedOptions,
+      candidate_edges: whitened.candidate_edges,
+      significant_edges: whitened.significant_edges,
+      whitening: whitened.whitening,
+      verdict: 'Recovered the true edge',
+    },
+  },
+};
+const copy = () => JSON.parse(JSON.stringify(base));
+
+const record = copy();
+const result = replay(record);
+assert.equal(result.reproduced, true, JSON.stringify(result.differences));
+assert.equal(result.whitened.whitening.orders.length, 3);
+assert.ok(result.whitened.significant_edges.some(e => e.source === 0 && e.target === 1 && e.lag === 2));
+
+record.analysis.whitened.significant_edges[0].adjusted_p_value += 0.01;
+assert.deepEqual(replay(record).differences, ['whitened']);
+
+const reordered = copy();
+reordered.analysis.whitened.whitening.orders[0] += 1;
+assert.deepEqual(replay(reordered).differences, ['whitened']);
+
+// A record from before the comparison existed still replays.
+const legacy = copy();
+delete legacy.analysis.whitened;
+assert.equal(replay(legacy).reproduced, true);
+assert.equal('whitened' in replay(legacy), false);
+
+for (const bad of [{...whitenedOptions, method: 'transfer_entropy'},
+  {...whitenedOptions, seed: 4}, {...whitenedOptions, extra: 1}, null]) {
+  const tampered = copy();
+  tampered.analysis.whitened.rooting_options = bad;
+  assert.throws(() => replay(tampered), /valid drr-browser-window/);
+}
+""",
+        ],
+        cwd=ROOT,
+        check=True,
+        timeout=60,
+    )

@@ -52,7 +52,7 @@
       <section class="lab-section" id="lab" aria-labelledby="lab-title">
         <div class="section-heading">
           <div><p class="overline"><span>02</span> Live lab</p><h2 id="lab-title">Set the truth.<br /><em>See what DRR finds.</em></h2></div>
-          <p>Three channels stream at 100 Hz. <b>dim_0</b> mixes a 7 Hz rhythm with broadband noise, <b>dim_1</b> hears it through a delay you choose, and <b>dim_2</b> is an unrelated 11 Hz distractor. DRR only sees the numbers. Every 512 new samples it measures resonance depth and tests every directed edge against 99 circular-shift surrogates.</p>
+          <p>Three channels stream at 100 Hz. <b>dim_0</b> mixes a 7 Hz rhythm with broadband noise, <b>dim_1</b> hears it through a delay you choose, and <b>dim_2</b> is an unrelated 11 Hz distractor. DRR only sees the numbers. Every 512 new samples it measures resonance depth and tests every directed edge twice, with lagged correlation and with whitened correlation, against 99 circular-shift surrogates.</p>
         </div>
 
         <p><a href="assets/web-demo/csv-lab.html">Analyze your own CSV locally</a> &middot; <a href="assets/web-demo/csv-lab.html#first-experiment">Try the guided first experiment</a></p>
@@ -66,6 +66,7 @@
                 <button type="button" class="preset" data-preset="none" aria-pressed="false">Cut the link</button>
                 <button type="button" class="preset" data-preset="rhythm" aria-pressed="false">Pure rhythm</button>
                 <button type="button" class="preset" data-preset="noisy" aria-pressed="false">Noisy sensor</button>
+                <button type="button" class="preset" data-preset="memory" aria-pressed="false">Long memory</button>
               </div>
               <small id="presets-help">Each sets the sliders below. The note under the verdict explains what to watch for.</small>
             </fieldset>
@@ -110,20 +111,29 @@
 
           <div class="lab-verdict" aria-live="polite">
             <div class="verdict-row">
-              <span>DRR found</span>
-              <strong id="verdict-found">—</strong>
-            </div>
-            <div class="verdict-row">
               <span>Ground truth</span>
               <strong id="verdict-truth">dim_0 → dim_1 <small>lag 2</small></strong>
             </div>
+            <div class="verdict-row">
+              <span>Lagged correlation found</span>
+              <strong id="verdict-found">—</strong>
+            </div>
             <p class="verdict-status" id="verdict-status" data-state="idle"><i aria-hidden="true"></i><span>Collecting samples</span></p>
-            <dl class="tally" aria-label="Record since the last parameter change">
-              <div><dt>Windows</dt><dd id="tally-runs">0</dd></div>
-              <div><dt>Recovered</dt><dd id="tally-hit">0</dd></div>
-              <div><dt>Missed</dt><dd id="tally-miss">0</dd></div>
-              <div><dt>False alarms</dt><dd id="tally-false">0</dd></div>
-            </dl>
+            <div class="verdict-row">
+              <span>Whitened correlation found</span>
+              <strong id="verdict-found-whitened">—</strong>
+            </div>
+            <p class="verdict-status" id="verdict-status-whitened" data-state="idle"><i aria-hidden="true"></i><span>Collecting samples</span></p>
+            <table class="tally">
+              <caption>Windows since the last change <b id="tally-runs">0</b></caption>
+              <thead>
+                <tr><th scope="col">Statistic</th><th scope="col">Recovered</th><th scope="col">Missed</th><th scope="col">False alarms</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Lagged</th><td id="tally-hit">0</td><td id="tally-miss">0</td><td id="tally-false">0</td></tr>
+                <tr><th scope="row">Whitened</th><td id="tally-whitened-hit">0</td><td id="tally-whitened-miss">0</td><td id="tally-whitened-false">0</td></tr>
+              </tbody>
+            </table>
             <p class="verdict-note" id="verdict-note">Select Cut the link to set coupling to 0. Every edge DRR reports then is a false alarm. The nominal 5% threshold is not a guarantee for these signals.</p>
             <details class="lab-glossary">
               <summary>How to read these results</summary>
@@ -137,13 +147,21 @@
                 <dt>Resonance depth</dt>
                 <dd>A 0-to-1 score for how strong and steady a channel's main rhythm is. It describes the signal; it is not a significance test.</dd>
                 <dt>Recovered, missed, false alarm</dt>
-                <dd>Counted since you last changed a setting. Recovered needs the right pair and the exact lag; a false alarm is any edge other than dim_0 → dim_1.</dd>
+                <dd>Counted for each statistic since you last changed a setting. Recovered needs the right pair and the exact lag; a false alarm is any edge other than dim_0 → dim_1.</dd>
+                <dt>Lagged correlation</dt>
+                <dd>The strongest correlation between one channel and another channel's future, over lags 1 to 6. A channel's own rhythm or memory can make it look like a leader when it is not.</dd>
+                <dt>Whitened correlation</dt>
+                <dd>The same test after both channels pass through a filter fitted to the target channel, which strips out the target's own rhythm and memory. A real delayed link survives the filter; a lead created by memory does not. <a href="docs/whitened-rooting.md">How it works and how it was tested</a>.</dd>
               </dl>
             </details>
           </div>
 
           <figure class="lab-panel lab-graph">
             <figcaption>Directed edges <span title="p-values corrected for testing every pair and lag together (max-statistic method)">max-statistic adjusted</span></figcaption>
+            <div class="stat-toggle" role="group" aria-label="Statistic drawn in the graph and the hero line">
+              <button type="button" data-statistic="lagged" aria-pressed="true">Lagged</button>
+              <button type="button" data-statistic="whitened" aria-pressed="false">Whitened</button>
+            </div>
             <svg id="edge-graph" viewBox="0 0 320 240" role="img" aria-label="Rooting graph of the three channels"></svg>
           </figure>
 

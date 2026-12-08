@@ -1,6 +1,10 @@
 // Recompute one saved synthetic browser window with the same committed JS engine.
+// Records that also carry the whitened-correlation comparison (analysis.whitened)
+// have that analysis recomputed and compared as well; older records still replay.
 const fs = require('node:fs');
 const DRR = require('../assets/web-demo/drr-engine');
+
+const WHITENED_KEYS = ['maxLag', 'nSurrogates', 'alpha', 'seed', 'method'];
 
 function matches(observed, expected) {
   if (typeof observed === 'number') {
@@ -20,6 +24,17 @@ function matches(observed, expected) {
   return observed === expected;
 }
 
+// The whitened analysis must use the lagged analysis's options plus its method, nothing else.
+function validWhitened(whitened, options) {
+  const own = whitened?.rooting_options;
+  return whitened !== null && typeof whitened === 'object' && !Array.isArray(whitened) &&
+    own !== null && typeof own === 'object' && !Array.isArray(own) &&
+    Object.keys(own).length === WHITENED_KEYS.length &&
+    WHITENED_KEYS.every((key) => (key === 'method'
+      ? own.method === 'whitened_correlation'
+      : own[key] === options[key]));
+}
+
 function replay(record) {
   const options = record?.analysis?.rooting_options;
   if (record?.schema !== 'drr-browser-window-v1' || record.sampling_rate_hz !== 100 ||
@@ -29,7 +44,8 @@ function replay(record) {
       c.samples.length !== 512 || c.samples.some((sample) => !Number.isFinite(sample))) ||
     !Number.isInteger(record.window_index) || record.window_index < 1 ||
     options?.maxLag !== 6 || options.nSurrogates !== 99 || options.alpha !== 0.05 ||
-    options.seed !== record.window_index) {
+    options.seed !== record.window_index ||
+    (record.analysis.whitened !== undefined && !validWhitened(record.analysis.whitened, options))) {
     throw new Error('Not a valid drr-browser-window-v1 record.');
   }
 
@@ -42,7 +58,22 @@ function replay(record) {
     depths: columns.map((col) => DRR.depth(col, record.depth_window, record.sampling_rate_hz, null)),
     welch_dim_0: { frequencies_hz: Array.from(welch.freqs), psd: Array.from(welch.psd) },
   };
-  const differences = Object.keys(analysis).filter((field) => !matches(analysis[field], record.analysis[field]));
+  const expected = { ...record.analysis };
+  const saved = record.analysis.whitened;
+  if (saved !== undefined) {
+    const whitened = DRR.rooting(columns, saved.rooting_options);
+    analysis.whitened = {
+      candidate_edges: whitened.candidate_edges,
+      significant_edges: whitened.significant_edges,
+      whitening: whitened.whitening,
+    };
+    expected.whitened = {
+      candidate_edges: saved.candidate_edges,
+      significant_edges: saved.significant_edges,
+      whitening: saved.whitening,
+    };
+  }
+  const differences = Object.keys(analysis).filter((field) => !matches(analysis[field], expected[field]));
   return { window_index: record.window_index, reproduced: differences.length === 0, differences, ...analysis };
 }
 

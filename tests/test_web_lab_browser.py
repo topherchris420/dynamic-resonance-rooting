@@ -1,0 +1,148 @@
+"""The live lab runs both rooting statistics on every window and exports both.
+
+Real Chromium against the real page and engine; required in the browser CI job.
+"""
+
+from __future__ import annotations
+
+import functools
+import importlib
+import json
+import os
+import shutil
+import subprocess
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+NODE = shutil.which("node")
+MEMORY_PRESET = {"coupling": 0.5, "lag": 2, "rhythm": 0, "noise": 0.3}
+
+
+def missing_browser_requirement(reason):
+    if os.environ.get("DRR_REQUIRE_BROWSER_TESTS") == "1":
+        pytest.fail(reason)
+    pytest.skip(reason)
+
+
+@pytest.fixture(scope="module")
+def playwright():
+    try:
+        return importlib.import_module("playwright.sync_api")
+    except ImportError:
+        missing_browser_requirement("Install Playwright to run the real browser integration tests")
+
+
+@pytest.fixture(scope="module")
+def browser(playwright):
+    with playwright.sync_playwright() as p:
+        bundled = p.chromium.executable_path
+        exe = os.environ.get("DRR_TEST_CHROMIUM") or (
+            bundled if Path(bundled).exists() else shutil.which("chromium")
+        )
+        if not exe or not Path(exe).exists():
+            missing_browser_requirement(
+                "Install Playwright Chromium or set DRR_TEST_CHROMIUM to a working executable"
+            )
+        instance = p.chromium.launch(executable_path=exe, headless=True)
+        try:
+            yield instance
+        finally:
+            instance.close()
+
+
+@pytest.fixture
+def origin():
+    class Handler(SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(ROOT)))
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{httpd.server_port}"
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+        thread.join()
+
+
+def _query(page):
+    return parse_qs(urlsplit(page.url).query)
+
+
+@pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
+@pytest.mark.parametrize("width", [1280, 390], ids=["desktop", "mobile"])
+def test_lab_compares_both_statistics_and_exports_them(
+    origin, browser, playwright, width, tmp_path
+):
+    expect = playwright.expect
+    context = browser.new_context(viewport={"width": width, "height": 900}, accept_downloads=True)
+    context.route("https://fonts.googleapis.com/**", lambda route: route.abort())
+    context.route("https://fonts.gstatic.com/**", lambda route: route.abort())
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    try:
+        page.goto(f"{origin}/index.html?rhythm=0&statistic=whitened#lab")
+        page.wait_for_function(
+            "Number(document.querySelector('#tally-runs').textContent) >= 2", timeout=30_000
+        )
+
+        expect(page.locator('[data-preset="memory"]')).to_have_attribute("aria-pressed", "true")
+        expect(page.locator('[data-statistic="whitened"]')).to_have_attribute(
+            "aria-pressed", "true"
+        )
+        expect(page.locator('[data-statistic="lagged"]')).to_have_attribute("aria-pressed", "false")
+        expect(page.locator("#edge-graph")).to_have_attribute("data-shown", "whitened")
+        for finding in ("#verdict-found", "#verdict-found-whitened"):
+            assert page.locator(finding).inner_text().strip() not in ("", "—"), finding
+        for cell in ("hit", "miss", "false"):
+            assert page.locator(f"#tally-whitened-{cell}").inner_text().strip().isdigit(), cell
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+        with page.expect_download() as info:
+            page.locator("#save-window").click()
+        path = tmp_path / "window.json"
+        info.value.save_as(path)
+        record = json.loads(path.read_text(encoding="utf-8"))
+        assert record["parameters"] == MEMORY_PRESET
+        analysis = record["analysis"]
+        whitened = analysis["whitened"]
+        assert whitened["rooting_options"] == {
+            **analysis["rooting_options"],
+            "method": "whitened_correlation",
+        }
+        assert len(whitened["whitening"]["orders"]) == 3
+        assert {"candidate_edges", "significant_edges", "verdict"} <= set(whitened)
+        replayed = subprocess.run(
+            [NODE, str(ROOT / "scripts/replay_browser_window.cjs"), str(path)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        assert replayed.returncode == 0, replayed.stderr
+        result = json.loads(replayed.stdout)
+        assert result["reproduced"] is True and result["differences"] == []
+
+        # The toggle redraws the graph from the same window and records itself in the link.
+        runs = page.locator("#tally-runs").inner_text()
+        page.locator('[data-statistic="lagged"]').click()
+        expect(page.locator('[data-statistic="lagged"]')).to_have_attribute("aria-pressed", "true")
+        expect(page.locator("#edge-graph")).to_have_attribute("data-shown", "lagged")
+        assert "statistic" not in _query(page)
+        page.locator('[data-statistic="whitened"]').click()
+        expect(page.locator("#edge-graph")).to_have_attribute("data-shown", "whitened")
+        assert _query(page)["statistic"] == ["whitened"]
+        assert _query(page)["rhythm"] == ["0"]
+        assert int(page.locator("#tally-runs").inner_text()) >= int(runs)
+        assert errors == []
+    finally:
+        context.close()
