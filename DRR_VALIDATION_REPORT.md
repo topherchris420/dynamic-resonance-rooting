@@ -6,6 +6,8 @@ not support. The machine-readable records are
 [`results/expected/rooting_calibration_study.json`](results/expected/rooting_calibration_study.json),
 the preregistered null-model study
 [`results/expected/dependent_noise_null_study.json`](results/expected/dependent_noise_null_study.json),
+the preregistered paired study of whitened against lagged correlation
+[`results/expected/whitened_rooting_study.json`](results/expected/whitened_rooting_study.json),
 the preregistered phase and harmonic benchmark
 [`results/expected/resonance_math_benchmark.json`](results/expected/resonance_math_benchmark.json),
 and the preregistered

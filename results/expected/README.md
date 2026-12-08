@@ -21,6 +21,16 @@ the power to recover a known edge under long memory and the outcome of each
 hypothesis fixed before the run. Regenerate it and its Markdown companion with
 `python scripts/run_dependent_noise_study.py --output-dir results/expected`.
 
+`whitened_rooting_study.json` is the preregistered paired study DRR-WR-001 of
+whitened against lagged correlation for directed rooting. It records false
+alarms on independent channels with memory, volatility clustering and random
+walks; recovery of a planted edge as memory grows and as the link weakens; the
+landing-page lab presets; and seven hypotheses fixed before the run. Each trial
+runs both statistics on the same data with the same surrogates. Regenerate it
+and its Markdown companion with
+`python scripts/run_whitened_rooting_study.py --output-dir results/expected --workers 4`.
+See [the statistic and the results](../../docs/whitened-rooting.md).
+
 `null_calibration_tuning.json` and `null_calibration_study.json` are the
 preregistered calibration of the Quant Lab's dependence-aware tests: false
 alarms, Wilson intervals and power of the circular rotation, non-wrapping

@@ -16,13 +16,20 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 
 import numpy as np
 
-from .modules import DepthCalculator, ResonanceDetector, RootingAnalyzer
+from .modules import DepthCalculator, ResonanceDetector
+from .rooting import RootingAnalyzer
 from .preprocessing import fractional_difference
 
 NULL_ASSUMPTIONS = {
     "circular_shift": "Stationarity; circular shifts preserve within-channel dependence except at the seam.",
     "phase_randomization": "Stationary linear Gaussian processes; each channel's periodogram is preserved.",
     "permutation": "Serial independence; permutation destroys within-channel temporal dependence.",
+}
+
+#: Lead-lag statistics drr-analyze offers, with the name reports use for each.
+ROOTING_STATISTICS = {
+    "lagged_correlation": "lagged correlation",
+    "whitened_correlation": "whitened lagged correlation",
 }
 
 
@@ -63,6 +70,7 @@ def analyze_csv(
     random_state: int = 42,
     alpha: float = 0.05,
     surrogate_method: str = "circular_shift",
+    rooting_method: str = "lagged_correlation",
     difference: bool = False,
     mathematical_features: bool = False,
     fractional_order: Optional[float] = None,
@@ -77,7 +85,9 @@ def analyze_csv(
     ``mathematical_features`` adds the experimental data-quality checks, phase
     synchronization tests, and evidence record of
     :func:`drr_framework.math_features.analyze_mathematical_features`; without
-    it the output is unchanged.
+    it the output is unchanged. ``rooting_method="whitened_correlation"`` scores
+    lead-lag after filtering each target and its sources by the target's
+    autoregressive whitening filter; the default is ``"lagged_correlation"``.
     """
     if fractional_width is not None and fractional_order is None:
         raise ValueError("fractional_width requires fractional_order.")
@@ -105,6 +115,8 @@ def analyze_csv(
         raise ValueError("alpha must be between 0 and 1.")
     if surrogate_method not in NULL_ASSUMPTIONS:
         raise ValueError(f"surrogate_method must be one of {', '.join(NULL_ASSUMPTIONS)}.")
+    if rooting_method not in ROOTING_STATISTICS:
+        raise ValueError(f"rooting_method must be one of {', '.join(ROOTING_STATISTICS)}.")
 
     # Read once: the checksum describes exactly the bytes used in this run.
     if not Path(path).is_file():
@@ -216,6 +228,7 @@ def analyze_csv(
         alpha=alpha,
         surrogate_method=surrogate_method,
         correction="max_statistic",
+        method=rooting_method,
     )
     # Preserve matrix order while presenting original names on edges.
     dimension_names = {f"dim_{index}": name for index, name in enumerate(columns)}
@@ -225,6 +238,8 @@ def analyze_csv(
             edge["target"] = dimension_names[edge["target"]]
             edge["lag_seconds"] = edge["lag"] / sampling_rate
     rooting["matrix_columns"] = list(columns)
+    if "whitening" in rooting:
+        rooting["whitening"]["columns"] = list(columns)
     warnings = [
         "Statistical lead-lag relationships do not establish causation.",
         "Resonance depth is descriptive, not a significance test or a calibrated probability.",
@@ -254,7 +269,7 @@ def analyze_csv(
         "surrogate_method": surrogate_method,
         "difference": difference,
         "spectral_method": "fft",
-        "rooting_method": "lagged_correlation",
+        "rooting_method": rooting_method,
         "correction": "max_statistic",
     }
     if fractional_order is not None and fractional_width is not None:
@@ -390,6 +405,22 @@ def render_report(payload: Dict[str, Any]) -> str:
             "",
             f"Null assumption: {payload['null_assumption']}",
             "",
+        ]
+    )
+    if "whitening" in rooting:
+        orders = ", ".join(
+            f"{cell(name)} {order}"
+            for name, order in zip(rooting["whitening"]["columns"], rooting["whitening"]["orders"])
+        )
+        lines.extend(
+            [
+                f"Statistic: {ROOTING_STATISTICS['whitened_correlation']}; "
+                f"target AR orders: {orders}.",
+                "",
+            ]
+        )
+    lines.extend(
+        [
             f"Max-statistic correction; alpha = {rooting['alpha']}; surrogates = {rooting['n_surrogates']}.",
             "",
             f"Minimum attainable p-value: {rooting['minimum_attainable_p_value']:.6g}.",
@@ -466,6 +497,8 @@ def summarize(payload: Dict[str, Any], destination: Path) -> List[str]:
         depth = result["depth"]["resonance_depth"]
         lines.append(f"  {name:<{width}}  {label}  (resonance depth {_number(depth)})")
     lines.append("")
+    if rooting.get("method") == "whitened_correlation":
+        lines.append(f"Lead-lag statistic: {ROOTING_STATISTICS['whitened_correlation']}")
     if not rooting["inference_available"]:
         lines.append(
             "Lead-lag: inference disabled (--n-surrogates 0); see candidate edges in analysis.json."
@@ -554,6 +587,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         choices=list(NULL_ASSUMPTIONS),
         default="circular_shift",
         help="Null model for the significance test (default circular_shift).",
+    )
+    parser.add_argument(
+        "--rooting-method",
+        choices=list(ROOTING_STATISTICS),
+        default="lagged_correlation",
+        help=(
+            "Lead-lag statistic (default lagged_correlation). whitened_correlation first "
+            "removes each target's own rhythm and memory; see docs/whitened-rooting.md."
+        ),
     )
     preprocessing = parser.add_mutually_exclusive_group()
     preprocessing.add_argument(

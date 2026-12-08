@@ -72,6 +72,7 @@ Full results: results/my-first-analysis/analysis.json
 - **Dominant frequency** is the strongest rhythm in each signal.
 - **Resonance depth** runs from 0 to 1 and describes how strong and persistent that rhythm is. It is not a significance test.
 - **A lead–lag edge** such as `dim_0 -> dim_1, lag 2` means changes in `dim_0` tend to appear in `dim_1` two samples later, more strongly than in 99 time-shifted copies of the data would by chance. It is an association, not proof of cause, and it assumes the signals are roughly stationary. Trending series such as raw prices usually need `--difference` first.
+- **An edge in both directions**, or a missing edge you expected, can come from each signal's own memory or rhythm. Add `--rooting-method whitened_correlation`, which filters each target's own memory out of both series before testing. [How it works and how it was tested](docs/whitened-rooting.md)
 
 Each run writes `report.md` for reading and `analysis.json` with the input checksum, parameters, seed and dependency versions, so anyone can repeat it. Use a new output directory each time. [CSV guide](docs/user-guide.md#analyze-a-csv) · [Limitations](DRR_LIMITATIONS.md)
 
@@ -115,7 +116,8 @@ Here, `candidate_edges` holds the exploratory results and `significant_edges` ho
 
 | Question | Observed result | Evidence |
 | --- | --- | --- |
-| How often does rooting find structure in independent noise? | The default circular-shift test was near its nominal false-alarm rate on the tested stationary long-memory processes. Every tested null failed on random walks. | [Calibration](DRR_BENCHMARKS.md) · [Dependent-noise study](docs/MATH_RESEARCH.md) |
+| How often does rooting find structure in independent noise? | The default circular-shift test was near its nominal false-alarm rate on most tested stationary long-memory processes; one run measured 29/400 at AR(1) 0.97 and 34/400 at fGn H = 0.90. Every tested null failed on random walks. | [Calibration](DRR_BENCHMARKS.md) · [Dependent-noise study](docs/MATH_RESEARCH.md) · [Whitened-rooting study](docs/whitened-rooting.md#what-failed-and-what-remains-open) |
+| Does filtering out each signal's own memory fix lead–lag under memory? | With AR(1) 0.95 memory on every channel, whitened correlation recovered a planted edge in 200/200 paired trials and lagged correlation in 39/200, which also reported the reverse edge in 24/200. On independent random walks, false alarms fell from 96/400 to 27/400. 6 of 7 preregistered hypotheses were supported; the gain at the weakest coupling was not significant. Lagged correlation stays the default. | [Whitened rooting](docs/whitened-rooting.md) · [Result artifact](results/expected/whitened_rooting_study.json) |
 | Can estimators recover a planted lag from two signals with matched individual spectra? | At 25% linkage with 512 clean samples, blind lag recovery under common calibration was 8/96 for DRR transfer entropy and 92/96 for cross-correlation. On a binary transition fixture, DRR and a transition-specific correlation both recovered 96/96. | [Methods and comparisons](docs/phase-linkage-comparison.md) · [Notebook](notebooks/Phase_Linkage_Comparison.ipynb) |
 | Does the framework reproduce its original findings? | A fresh implementation recovered all 12 preregistered findings. A separate long-run reverse-correlation check missed its tolerance. | [Manuscript](paper/drr-v3/main.pdf) · [Reconstruction and replay](results/expected/v3_reconstruction/README.md#replay-the-registered-study) |
 | Did the UCI hydraulic valve test pass? | **Supported on this rig.** The paired configuration-bootstrap 95% interval for the macro-F1 gain was +0.0309 to +0.1835. | [Benchmark report](experiments/hydraulic_holdout/REPORT.md) · [Frozen replay](experiments/hydraulic_holdout/README.md#run) |
@@ -193,6 +195,7 @@ Two tests from the Quant Lab audit show how an apparently plausible backtest can
 | Oscillators, sensing and state estimation | [Physics lab](examples/physics_lab.py) · [Sensing examples](docs/examples.md) · [State-space lab](examples/state_space_lab.py) |
 | Competing explanations and measurements at different scales | [Competing Hypothesis Engine](docs/competing-hypotheses.md) · [Scope resolution](docs/scope-resolution.md) |
 | Experimental mathematics | [Phase and harmonic coupling](docs/resonance-math-report.md) · [Mellin hidden-mode recovery](docs/mellin-recovery-benchmark.md) |
+| Lead–lag between signals with strong memory or rhythm | [Whitened rooting](docs/whitened-rooting.md) · [Live lab comparison](https://dynamic-resonance-rooting.vercel.app/#lab) |
 
 <a id="film"></a>
 <a id="film-the-mathematics-of-where"></a>

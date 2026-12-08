@@ -7,8 +7,9 @@
 ``index.html`` carries a ``<script type="application/json" id="evidence-data">``
 block. Every number the page shows about calibration, the dependent-noise null
 study, or external evidence is read from that block, and that block is
-generated here from ``results/expected``. ``tests/test_site_evidence.py`` fails
-when they drift.
+generated here from ``results/expected``, as are the paired comparison of
+whitened and lagged correlation (DRR-WR-001). ``tests/test_site_evidence.py``
+fails when they drift.
 """
 
 from __future__ import annotations
@@ -18,13 +19,15 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = ROOT / "index.html"
 CALIBRATION = ROOT / "results" / "expected" / "rooting_calibration_study.json"
 QBO = ROOT / "results" / "expected" / "qbo_structural_change_benchmark.json"
 DEPENDENT = ROOT / "results" / "expected" / "dependent_noise_null_study.json"
+WHITENED = ROOT / "results" / "expected" / "whitened_rooting_study.json"
+STATISTICS = (("lagged_correlation", "lagged"), ("whitened_correlation", "whitened"))
 BLOCK = re.compile(
     r'(<script type="application/json" id="evidence-data">)(.*?)(</script>)', re.DOTALL
 )
@@ -32,6 +35,109 @@ BLOCK = re.compile(
 
 def _round(value: float) -> float:
     return round(float(value), 4)
+
+
+def _significant(value: float) -> float:
+    """Three significant figures, for p-values far below the 4-decimal rounding."""
+    return float(f"{float(value):.3g}")
+
+
+def _by_statistic(row: Dict[str, Any], events: Sequence[str], counts_only: bool = False):
+    """One entry per statistic: rate, Wilson interval and count of each event."""
+    shown: Dict[str, Dict[str, Any]] = {}
+    for method, key in STATISTICS:
+        entry: Dict[str, Any] = {}
+        for event in events:
+            measured = row["methods"][method].get(event)
+            if measured is None:  # e.g. no exact edge to recover with the link cut
+                continue
+            entry[event + "_count"] = measured["count"]
+            if not counts_only:
+                entry[event] = _round(measured["rate"])
+                entry[event + "_ci"] = [_round(bound) for bound in measured["ci95"]]
+        shown[key] = entry
+    return shown
+
+
+def _whitened_evidence() -> Dict[str, Any]:
+    study = json.loads(WHITENED.read_text(encoding="utf-8"))
+    config = study["config"]
+    sections = study["sections"]
+
+    def coupled(row: Dict[str, Any]) -> Dict[str, Any]:
+        paired = row["paired"]["exact"]
+        return {
+            "ar": row["ar"],
+            "coupling": row["coupling"],
+            "label": row["label"],
+            **_by_statistic(row, ("exact", "reverse")),
+            "paired": {
+                "b": paired["b"],
+                "c": paired["c"],
+                "p_value": _significant(paired["p_value"]),
+            },
+        }
+
+    walk = next(row for row in sections["size"] if row["id"] == "random_walk")
+    random_walk = {}
+    for method, key in STATISTICS:
+        measured = walk["methods"][method]["any_edge"]
+        random_walk[key] = {
+            "rate": _round(measured["rate"]),
+            "ci": [_round(bound) for bound in measured["ci95"]],
+            "count": measured["count"],
+        }
+
+    hypotheses = []
+    for hypothesis in study["hypotheses"]:
+        entry = {
+            "id": hypothesis["id"],
+            "outcome": hypothesis["outcome"],
+            "statement": hypothesis["statement"],
+        }
+        if hypothesis["outcome"] != "supported":
+            entry["evidence"] = [
+                {
+                    "label": item["label"],
+                    "b": item["b"],
+                    "c": item["c"],
+                    "adjusted_p_value": _significant(item["adjusted_p_value"]),
+                }
+                for item in hypothesis["evidence"]
+                if "adjusted_p_value" in item
+            ]
+        hypotheses.append(entry)
+
+    memory_cfg = config["sections"]["memory"]
+    power_cfg = config["sections"]["power"]
+    return {
+        "source": "results/expected/whitened_rooting_study.json",
+        "study_id": study["study_id"],
+        "alpha": config["alpha"],
+        "n_samples": config["n_samples"],
+        "n_surrogates": config["n_surrogates"],
+        "n_trials": memory_cfg["n_trials"],
+        "power_trials": power_cfg["n_trials"],
+        "size_trials": config["sections"]["size"]["n_trials"],
+        "lab_trials": config["sections"]["lab"]["n_trials"],
+        "coupling": memory_cfg["coupling"],
+        "lag": memory_cfg["lag"],
+        "power_ar": power_cfg["ar"],
+        "memory": [coupled(row) for row in sections["memory"]],
+        "power": [coupled(row) for row in sections["power"]],
+        "random_walk": random_walk,
+        "lab": [
+            {
+                "id": row["id"],
+                "label": row["label"],
+                **_by_statistic(row, ("exact", "reverse", "false_alarm"), counts_only=True),
+            }
+            for row in sections["lab"]
+        ],
+        "hypotheses": hypotheses,
+        "supported": sum(h["outcome"] == "supported" for h in study["hypotheses"]),
+        "total": len(study["hypotheses"]),
+    }
 
 
 def build_evidence() -> Dict[str, Any]:
@@ -127,6 +233,7 @@ def build_evidence() -> Dict[str, Any]:
             "drr_holdout_false_alarm_rate": _round(drr["holdout_false_alarm_rate"]),
             "unique_event_ids": qbo["unique_event_ids"],
         },
+        "whitened": _whitened_evidence(),
     }
 
 

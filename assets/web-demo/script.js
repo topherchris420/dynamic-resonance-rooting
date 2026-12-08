@@ -3,11 +3,13 @@
  *
  * The lab simulates a three-channel system with a known answer, streams it,
  * and every WINDOW new samples runs the real operators from drr-engine.js:
- * resonance depth for each channel and lagged-correlation rooting with 99
- * circular-shift surrogates. Evidence charts read the JSON block that
+ * resonance depth for each channel and rooting with 99 circular-shift
+ * surrogates, once with lagged correlation and once with whitened correlation
+ * on the same samples and seed. Evidence charts read the JSON block that
  * scripts/sync_site_evidence.py copies from results/expected, including the
  * dependent-noise null study that asks which surrogate assumptions survive
- * long memory.
+ * long memory, and the paired study DRR-WR-001 of whitened against lagged
+ * correlation, whose lab rows the notes quote for the matching preset.
  */
 (() => {
   'use strict';
@@ -42,8 +44,12 @@
     none: { ...DEFAULTS, coupling: 0 },
     rhythm: { ...DEFAULTS, rhythm: 3, noise: 0.05 },
     noisy: { ...DEFAULTS, noise: 1.2 },
+    memory: { ...DEFAULTS, rhythm: 0 },
   };
   const params = { ...DEFAULTS };
+  // Both statistics run on every window; this one draws the graph and the hero line.
+  const STATISTICS = { lagged: 'lagged correlation', whitened: 'whitened correlation' };
+  let shown = 'lagged';
 
   class System {
     constructor(seed) {
@@ -80,7 +86,8 @@
   let system = new System(20260925);
   let sinceAnalysis = 0;
   let windowsAnalyzed = 0;
-  const tally = { runs: 0, hit: 0, miss: 0, falseAlarm: 0 };
+  const counts = () => ({ hit: 0, miss: 0, falseAlarm: 0 });
+  const tally = { runs: 0, lagged: counts(), whitened: counts() };
 
   function push(values) {
     for (let c = 0; c < LANES.length; c += 1) buffers[c][head] = values[c];
@@ -106,27 +113,13 @@
 
   let latest = null;
 
-  function analyze() {
-    const columns = LANES.map((_, c) => chronological(c));
-    const started = performance.now();
-    windowsAnalyzed += 1;
-    const rootingOptions = { maxLag: MAX_LAG, nSurrogates: SURROGATES, alpha: ALPHA, seed: windowsAnalyzed };
-    const rooting = DRR.rooting(columns, rootingOptions);
-    const depths = columns.map((column) => DRR.depth(column, DEPTH_WINDOW, FS, null));
-    const spectrum = DRR.welch(columns[0], FS, 256);
-    const elapsed = performance.now() - started;
-    sinceAnalysis = 0;
-    const truth = params.coupling > 0 ? { source: 0, target: 1, lag: params.lag } : null;
+  // Judge one statistic's edges against the planted truth, as the tally counts them.
+  function assess(rooting, truth) {
     const significant = rooting.significant_edges;
     const isTruthPair = (e) => truth && e.source === 0 && e.target === 1;
     const exact = significant.some((e) => isTruthPair(e) && e.lag === truth.lag);
     const rightPair = significant.some(isTruthPair);
     const extras = significant.filter((e) => !isTruthPair(e));
-
-    tally.runs += 1;
-    if (truth) tally[exact ? 'hit' : 'miss'] += 1;
-    if (extras.length) tally.falseAlarm += 1;
-
     let state = 'good';
     let status = 'Recovered the true edge';
     if (!truth) {
@@ -141,37 +134,85 @@
     } else if (!exact) {
       state = 'partial'; status = 'Missed in this window';
     }
+    return { significant, exact, extras, state, status };
+  }
 
-    latest = {
-      rooting, depths, spectrum, columns, rootingOptions, truth,
-      parameters: { ...params }, verdict: status, index: windowsAnalyzed,
-    };
-    $('#save-window').disabled = false;
-
-    const found = $('#verdict-found');
+  function showFinding(foundSelector, statusSelector, verdict) {
+    const found = $(foundSelector);
     found.replaceChildren();
-    if (!significant.length) found.textContent = `No edge passes α = ${ALPHA}`;
-    significant.slice(0, 3).forEach((e) => {
+    if (!verdict.significant.length) found.textContent = `No edge passes α = ${ALPHA}`;
+    verdict.significant.slice(0, 3).forEach((e) => {
       const line = document.createElement('span');
       line.className = 'edge-line';
       line.innerHTML = `dim_${e.source} → dim_${e.target} <small>lag ${e.lag} · adjusted p ${e.adjusted_p_value.toFixed(3)}</small>`;
       found.append(line);
     });
-    const statusEl = $('#verdict-status');
-    statusEl.dataset.state = state;
-    statusEl.lastElementChild.textContent = status;
+    const statusEl = $(statusSelector);
+    statusEl.dataset.state = verdict.state;
+    statusEl.lastElementChild.textContent = verdict.status;
+  }
+
+  function showTally(truth) {
     $('#tally-runs').textContent = tally.runs;
-    $('#tally-hit').textContent = truth ? tally.hit : '—';
-    $('#tally-miss').textContent = truth ? tally.miss : '—';
-    $('#tally-false').textContent = tally.falseAlarm;
+    for (const [key, prefix] of [['lagged', '#tally-'], ['whitened', '#tally-whitened-']]) {
+      $(`${prefix}hit`).textContent = truth ? tally[key].hit : '—';
+      $(`${prefix}miss`).textContent = truth ? tally[key].miss : '—';
+      $(`${prefix}false`).textContent = tally[key].falseAlarm;
+    }
+  }
+
+  // Draw the chosen statistic's result in the graph and the hero line.
+  function showStatistic() {
+    document.querySelectorAll('.stat-toggle [data-statistic]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.statistic === shown));
+    });
+    if (!latest) return;
+    const significant = latest.results[shown].significant_edges;
+    $('#hero-verdict').textContent = significant.length
+      ? `Latest window (${shown}): ${edgeText(significant[0])}`
+      : `Latest window (${shown}): no edge passes the test`;
+    renderGraph(latest.results[shown]);
+    $('#edge-graph').setAttribute('data-shown', shown);
+    $('#edge-graph').setAttribute('aria-label', `Rooting graph of the three channels, ${STATISTICS[shown]}`);
+  }
+
+  function analyze() {
+    const columns = LANES.map((_, c) => chronological(c));
+    const started = performance.now();
+    windowsAnalyzed += 1;
+    const rootingOptions = { maxLag: MAX_LAG, nSurrogates: SURROGATES, alpha: ALPHA, seed: windowsAnalyzed };
+    const whitenedOptions = { ...rootingOptions, method: 'whitened_correlation' };
+    const results = {
+      lagged: DRR.rooting(columns, rootingOptions),
+      whitened: DRR.rooting(columns, whitenedOptions),
+    };
+    const depths = columns.map((column) => DRR.depth(column, DEPTH_WINDOW, FS, null));
+    const spectrum = DRR.welch(columns[0], FS, 256);
+    const elapsed = performance.now() - started;
+    sinceAnalysis = 0;
+    const truth = params.coupling > 0 ? { source: 0, target: 1, lag: params.lag } : null;
+    const verdicts = { lagged: assess(results.lagged, truth), whitened: assess(results.whitened, truth) };
+
+    tally.runs += 1;
+    for (const key of Object.keys(verdicts)) {
+      if (truth) tally[key][verdicts[key].exact ? 'hit' : 'miss'] += 1;
+      if (verdicts[key].extras.length) tally[key].falseAlarm += 1;
+    }
+
+    latest = {
+      results, verdicts, depths, spectrum, columns, rootingOptions, whitenedOptions, truth,
+      parameters: { ...params }, verdict: verdicts.lagged.status, index: windowsAnalyzed,
+    };
+    $('#save-window').disabled = false;
+
+    showFinding('#verdict-found', '#verdict-status', verdicts.lagged);
+    showFinding('#verdict-found-whitened', '#verdict-status-whitened', verdicts.whitened);
+    showTally(truth);
 
     $('#hero-depth').textContent = fmt(depths[0].resonance_depth);
-    $('#hero-verdict').textContent = significant.length
-      ? `Latest window: ${edgeText(significant[0])}`
-      : 'Latest window: no edge passes the test';
     $('#engine-status').textContent = `Engine live · ${elapsed.toFixed(0)} ms per window`;
 
-    renderGraph(rooting);
+    showStatistic();
     renderDepth(depths);
     drawSpectrum();
   }
@@ -191,11 +232,19 @@
       channels: LANES.map((lane, i) => ({ name: lane.name, samples: Array.from(snapshot.columns[i]) })),
       analysis: {
         rooting_options: snapshot.rootingOptions,
-        candidate_edges: snapshot.rooting.candidate_edges,
-        significant_edges: snapshot.rooting.significant_edges,
+        candidate_edges: snapshot.results.lagged.candidate_edges,
+        significant_edges: snapshot.results.lagged.significant_edges,
         depths: snapshot.depths,
         welch_dim_0: { frequencies_hz: Array.from(snapshot.spectrum.freqs), psd: Array.from(snapshot.spectrum.psd) },
         verdict: snapshot.verdict,
+        // The same window and seed analyzed with whitened correlation, for comparison.
+        whitened: {
+          rooting_options: snapshot.whitenedOptions,
+          candidate_edges: snapshot.results.whitened.candidate_edges,
+          significant_edges: snapshot.results.whitened.significant_edges,
+          whitening: snapshot.results.whitened.whitening,
+          verdict: snapshot.verdicts.whitened.status,
+        },
       },
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(record, null, 2) + '\n'], { type: 'application/json' }));
@@ -213,21 +262,35 @@
     $('#verdict-truth').innerHTML = params.coupling > 0
       ? `dim_0 → dim_1 <small>lag ${params.lag}</small>`
       : 'No link <small>coupling 0</small>';
-    let note = 'Recovered means the exact edge and lag passed the max-statistic test. Lower the coupling to find where power runs out.';
+    let note = 'Recovered means the exact edge and lag passed the max-statistic test. dim_0\'s memory can make lagged correlation also report dim_1 → dim_0; whitened correlation filters that memory out. Lower the coupling to find where power runs out.';
     if (params.coupling === 0) {
       const size = evidence && evidence.calibration.size[0];
       const measured = size ? ` The calibration study measured ${(size.circular_shift * 100).toFixed(1)}% on white noise.` : '';
-      note = `Every edge reported now is a false alarm. The test uses a nominal 5% threshold; the observed rate depends on the signal settings.${measured}`;
+      note = `Every edge reported now is a false alarm, by either statistic. The test uses a nominal 5% threshold; the observed rate depends on the signal settings.${measured}`;
     } else if (params.coupling <= 0.2) {
-      note = 'The link is weak, so some windows will miss it. Watch the Missed count: this is where detection power runs out.';
+      note = 'The link is weak, so some windows will miss it. Watch the Missed counts: this is where detection power runs out for both statistics.';
     } else if (params.noise >= 1) {
       note = 'Heavy measurement noise can obscure the planted link. Watch how often DRR misses it or reports another edge; the 5% threshold is not a measured false-alarm rate for this preset.';
     } else if (params.rhythm >= 2.2) {
-      note = 'A strong pure rhythm repeats every 14 samples, so a delayed copy also looks like an advanced one. Watch direction get harder to call.';
+      note = 'A strong pure rhythm repeats every 14 samples, so a delayed copy also looks like an advanced one: watch lagged correlation report dim_1 → dim_0 too. Whitening removes each target\'s own rhythm before testing.';
     } else if (params.rhythm === 0) {
-      note = 'With no rhythm, dim_0 is broadband red noise. Its memory makes dim_1 appear to lead it too: lead–lag is not causation.';
+      note = 'With no rhythm, dim_0 is broadband red noise. Its memory makes dim_1 appear to lead it under lagged correlation. Whitened correlation filters each target\'s own memory out first, so watch its false alarms stay near zero. Lead–lag is still not causation.';
     }
-    $('#verdict-note').textContent = note;
+    const measured = presetMeasurement();
+    $('#verdict-note').textContent = measured ? `${note} ${measured}` : note;
+  }
+
+  // What DRR-WR-001 tallied over many windows of the preset now on screen.
+  function presetMeasurement() {
+    const study = evidence && evidence.whitened;
+    const preset = Object.keys(PRESETS).find((name) => Object.keys(controls).every((key) => PRESETS[name][key] === params[key]));
+    const row = study && preset && study.lab.find((r) => r.id === preset);
+    if (!row) return '';
+    const head = `Over ${study.lab_trials} windows of this preset in ${study.study_id}`;
+    if (row.lagged.exact_count === undefined) {
+      return `${head}, lagged correlation raised ${row.lagged.false_alarm_count} false alarms and whitened correlation ${row.whitened.false_alarm_count}.`;
+    }
+    return `${head}, lagged correlation recovered the link in ${row.lagged.exact_count} and raised ${row.lagged.false_alarm_count} false alarms; whitened correlation recovered it in ${row.whitened.exact_count} and raised ${row.whitened.false_alarm_count}.`;
   }
 
   // ----------------------------------------------------------------- graph
@@ -516,7 +579,7 @@
   function restart() {
     clearTimeout(restartTimer);
     restartTimer = 0;
-    tally.runs = 0; tally.hit = 0; tally.miss = 0; tally.falseAlarm = 0;
+    tally.runs = 0; tally.lagged = counts(); tally.whitened = counts();
     freshWindow();
     analyze();
     drawTraces();
@@ -541,6 +604,7 @@
     for (const name of Object.keys(controls)) {
       if (params[name] !== DEFAULTS[name]) query.set(name, String(params[name]));
     }
+    if (shown !== 'lagged') query.set('statistic', shown);
     const search = query.toString();
     const url = `${location.pathname}${search ? `?${search}` : ''}${location.hash}`;
     try { history.replaceState(null, '', url); } catch (error) { /* file:// or sandboxed */ }
@@ -612,8 +676,17 @@
       for (const [name, value] of Object.entries(requested)) setControl(name, value);
       // restart() renders the verdict after the evidence data is initialized.
     }
+    if (shared.get('statistic') === 'whitened') shown = 'whitened';
     markPreset();
+    showStatistic();
   }
+  document.querySelectorAll('.stat-toggle [data-statistic]').forEach((button) => {
+    button.addEventListener('click', () => {
+      shown = button.dataset.statistic;
+      showStatistic();
+      syncUrl();
+    });
+  });
   $('#new-window').addEventListener('click', () => {
     if (restartTimer) { restart(); return; }
     freshWindow(); analyze(); drawTraces(); drawHero(); updateProgress();
@@ -853,6 +926,101 @@
     $('#memory-table').innerHTML = `<tr>${head}</tr>` + groups.map((r) => `<tr><td>${r.label}</td>` + series.map(([key]) => `<td>${pct(r[key])}</td><td>${pct(r[`${key}_ci`][0])}–${pct(r[`${key}_ci`][1])}</td>`).join('') + '</tr>').join('');
   }
 
+  const pText = (p) => (p < 0.001 ? '< 0.001' : `= ${p.toFixed(3)}`);
+  const joinList = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
+
+  function whitenedChart(data) {
+    const svg = $('#whitened-chart');
+    if (!svg || !data) return;
+    const W = chartWidth(svg);
+    const stacked = W < 640;
+    const gap = stacked ? 28 : 48;
+    const panelW = stacked ? W : (W - gap) / 2;
+    const panelH = stacked ? 230 : 260;
+    const H = stacked ? panelH * 2 + gap : panelH;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const trials = data.n_trials;
+    const couplings = data.power.map((r) => r.coupling);
+    const minC = Math.min(...couplings);
+    const maxC = Math.max(...couplings);
+    const stats = [
+      ['lagged', COLORS.neutral, 'rgba(125,135,127,0.22)'],
+      ['whitened', COLORS.acid, 'rgba(201,255,69,0.13)'],
+    ];
+    // Both panels get harder from left to right: more memory, then a weaker link.
+    const panels = [
+      { rows: data.memory, title: `Coupling ${data.coupling.toFixed(2)}, memory grows`, axis: 'memory of every channel, AR(1) →', at: (r, i, n) => i / (n - 1), tick: (r) => r.ar.toFixed(2) },
+      { rows: data.power, title: `Memory ${data.power_ar.toFixed(2)}, link weakens`, axis: 'weaker link, coupling →', at: (r) => (maxC - r.coupling) / (maxC - minC), tick: (r) => r.coupling.toFixed(2) },
+    ];
+    panels.forEach((panel, k) => {
+      const ox = stacked ? 0 : k * (panelW + gap);
+      const oy = stacked ? k * (panelH + gap) : 0;
+      const m = { left: 44, right: 22, top: 30, bottom: 42 };
+      const x = (r, i) => ox + m.left + panel.at(r, i, panel.rows.length) * (panelW - m.left - m.right);
+      const y = (v) => oy + m.top + (1 - v) * (panelH - m.top - m.bottom);
+      svg.append(el('text', { class: 'panel-title', x: ox + m.left, y: oy + 12 }, panel.title));
+      for (const t of [0, 0.5, 1]) {
+        svg.append(el('line', { class: 'grid', x1: ox + m.left, x2: ox + panelW - m.right, y1: y(t), y2: y(t) }));
+        svg.append(el('text', { x: ox + m.left - 8, y: y(t) + 4, 'text-anchor': 'end' }, pct(t, 0)));
+      }
+      const points = panel.rows.map((r, i) => ({ r, px: x(r, i) })).sort((a, b) => a.px - b.px);
+      let lastTick = -Infinity;
+      points.forEach(({ r, px }) => {
+        if (px - lastTick < 34) return;
+        lastTick = px;
+        svg.append(el('text', { x: px, y: oy + panelH - 22, 'text-anchor': 'middle' }, panel.tick(r)));
+      });
+      svg.append(el('text', { x: ox + m.left + (panelW - m.left - m.right) / 2, y: oy + panelH - 4, 'text-anchor': 'middle' }, panel.axis));
+      stats.forEach(([key, color, band]) => {
+        const upper = points.map(({ r, px }) => `${px} ${y(r[key].exact_ci[1])}`);
+        const lower = points.map(({ r, px }) => `${px} ${y(r[key].exact_ci[0])}`).reverse();
+        svg.append(el('path', { d: `M${upper.join('L')}L${lower.join('L')}Z`, fill: band }));
+        svg.append(el('path', { d: `M${points.map(({ r, px }) => `${px} ${y(r[key].exact)}`).join('L')}`, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+        points.forEach(({ r, px }) => {
+          svg.append(el('circle', { class: 'mark', cx: px, cy: y(r[key].exact), r: 4, fill: color, stroke: COLORS.surface, 'stroke-width': 2 }));
+        });
+      });
+      // One target per condition: where both statistics agree their points coincide.
+      points.forEach(({ r, px }) => {
+        const line = (name, s) => `${name}: ${s.exact_count} of ${trials} (${pct(s.exact)}), 95% ${pct(s.exact_ci[0])}–${pct(s.exact_ci[1])}`;
+        const tip = `<b>${r.label}${k === 0 ? `, coupling ${r.coupling.toFixed(2)}` : `, memory ${r.ar.toFixed(2)}`}</b>Recovered at the true lag<br>${line('Whitened', r.whitened)}<br>${line('Lagged', r.lagged)}<br>Reverse edge: whitened ${r.whitened.reverse_count}, lagged ${r.lagged.reverse_count}<br>Found by one only: whitened ${r.paired.b}, lagged ${r.paired.c}; p ${pText(r.paired.p_value)}`;
+        svg.append(el('rect', { class: 'hit', x: px - 14, y: oy + m.top, width: 28, height: panelH - m.top - m.bottom, 'data-tip': tip, 'aria-label': `${r.label}: whitened correlation recovered ${r.whitened.exact_count} of ${trials}, lagged correlation ${r.lagged.exact_count} of ${trials}` }));
+      });
+      if (k === 0) {
+        const last = points[points.length - 1];
+        svg.append(el('text', { class: 'value', x: last.px, y: y(last.r.whitened.exact) - 10, 'text-anchor': 'end' }, pct(last.r.whitened.exact, 0)));
+        svg.append(el('text', { class: 'value', x: last.px - 8, y: y(last.r.lagged.exact) + 18, 'text-anchor': 'end' }, pct(last.r.lagged.exact, 0)));
+      }
+    });
+    bindTips(svg);
+
+    const [first, second] = stacked ? ['Top', 'Bottom'] : ['Left', 'Right'];
+    const most = (key) => Math.max(...data.memory.map((r) => r[key].reverse_count));
+    const whitenedReverse = most('whitened');
+    const walk = data.random_walk;
+    $('#whitened-caption').textContent = `${trials} paired trials per point: both statistics test the same simulated windows with the same ${data.n_surrogates} circular-shift surrogates, and the bands are 95% Wilson intervals. All three channels share one AR(1) memory; channel 0 drives channel 1 at lag ${data.lag} and channel 2 is a distractor. ${first}: coupling ${data.coupling.toFixed(2)} as the memory grows. Lagged correlation reported the reverse edge dim_1 → dim_0 in up to ${most('lagged')} of ${trials} trials and whitened correlation in ${whitenedReverse === 0 ? 'none' : `up to ${whitenedReverse}`}. ${second}: memory ${data.power_ar.toFixed(2)} as the link weakens. On independent random walks, which break the stationarity the surrogates assume, lagged correlation raised a false alarm in ${walk.lagged.count} of ${data.size_trials} systems (${pct(walk.lagged.rate)}) and whitened correlation in ${walk.whitened.count} (${pct(walk.whitened.rate)}).`;
+
+    const verdict = $('#whitened-verdict');
+    const lead = document.createElement('b');
+    lead.textContent = `${data.supported} of ${data.total} hypotheses fixed before the run were supported.`;
+    const passes = (r) => r.b > r.c && r.adjusted_p_value < data.alpha;
+    const rest = data.hypotheses.filter((h) => h.outcome !== 'supported').map((h) => {
+      const rows = h.evidence || [];
+      const held = rows.filter(passes).map((r) => r.label.toLowerCase());
+      const missed = rows.filter((r) => !passes(r)).map((r) => `${r.label.toLowerCase()}, where whitened correlation alone found the edge in ${r.b} paired trials and lagged correlation alone in ${r.c} (Holm-adjusted p ${pText(r.adjusted_p_value)})`);
+      const where = missed.length ? ` ${held.length ? `It held at ${joinList(held)} but not at` : 'It did not hold at'} ${missed.join('; ')}.` : '';
+      return ` Not supported: ${h.id}. ${h.statement}${where}`;
+    }).join('');
+    verdict.replaceChildren(lead, document.createTextNode(rest));
+
+    const count = (s, key) => `${s[`${key}_count`]} of ${trials}`;
+    const interval = (s) => `${pct(s.exact_ci[0])}–${pct(s.exact_ci[1])}`;
+    const body = (rows) => rows.map((r) => `<tr><td>${r.label}</td><td>${count(r.lagged, 'exact')}</td><td>${interval(r.lagged)}</td><td>${count(r.whitened, 'exact')}</td><td>${interval(r.whitened)}</td><td>${count(r.lagged, 'reverse')}</td><td>${count(r.whitened, 'reverse')}</td><td>${r.paired.p_value < 0.001 ? '< 0.001' : r.paired.p_value.toFixed(3)}</td></tr>`).join('');
+    $('#whitened-table').innerHTML = '<tr><th>Condition</th><th>Lagged recovered</th><th>95% interval</th><th>Whitened recovered</th><th>95% interval</th><th>Lagged reverse edge</th><th>Whitened reverse edge</th><th>Paired p</th></tr>' +
+      `<tr><th colspan="8">Coupling ${data.coupling.toFixed(2)}, memory grows</th></tr>${body(data.memory)}` +
+      `<tr><th colspan="8">Memory ${data.power_ar.toFixed(2)}, link weakens</th></tr>${body(data.power)}`;
+  }
+
   function qboCard(qbo) {
     $('#qbo-status').textContent = qbo.status === 'not_supported' ? 'Not supported' : qbo.status.replace(/_/g, ' ');
     $('#qbo-rate').textContent = pct(qbo.drr_holdout_false_alarm_rate);
@@ -865,6 +1033,7 @@
     powerChart(evidence.calibration);
     depthChart(evidence.calibration);
     memoryChart(evidence.dependent_noise);
+    whitenedChart(evidence.whitened);
     qboCard(evidence.qbo);
   }
   renderEvidence();

@@ -52,6 +52,8 @@ print(results["rooting_analysis"]["significant_edges"])
 - `rooting_analysis`: directed lagged relationships and edge metadata. Its
   `surrogate_method` names the null the edges survived; the default circular
   shift assumes stationarity, and the [FAQ](faq.md) says when to use another.
+  `method` names the statistic. A `"whitened_correlation"` run adds
+  `whitening`, with each target's autoregressive filter order and coefficients.
 - `state_space_analysis`: transition, measurement, likelihood, stability, and
   impulse-response diagnostics.
 
@@ -184,9 +186,25 @@ before interpreting the resulting lead–lag tests. [Hosking (1981)](https://doi
 | `permutation` | Serial independence; unsuitable for autocorrelated signals |
 
 These assumptions are **not automatically verified**. Consult the
-[null-model study](MATH_RESEARCH.md) before drawing conclusions. Spectra use FFT,
-rooting uses lagged correlation, and edge selection uses max-statistic correction.
-The CLI deliberately keeps those choices fixed; use the Python API for other operators.
+[null-model study](MATH_RESEARCH.md) before drawing conclusions. Spectra use FFT
+and edge selection uses max-statistic correction; use the Python API for other
+operators.
+
+### Choose the lead-lag statistic
+
+| `--rooting-method` | What it measures |
+| --- | --- |
+| `lagged_correlation` (default) | The largest absolute correlation between a source and the target's future over lags `1..max-lag` |
+| `whitened_correlation` | The same, after filtering both series by the target's own autoregressive filter, so each target's rhythm and memory neither hide a lead nor create a reverse one |
+
+Try `whitened_correlation` when your channels have strong memory or rhythm and
+an edge appears in both directions, or an expected edge is missing. The report
+names the statistic and each target's filter order, and `analysis.json` records
+the choice under `parameters.rooting_method`. In the paired study DRR-WR-001
+with AR(1) memory 0.95 on every channel, it recovered a planted edge in 200 of
+200 trials against 39 for lagged correlation. Lagged correlation also reported
+the reverse edge in 24. Whitening does not remove trends or breaks, so
+`--difference` still applies. [How it works and how it was tested](whitened-rooting.md)
 
 `--n-surrogates 0` runs exploration only. Positive surrogate counts still impose a
 minimum p-value of `1 / (n_surrogates + 1)`; a report warns when that cannot reach

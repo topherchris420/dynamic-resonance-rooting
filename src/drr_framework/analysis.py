@@ -9,7 +9,8 @@ import networkx as nx
 from typing import Any, Dict, Mapping, Optional, Union
 import logging
 
-from .modules import ResonanceDetector, RootingAnalyzer, DepthCalculator
+from .modules import ResonanceDetector, DepthCalculator
+from .rooting import RootingAnalyzer
 from .recurrence import delay_embedding
 from .state_space import analyze_resonance_state_space
 from .benchmarks import BenchmarkSystems
@@ -185,9 +186,13 @@ class DynamicResonanceRooting:
 
         Args:
             rooting_method: Rooting backend to use. ``"lagged_correlation"`` is
-                the deterministic default. ``"transfer_entropy"`` requests
-                transfer entropy, uses it when ``pyinform`` is available, and
-                otherwise falls back to lagged correlation.
+                the deterministic default. ``"whitened_correlation"`` scores
+                the same lagged correlation after filtering source and target
+                with the target's autoregressive whitening filter, so each
+                series' own rhythm and memory neither hide a lead nor create a
+                reverse one. ``"transfer_entropy"`` requests transfer entropy,
+                uses it when ``pyinform`` is available, and otherwise falls
+                back to lagged correlation.
             rooting_max_lag: Maximum lag to search. ``None`` resolves to
                 ``max(1, tau)``.
             rooting_n_surrogates: Number of surrogate draws to use for
@@ -288,7 +293,9 @@ class DynamicResonanceRooting:
                 ('fft', 'welch', 'wavelet', or 'markov')
             peak_height_ratio (float): Ratio of max power for peak detection
             rooting_method (str): Rooting backend to use for multivariate runs.
-                ``"lagged_correlation"`` is the default. ``"transfer_entropy"``
+                ``"lagged_correlation"`` is the default. ``"whitened_correlation"``
+                filters source and target by the target's autoregressive
+                whitening filter before scoring. ``"transfer_entropy"``
                 requests transfer entropy, uses it when ``pyinform`` is
                 available, and otherwise falls back to lagged correlation.
             rooting_max_lag (Optional[int]): Maximum lag to search for rooting

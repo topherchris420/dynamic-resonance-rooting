@@ -4,7 +4,11 @@
  *
  *   depth(...)   -> drr_framework.modules.DepthCalculator.calculate  (drr_composite_v2)
  *   rooting(...) -> drr_framework.modules.RootingAnalyzer.analyze    (lagged correlation,
- *                   uniform circular-shift surrogates, max-statistic correction)
+ *                   uniform circular-shift surrogates, max-statistic correction;
+ *                   method 'whitened_correlation' first filters every source and
+ *                   the target by the target's whitening filter)
+ *   whiten(...)  -> drr_framework.whitening.whiten_targets            (Burg AR filters,
+ *                   order by AIC)
  *
  * tests/test_web_engine_parity.py runs this file under Node and checks every
  * deterministic output against the Python package. Surrogate draws use a
@@ -380,13 +384,102 @@
     return out;
   }
 
-  function rooting(columns, options) {
-    const opts = Object.assign({ maxLag: 1, nSurrogates: 0, alpha: 0.05, seed: 0 }, options || {});
-    const k = columns.length;
-    const n = columns[0].length;
-    const cols = columns.map((c) => Float64Array.from(c));
-    const { scores, lags } = laggedCorrelationScores(cols, opts.maxLag);
+  // -------------------------------------------------------------- whitening
 
+  // Innovation variance below this fraction of a series' own variance counts as
+  // zero (see drr_framework.whitening.RELATIVE_VARIANCE_FLOOR).
+  const RELATIVE_VARIANCE_FLOOR = 1e-12;
+
+  function dot(a, b) {
+    let s = 0;
+    for (let i = 0; i < a.length; i += 1) s += a[i] * b[i];
+    return s;
+  }
+
+  // floor(10 * log10(n)) as in R's ar(), at most (n - 1) / 4 rows' worth.
+  function defaultWhiteningOrder(n) {
+    return Math.max(1, Math.min(Math.floor(10 * Math.log10(n)), Math.floor((n - 1) / 4)));
+  }
+
+  // Burg fits of orders 0..maxOrder on the demeaned series (whitening.burg_ar).
+  function burgAr(series, maxOrder) {
+    const x = centered(series);
+    let forward = x.slice(1);
+    let backward = x.slice(0, x.length - 1);
+    let a = Float64Array.of(1);
+    let variance = dot(x, x) / x.length;
+    const filters = [a];
+    const variances = [variance];
+    for (let p = 0; p < maxOrder; p += 1) {
+      const denominator = dot(forward, forward) + dot(backward, backward);
+      let k = denominator <= 0 ? 0 : (-2 * dot(forward, backward)) / denominator;
+      k = Math.min(1, Math.max(-1, k));
+      const size = a.length;
+      const next = new Float64Array(size + 1);
+      for (let i = 0; i <= size; i += 1) {
+        const ahead = i < size ? a[i] : 0;
+        const mirror = size - i < size ? a[size - i] : 0;
+        next[i] = ahead + k * mirror;
+      }
+      a = next;
+      variance *= 1 - k * k;
+      const m = Math.max(0, forward.length - 1);
+      const f = new Float64Array(m);
+      const b = new Float64Array(m);
+      for (let t = 0; t < m; t += 1) {
+        f[t] = forward[t + 1] + k * backward[t + 1];
+        b[t] = backward[t] + k * forward[t];
+      }
+      forward = f;
+      backward = b;
+      filters.push(a);
+      variances.push(variance);
+    }
+    return { filters, variances };
+  }
+
+  // Burg filter whose order minimizes AIC, n ln(sigma2_p) + 2p; ties go low.
+  function selectWhiteningFilter(series, maxOrder) {
+    const { filters, variances } = burgAr(series, maxOrder);
+    const floor = Math.max(variances[0] * RELATIVE_VARIANCE_FLOOR, TINY);
+    let best = 0;
+    let bestScore = Infinity;
+    for (let p = 0; p < variances.length; p += 1) {
+      const score = series.length * Math.log(Math.max(variances[p], floor)) + 2 * p;
+      if (score < bestScore) { best = p; bestScore = score; }
+    }
+    return filters[best];
+  }
+
+  // blocks[j][i] is column i filtered by column j's whitening filter, starting at
+  // row max(orders); filtering is linear and never wraps (whiten_targets).
+  function whiten(columns, maxOrder) {
+    const n = columns[0].length;
+    if (n < 2) throw new Error('Whitening needs at least two samples');
+    const cap = maxOrder === undefined || maxOrder === null ? defaultWhiteningOrder(n) : maxOrder;
+    if (!Number.isInteger(cap) || cap < 0 || cap >= n) {
+      throw new Error('whiteningMaxOrder must be an integer from 0 to n - 1');
+    }
+    const cols = columns.map((c) => centered(c));
+    const filters = cols.map((c) => selectWhiteningFilter(c, cap));
+    const orders = filters.map((a) => a.length - 1);
+    const first = Math.max(...orders);
+    const rowsUsed = n - first;
+    const blocks = filters.map((a) => cols.map((x) => {
+      const out = new Float64Array(rowsUsed);
+      for (let lag = 0; lag < a.length; lag += 1) {
+        const c = a[lag];
+        for (let t = 0; t < rowsUsed; t += 1) out[t] += c * x[first + t - lag];
+      }
+      return out;
+    }));
+    return { blocks, orders, coefficients: filters.map((a) => Array.from(a)), maxOrder: cap, rowsUsed };
+  }
+
+  // ----------------------------------------------------------- rooting test
+
+  // Circular-shift p-values; scoreSurrogate(offsets) scores one surrogate.
+  function surrogatePValues(scores, k, n, opts, scoreSurrogate) {
     const pValues = new Float64Array(k * k).fill(NaN);
     const adjusted = new Float64Array(k * k).fill(NaN);
     for (let i = 0; i < k; i += 1) { pValues[i * k + i] = 1; adjusted[i * k + i] = 1; }
@@ -397,9 +490,7 @@
       const exceed = new Float64Array(k * k);
       const maxExceed = new Float64Array(k * k);
       for (let b = 0; b < opts.nSurrogates; b += 1) {
-        const offsets = circularShiftOffsets(n, k, separation, rng);
-        const surrogate = cols.map((c, v) => roll(c, offsets[v]));
-        const sur = laggedCorrelationScores(surrogate, opts.maxLag).scores;
+        const sur = scoreSurrogate(circularShiftOffsets(n, k, separation, rng));
         let familyMax = -Infinity;
         for (let i = 0; i < k * k; i += 1) if (i % (k + 1) !== 0) familyMax = Math.max(familyMax, sur[i]);
         for (let i = 0; i < k * k; i += 1) {
@@ -413,7 +504,62 @@
         adjusted[i] = diagonal ? 1 : (maxExceed[i] + 1) / (opts.nSurrogates + 1);
       }
     }
+    return { pValues, adjusted };
+  }
 
+  // Each target is scored on its own whitened block.
+  function whitenedScores(blocks, maxLag) {
+    const k = blocks.length;
+    const scores = new Float64Array(k * k);
+    const lags = new Int32Array(k * k);
+    for (let d = 0; d < k; d += 1) {
+      const block = laggedCorrelationScores(blocks[d], maxLag);
+      for (let s = 0; s < k; s += 1) {
+        scores[s * k + d] = block.scores[s * k + d];
+        lags[s * k + d] = block.lags[s * k + d];
+      }
+    }
+    return { scores, lags };
+  }
+
+  function rooting(columns, options) {
+    const opts = Object.assign(
+      { maxLag: 1, nSurrogates: 0, alpha: 0.05, seed: 0, method: 'lagged_correlation',
+        whiteningMaxOrder: null },
+      options || {},
+    );
+    const k = columns.length;
+    const cols = columns.map((c) => Float64Array.from(c));
+    if (opts.method === 'whitened_correlation') {
+      const w = whiten(cols, opts.whiteningMaxOrder);
+      let needed = opts.maxLag + 2;
+      if (opts.nSurrogates > 0) needed = Math.max(needed, k * (opts.maxLag + 1));
+      if (w.rowsUsed < needed) {
+        throw new Error(`Whitening leaves ${w.rowsUsed} rows (filter orders ${w.orders.join(', ')}), `
+          + `but this test needs at least ${needed}; use fewer lags, a lower `
+          + 'whiteningMaxOrder, or a longer record.');
+      }
+      const { scores, lags } = whitenedScores(w.blocks, opts.maxLag);
+      const { pValues, adjusted } = surrogatePValues(scores, k, w.rowsUsed, opts, (offsets) =>
+        whitenedScores(w.blocks.map((block) => block.map((c, v) => roll(c, offsets[v]))),
+          opts.maxLag).scores);
+      const result = edgeResult('whitened_correlation', scores, lags, pValues, adjusted, opts);
+      result.whitening = { orders: w.orders, coefficients: w.coefficients,
+        max_order: w.maxOrder, rows_used: w.rowsUsed };
+      return result;
+    }
+    if (opts.method !== 'lagged_correlation') {
+      throw new Error("method must be 'lagged_correlation' or 'whitened_correlation'");
+    }
+    const n = cols[0].length;
+    const { scores, lags } = laggedCorrelationScores(cols, opts.maxLag);
+    const { pValues, adjusted } = surrogatePValues(scores, k, n, opts, (offsets) =>
+      laggedCorrelationScores(cols.map((c, v) => roll(c, offsets[v])), opts.maxLag).scores);
+    return edgeResult('lagged_correlation', scores, lags, pValues, adjusted, opts);
+  }
+
+  function edgeResult(method, scores, lags, pValues, adjusted, opts) {
+    const k = Math.round(Math.sqrt(scores.length));
     const threshold = mean(scores) + std(scores);
     const candidates = [];
     for (let s = 0; s < k; s += 1) {
@@ -430,7 +576,7 @@
       (e) => Number.isFinite(e.adjusted_p_value) && e.adjusted_p_value <= opts.alpha,
     );
     return {
-      method: 'lagged_correlation',
+      method,
       scores, lags, p_values: pValues, adjusted_p_values: adjusted,
       edge_threshold: threshold,
       candidate_edges: candidates,
@@ -451,6 +597,9 @@
     depth,
     laggedCorrelationScores,
     circularShiftOffsets,
+    defaultWhiteningOrder,
+    selectWhiteningFilter,
+    whiten,
     rooting,
   };
 });
