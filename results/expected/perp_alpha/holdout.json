@@ -1,0 +1,803 @@
+{
+  "study": "DRR-PERP-ALPHA-001",
+  "holdout": [
+    "2024-01-01",
+    "2026-11-30"
+  ],
+  "selected": "carry+drr@k0.2",
+  "primary": {
+    "days": 1065,
+    "annual_mean_net": -0.023215196991622365,
+    "annual_vol": 0.11235290706098637,
+    "sharpe": -0.20662747052037472,
+    "net_cagr": -0.029083790738175574,
+    "max_drawdown": -0.15975584527463527,
+    "annual_funding": 0.06307603600803821,
+    "annual_costs": 0.042750136538411344,
+    "mean_daily_turnover": 0.14640457718634023,
+    "mean_gross_exposure": 0.5432746670807176,
+    "mean_net_exposure": 0.02277159230119967,
+    "worst_day": -0.03396431013073653,
+    "forced_exits": 4,
+    "position_days_missing_funding": 4713,
+    "stress": {
+      "annual_mean_net": -0.060625574168260685,
+      "sharpe": -0.5398680009872743,
+      "net_cagr": -0.06473452753111586
+    },
+    "alpha_mkt_size_mom": {
+      "annual_alpha": -0.0426940739877401,
+      "ci95": [
+        -0.16368233775995616,
+        0.07829418978447598
+      ],
+      "z": -0.6916278055431941,
+      "p_one_sided": 0.7554144523595755,
+      "betas": {
+        "MKT": 0.010049483974430036,
+        "SIZE": -0.05083008094834137,
+        "MOM": 0.02144946548057697
+      }
+    },
+    "alpha_btc": {
+      "annual_alpha": -0.026482921752505037,
+      "ci95": [
+        -0.1492130376315293,
+        0.09624719412651922
+      ],
+      "z": -0.42292449956998207,
+      "p_one_sided": 0.6638248263919477,
+      "betas": {
+        "BTC": 0.020719160546005744
+      }
+    }
+  },
+  "halves_annual_mean_net": [
+    -0.01774942770383367,
+    -0.02867071155279232
+  ],
+  "gates": {
+    "G1_alpha_positive_p_le_0.05": false,
+    "G2_stress_mean_and_growth_positive": false,
+    "G3_both_halves_positive": false
+  },
+  "screen": "NOT_SUPPORTED",
+  "h2_drr_contribution": {
+    "test": "drr_increment",
+    "block_days": 20,
+    "mean_improvement": -0.00020076182050409044,
+    "ci95_low": -0.0003833050484249969,
+    "ci95_high": -1.6830761900575457e-05,
+    "p_one_sided": 0.9851,
+    "p_holm": 0.9851,
+    "with_drr": "carry+drr@k0.2",
+    "without": "carry@k0.2"
+  },
+  "eprocess_rehearsal": {
+    "periods": 1065,
+    "final_e_value": 0.8301173804004888,
+    "max_e_value": 1.0633010722544964,
+    "threshold": 20.0,
+    "crossed_at_period": null,
+    "bound_violations": 0
+  },
+  "forward_planning_60_months": {
+    "half_holdout_mean": {
+      "horizon_periods": 1826,
+      "mean_per_period": -3.180163971455131e-05,
+      "replicates": 2000,
+      "crossing_probability": 0.0,
+      "crossing_time_quantiles": null
+    },
+    "full_holdout_mean": {
+      "horizon_periods": 1826,
+      "mean_per_period": -6.360327942910237e-05,
+      "replicates": 2000,
+      "crossing_probability": 0.0,
+      "crossing_time_quantiles": null
+    },
+    "zero_mean_size_check": {
+      "horizon_periods": 1826,
+      "mean_per_period": -1.270501700715408e-19,
+      "replicates": 2000,
+      "crossing_probability": 0.0,
+      "crossing_time_quantiles": null
+    }
+  },
+  "factor_means_annual": {
+    "MKT": -0.1763291379945525,
+    "SIZE": -0.3072221749760114,
+    "MOM": 0.2626995914917304,
+    "BTC": 0.15771511368073401
+  },
+  "all_candidates": {
+    "carry@k0.5": {
+      "days": 1065,
+      "annual_mean_net": 0.07241429230142463,
+      "annual_vol": 0.16362577213310445,
+      "sharpe": 0.4425604313880203,
+      "net_cagr": 0.06084407513425005,
+      "max_drawdown": -0.17254609830898282,
+      "annual_funding": 0.0976879514284283,
+      "annual_costs": 0.04734018827554009,
+      "mean_daily_turnover": 0.16212393245047974,
+      "mean_gross_exposure": 0.7559371300668695,
+      "mean_net_exposure": 0.035137082558158006,
+      "worst_day": -0.03362727139612265,
+      "forced_exits": 4,
+      "position_days_missing_funding": 4713,
+      "stress": {
+        "annual_mean_net": 0.030977549092091734,
+        "sharpe": 0.1893928148168158,
+        "net_cagr": 0.017797822954142672
+      },
+      "alpha_mkt_size_mom": {
+        "annual_alpha": 0.03343755014691705,
+        "ci95": [
+          -0.1488021393225097,
+          0.21567723961634377
+        ],
+        "z": 0.35961647108822614,
+        "p_one_sided": 0.3595669822065577,
+        "betas": {
+          "MKT": 0.019710633472914303,
+          "SIZE": -0.09901592659242402,
+          "MOM": 0.04580293700039676
+        }
+      },
+      "alpha_btc": {
+        "annual_alpha": 0.06707064152822874,
+        "ci95": [
+          -0.11643005457496292,
+          0.2505713376314204
+        ],
+        "z": 0.716378981698252,
+        "p_one_sided": 0.23687868478186308,
+        "betas": {
+          "BTC": 0.033881665799088696
+        }
+      }
+    },
+    "carry@k0.2": {
+      "days": 1065,
+      "annual_mean_net": 0.05006286749237065,
+      "annual_vol": 0.1450835475485607,
+      "sharpe": 0.34506233365719274,
+      "net_cagr": 0.040354916376887484,
+      "max_drawdown": -0.16656644135600807,
+      "annual_funding": 0.08134773298778725,
+      "annual_costs": 0.028363290189669852,
+      "mean_daily_turnover": 0.09713455544407483,
+      "mean_gross_exposure": 0.6860593436878306,
+      "mean_net_exposure": 0.03433725073109901,
+      "worst_day": -0.03601418828302283,
+      "forced_exits": 4,
+      "position_days_missing_funding": 4713,
+      "stress": {
+        "annual_mean_net": 0.025240815957637486,
+        "sharpe": 0.17400322350516229,
+        "net_cagr": 0.014853667881919996
+      },
+      "alpha_mkt_size_mom": {
+        "annual_alpha": 0.016590264941883842,
+        "ci95": [
+          -0.14043405031701067,
+          0.17361458020077838
+        ],
+        "z": 0.20707825871718272,
+        "p_one_sided": 0.4179743705595642,
+        "betas": {
+          "MKT": 0.01797253228082047,
+          "SIZE": -0.08778542141115327,
+          "MOM": 0.03681793155102113
+        }
+      },
+      "alpha_btc": {
+        "annual_alpha": 0.04415729193476217,
+        "ci95": [
+          -0.11345313636072962,
+          0.20176772023025397
+        ],
+        "z": 0.5491178647436643,
+        "p_one_sided": 0.29146228301459665,
+        "betas": {
+          "BTC": 0.03744457598124201
+        }
+      }
+    },
+    "momentum@k0.5": {
+      "days": 1065,
+      "annual_mean_net": -0.02018004142736486,
+      "annual_vol": 0.16586064397423178,
+      "sharpe": -0.12166865474428064,
+      "net_cagr": -0.033378697406280966,
+      "max_drawdown": -0.20499381563487795,
+      "annual_funding": 0.04834292431828622,
+      "annual_costs": 0.040986827688958755,
+      "mean_daily_turnover": 0.14036584824985873,
+      "mean_gross_exposure": 0.675861121376348,
+      "mean_net_exposure": 0.008330740430350765,
+      "worst_day": -0.04165382331241785,
+      "forced_exits": 4,
+      "position_days_missing_funding": 4713,
+      "stress": {
+        "annual_mean_net": -0.05603923848026286,
+        "sharpe": -0.3378853243957799,
+        "net_cagr": -0.06743180674150484
+      },
+      "alpha_mkt_size_mom": {
+        "annual_alpha": -0.08073738898331914,
+        "ci95": [
+          -0.20821003874454433,
+          0.04673526077790603
+        ],
+        "z": -1.2413829547712192,
+        "p_one_sided": 0.8927678435676696,
+        "betas": {
+          "MKT": 0.003047568710112592,
+          "SIZE": -0.028680856370575394,
+          "MOM": 0.1990232544649009
+        }
+      },
+      "alpha_btc": {
+        "annual_alpha": -0.015527208727647925,
+        "ci95": [
+          -0.20375139023925135,
+          0.1726969727839555
+        ],
+        "z": -0.16168363513244896,
+        "p_one_sided": 0.5642225038797253,
+        "betas": {
+          "BTC": -0.029501501733916642
+        }
+      }
+    },
+    "momentum@k0.2": {
+      "days": 1065,
+      "annual_mean_net": 0.01798038864017807,
+      "annual_vol": 0.14846226543661686,
+      "sharpe": 0.12111083302749717,
+      "net_cagr": 0.006977976759243276,
+      "max_drawdown": -0.18047633167383192,
+      "annual_funding": 0.048071135632896396,
+      "annual_costs": 0.024599759413506443,
+      "mean_daily_turnover": 0.08424575141611797,
+      "mean_gross_exposure": 0.6205750591800239,
+      "mean_net_exposure": 0.004698447457906444,
+      "worst_day": -0.03893148582327288,
+      "forced_exits": 4,
+      "position_days_missing_funding": 4713,
+      "stress": {
+        "annual_mean_net": -0.0035440207987418202,
+        "sharpe": -0.023873899594416374,
+        "net_cagr": -0.014463806057801287
+      },
+      "alpha_mkt_size_mom": {
+        "annual_alpha": -0.042159683970429226,
+        "ci95": [
+          -0.17089779484032233,
+          0.08657842689946388
+        ],
+        "z": -0.6418570353664886,
+        "p_one_sided": 0.739516993502209,
+        "betas": {
+          "MKT": 0.004310227841524001,
+          "SIZE": -0.06021566364292351,
+          "MOM": 0.16140300781483127
+        }
+      },
+      "alpha_btc": {
+        "annual_alpha": 0.022164962935590712,
+        "ci95": [
+          -0.14826222113597196,
+          0.19259214700715335
+        ],
+        "z": 0.2549037544044699,
+        "p_one_sided": 0.3993987182204185,
+        "betas": {
+          "BTC": -0.026532487583172077
+        }
+      }
+    },
+    "drr@k0.5": {
+      "days": 1065,
+      "annual_mean_net": -0.16931102815278432,
+      "annual_vol": 0.10717432377718092,
+      "sharpe": -1.579772301664228,
+      "net_cagr": -0.1606164078013086,
+      "max_drawdown": -0.4134215550277093,
+      "annual_funding": 0.008522645037431272,
+      "annual_costs": 0.1284509414799379,
+      "mean_daily_turnover": 0.4399004845203353,
+      "mean_gross_exposure": 0.43556127423981955,
+      "mean_net_exposure": 0.0001481214810328297,
+      "worst_day": -0.0441974874985136,
+      "forced_exits": 4,
+      "position_days_missing_funding": 4713,
+      "stress": {
+        "annual_mean_net": -0.2816411129004926,
+        "sharpe": -2.626141230972506,
+        "net_cagr": -0.24986210860020897
+      },
+      "alpha_mkt_size_mom": {
+        "annual_alpha": -0.16652456949995234,
+        "ci95": [
+          -0.2903247403236519,
+          -0.04272439867625281
+        ],
+        "z": -2.6363627496583644,
+        "p_one_sided": 0.9958099953291732,
+        "betas": {
+          "MKT": 0.0034222609441210846,
+          "SIZE": -0.013154594330384696,
+          "MOM": -0.023693974460834915
+        }
+      },
+      "alpha_btc": {
+        "annual_alpha": -0.1682697462483269,
+        "ci95": [
+          -0.29277012758103804,
+          -0.043769364915615804
+        ],
+        "z": -2.649009093820041,
+        "p_one_sided": 0.9959635920318356,
+        "betas": {
+          "BTC": -0.0066022962552942915
+        }
+      }
+    },
+    "drr@k0.2": {
+      "days": 1065,
+      "annual_mean_net": -0.09833044943590406,
+      "annual_vol": 0.0611438619914559,
+      "sharpe": -1.608181855598924,
+      "net_cagr": -0.09535535611976587,
+      "max_drawdown": -0.2610562699469159,
+      "annual_funding": 0.007459669557783206,
+      "annual_costs": 0.04834872924627215,
+      "mean_daily_turnover": 0.16557783988449368,
+      "mean_gross_exposure": 0.2565452112686978,
+      "mean_net_exposure": 4.2208936306405305e-05,
+      "worst_day": -0.02473165942355493,
+      "forced_exits": 4,
+      "position_days_missing_funding": 4713,
+      "stress": {
+        "annual_mean_net": -0.1406242031214764,
+        "sharpe": -2.3001858066585243,
+        "net_cagr": -0.13283034459800525
+      },
+      "alpha_mkt_size_mom": {
+        "annual_alpha": -0.09560131781342106,
+        "ci95": [
+          -0.1619815257996866,
+          -0.029221109827155495
+        ],
+        "z": -2.822756141825313,
+        "p_one_sided": 0.9976193614174236,
+        "betas": {
+          "MKT": -0.00024413551945122358,
+          "SIZE": -0.00042805369910081485,
+          "MOM": -0.011053262017422976
+        }
+      },
+      "alpha_btc": {
+        "annual_alpha": -0.09746954584948547,
+        "ci95": [
+          -0.16334780354478814,
+          -0.03159128815418281
+        ],
+        "z": -2.899845960378041,
+        "p_one_sided": 0.9981332695689432,
+        "betas": {
+          "BTC": -0.005458599155953278
+        }
+      }
+    },
+    "carry+momentum@k0.5": {
+      "days": 1065,
+      "annual_mean_net": 0.09279609346856145,
+      "annual_vol": 0.1729473619940729,
+      "sharpe": 0.5365568598365882,
+      "net_cagr": 0.08097227008834995,
+      "max_drawdown": -0.17028665749404093,
+      "annual_funding": 0.10366679098316538,
+      "annual_costs": 0.04833755972207283,
+      "mean_daily_turnover": 0.1655395880892905,
+      "mean_gross_exposure": 0.7045065212394634,
+      "mean_net_exposure": 0.020914821985100106,
+      "worst_day": -0.043937255233253536,
+      "forced_exits": 4,
+      "position_days_missing_funding": 4713,
+      "stress": {
+        "annual_mean_net": 0.050485475045080164,
+        "sharpe": 0.2919890456254128,
+        "net_cagr": 0.03620284911867189
+      },
+      "alpha_mkt_size_mom": {
+        "annual_alpha": 0.023687058616910315,
+        "ci95": [
+          -0.14116586451300836,
+          0.18853998174682898
+        ],
+        "z": 0.2816194029647005,
+        "p_one_sided": 0.3891176803667752,
+        "betas": {
+          "MKT": 0.01373632472599272,
+          "SIZE": -0.08467088162508336,
+          "MOM": 0.17327159315840615
+        }
+      },
+      "alpha_btc": {
+        "annual_alpha": 0.09251944099476848,
+        "ci95": [
+          -0.10810762928170836,
+          0.2931465112712453
+        ],
+        "z": 0.9038400050882168,
+        "p_one_sided": 0.18304012272428616,
+        "betas": {
+          "BTC": 0.001754127853294543
+        }
+      }
+    },
+    "carry+momentum@k0.2": {
+      "days": 1065,
+      "annual_mean_net": 0.09362803112613133,
+      "annual_vol": 0.15633590224858565,
+      "sharpe": 0.5988901447426697,
+      "net_cagr": 0.08481566853155154,
+      "max_drawdown": -0.1509783048942498,
+      "annual_funding": 0.09168542262049384,
+      "annual_costs": 0.027617566143613617,
+      "mean_daily_turnover": 0.0945807059712795,
+      "mean_gross_exposure": 0.6554674699452941,
+      "mean_net_exposure": 0.019070870241344524,
+      "worst_day": -0.044609800429942004,
+      "forced_exits": 4,
+      "position_days_missing_funding": 4713,
+      "stress": {
+        "annual_mean_net": 0.06945605495624098,
+        "sharpe": 0.4443172260387754,
+        "net_cagr": 0.058914372172496954
+      },
+      "alpha_mkt_size_mom": {
+        "annual_alpha": 0.025892000854189075,
+        "ci95": [
+          -0.12337317256958781,
+          0.17515717427796595
+        ],
+        "z": 0.33998144374786354,
+        "p_one_sided": 0.3669352511045266,
+        "betas": {
+          "MKT": 0.013091444310716304,
+          "SIZE": -0.10383803168485253,
+          "MOM": 0.14519659968383608
+        }
+      },
+      "alpha_btc": {
+        "annual_alpha": 0.09299625194056711,
+        "ci95": [
+          -0.08568995933684803,
+          0.2716824632179823
+        ],
+        "z": 1.0200524326846163,
+        "p_one_sided": 0.15385179724036113,
+        "betas": {
+          "BTC": 0.004005825255549877
+        }
+      }
+    },
+    "carry+drr@k0.5": {
+      "days": 1065,
+      "annual_mean_net": -0.05752091712837907,
+      "annual_vol": 0.13733177022724663,
+      "sharpe": -0.41884639681843194,
+      "net_cagr": -0.06473669678981242,
+      "max_drawdown": -0.19979154887397554,
+      "annual_funding": 0.07474587304464406,
+      "annual_costs": 0.10692836895767036,
+      "mean_daily_turnover": 0.3661930443755834,
+      "mean_gross_exposure": 0.6355287149621118,
+      "mean_net_exposure": 0.02368454453516,
+      "worst_day": -0.03611876214209353,
+      "forced_exits": 4,
+      "position_days_missing_funding": 4713,
+      "stress": {
+        "annual_mean_net": -0.15108000735451127,
+        "sharpe": -1.1008356419222005,
+        "net_cagr": -0.14828690423183533
+      },
+      "alpha_mkt_size_mom": {
+        "annual_alpha": -0.07961005510945425,
+        "ci95": [
+          -0.23035586474163583,
+          0.07113575452272733
+        ],
+        "z": -1.0350724919153507,
+        "p_one_sided": 0.8496824710038862,
+        "betas": {
+          "MKT": 0.012504051157272876,
+          "SIZE": -0.06320556837679622,
+          "MOM": 0.018560418491991595
+        }
+      },
+      "alpha_btc": {
+        "annual_alpha": -0.06002833169147238,
+        "ci95": [
+          -0.21354151228839877,
+          0.093484848905454
+        ],
+        "z": -0.7664056448431493,
+        "p_one_sided": 0.7782825124567003,
+        "betas": {
+          "BTC": 0.01589837844056648
+        }
+      }
+    },
+    "carry+drr@k0.2": {
+      "days": 1065,
+      "annual_mean_net": -0.023215196991622365,
+      "annual_vol": 0.11235290706098637,
+      "sharpe": -0.20662747052037472,
+      "net_cagr": -0.029083790738175574,
+      "max_drawdown": -0.15975584527463527,
+      "annual_funding": 0.06307603600803821,
+      "annual_costs": 0.042750136538411344,
+      "mean_daily_turnover": 0.14640457718634023,
+      "mean_gross_exposure": 0.5432746670807176,
+      "mean_net_exposure": 0.02277159230119967,
+      "worst_day": -0.03396431013073653,
+      "forced_exits": 4,
+      "position_days_missing_funding": 4713,
+      "stress": {
+        "annual_mean_net": -0.060625574168260685,
+        "sharpe": -0.5398680009872743,
+        "net_cagr": -0.06473452753111586
+      },
+      "alpha_mkt_size_mom": {
+        "annual_alpha": -0.0426940739877401,
+        "ci95": [
+          -0.16368233775995616,
+          0.07829418978447598
+        ],
+        "z": -0.6916278055431941,
+        "p_one_sided": 0.7554144523595755,
+        "betas": {
+          "MKT": 0.010049483974430036,
+          "SIZE": -0.05083008094834137,
+          "MOM": 0.02144946548057697
+        }
+      },
+      "alpha_btc": {
+        "annual_alpha": -0.026482921752505037,
+        "ci95": [
+          -0.1492130376315293,
+          0.09624719412651922
+        ],
+        "z": -0.42292449956998207,
+        "p_one_sided": 0.6638248263919477,
+        "betas": {
+          "BTC": 0.020719160546005744
+        }
+      }
+    },
+    "momentum+drr@k0.5": {
+      "days": 1065,
+      "annual_mean_net": -0.12353138617011247,
+      "annual_vol": 0.13427491814318154,
+      "sharpe": -0.9199885420029605,
+      "net_cagr": -0.12415590864673143,
+      "max_drawdown": -0.33678951873058605,
+      "annual_funding": 0.0392174234738487,
+      "annual_costs": 0.10155768692519043,
+      "mean_daily_turnover": 0.3478002976890084,
+      "mean_gross_exposure": 0.6003895553131293,
+      "mean_net_exposure": 0.009844959796026365,
+      "worst_day": -0.034409342967763656,
+      "forced_exits": 4,
+      "position_days_missing_funding": 4713,
+      "stress": {
+        "annual_mean_net": -0.21236203882652888,
+        "sharpe": -1.5814822707641274,
+        "net_cagr": -0.19863919590832502
+      },
+      "alpha_mkt_size_mom": {
+        "annual_alpha": -0.1686507029308194,
+        "ci95": [
+          -0.30606795617279714,
+          -0.031233449688841678
+        ],
+        "z": -2.4054425184129262,
+        "p_one_sided": 0.9919235535593838,
+        "betas": {
+          "MKT": 0.004716334533657394,
+          "SIZE": -0.03385559709203495,
+          "MOM": 0.13532473951692073
+        }
+      },
+      "alpha_btc": {
+        "annual_alpha": -0.11936343728071945,
+        "ci95": [
+          -0.2905544722760519,
+          0.05182759771461302
+        ],
+        "z": -1.3665904768172839,
+        "p_one_sided": 0.9141231480689931,
+        "betas": {
+          "BTC": -0.026427073424494105
+        }
+      }
+    },
+    "momentum+drr@k0.2": {
+      "days": 1065,
+      "annual_mean_net": -0.05589427055474344,
+      "annual_vol": 0.11593422343259732,
+      "sharpe": -0.482120541284685,
+      "net_cagr": -0.06070206143406687,
+      "max_drawdown": -0.2200134692979041,
+      "annual_funding": 0.03863196035552252,
+      "annual_costs": 0.04060617183539863,
+      "mean_daily_turnover": 0.139062232313009,
+      "mean_gross_exposure": 0.5179031706349294,
+      "mean_net_exposure": 0.007349094151270382,
+      "worst_day": -0.02935697647137714,
+      "forced_exits": 4,
+      "position_days_missing_funding": 4713,
+      "stress": {
+        "annual_mean_net": -0.09141993669533022,
+        "sharpe": -0.788642790145083,
+        "net_cagr": -0.09349177050167279
+      },
+      "alpha_mkt_size_mom": {
+        "annual_alpha": -0.10057470590758795,
+        "ci95": [
+          -0.21227575816200586,
+          0.01112634634682996
+        ],
+        "z": -1.7647354018259374,
+        "p_one_sided": 0.9611958770910984,
+        "betas": {
+          "MKT": 0.0017819763202797656,
+          "SIZE": -0.0466573132981304,
+          "MOM": 0.11671311804200823
+        }
+      },
+      "alpha_btc": {
+        "annual_alpha": -0.05214681607759548,
+        "ci95": [
+          -0.19133267097756826,
+          0.0870390388223773
+        ],
+        "z": -0.734312272565144,
+        "p_one_sided": 0.7686207800702912,
+        "betas": {
+          "BTC": -0.023760909082777625
+        }
+      }
+    },
+    "carry+momentum+drr@k0.5": {
+      "days": 1065,
+      "annual_mean_net": 0.018430370835934868,
+      "annual_vol": 0.15135406542241814,
+      "sharpe": 0.12176990941404214,
+      "net_cagr": 0.007017491973811518,
+      "max_drawdown": -0.1513181406896208,
+      "annual_funding": 0.08764942790907916,
+      "annual_costs": 0.08693978521008691,
+      "mean_daily_turnover": 0.29773899044550306,
+      "mean_gross_exposure": 0.6305519987887295,
+      "mean_net_exposure": 0.022397831309886394,
+      "worst_day": -0.040284972983795964,
+      "forced_exits": 4,
+      "position_days_missing_funding": 4713,
+      "stress": {
+        "annual_mean_net": -0.057666478190027466,
+        "sharpe": -0.38138654744809397,
+        "net_cagr": -0.06675711376699689
+      },
+      "alpha_mkt_size_mom": {
+        "annual_alpha": -0.03821403657424049,
+        "ci95": [
+          -0.19294639413351275,
+          0.11651832098503177
+        ],
+        "z": -0.48404959745227844,
+        "p_one_sided": 0.6858246647710686,
+        "betas": {
+          "MKT": 0.017324930943292367,
+          "SIZE": -0.08306043925330402,
+          "MOM": 0.1301155001927516
+        }
+      },
+      "alpha_btc": {
+        "annual_alpha": 0.018403478588515987,
+        "ci95": [
+          -0.1615552852395381,
+          0.19836224241657005
+        ],
+        "z": 0.20043566901920634,
+        "p_one_sided": 0.42056993280140176,
+        "betas": {
+          "BTC": 0.00017051154319456716
+        }
+      }
+    },
+    "carry+momentum+drr@k0.2": {
+      "days": 1065,
+      "annual_mean_net": 0.031224917761005725,
+      "annual_vol": 0.1336688232111077,
+      "sharpe": 0.23359910718815222,
+      "net_cagr": 0.02254682361346294,
+      "max_drawdown": -0.13058782424775972,
+      "annual_funding": 0.07762409909964217,
+      "annual_costs": 0.036586765261983324,
+      "mean_daily_turnover": 0.12529714130816205,
+      "mean_gross_exposure": 0.555526330671666,
+      "mean_net_exposure": 0.020450865760017995,
+      "worst_day": -0.03916883613329136,
+      "forced_exits": 4,
+      "position_days_missing_funding": 4713,
+      "stress": {
+        "annual_mean_net": -0.0007969007189246915,
+        "sharpe": -0.00596400185741342,
+        "net_cagr": -0.009671869482536621
+      },
+      "alpha_mkt_size_mom": {
+        "annual_alpha": -0.022686651011610083,
+        "ci95": [
+          -0.15424731516038154,
+          0.10887401313716137
+        ],
+        "z": -0.33798110704505874,
+        "p_one_sided": 0.6323112873641293,
+        "betas": {
+          "MKT": 0.013872218479037201,
+          "SIZE": -0.08637748619611431,
+          "MOM": 0.11351584428300543
+        }
+      },
+      "alpha_btc": {
+        "annual_alpha": 0.030459494095471357,
+        "ci95": [
+          -0.12285978695064916,
+          0.18377877514159185
+        ],
+        "z": 0.38938032455602156,
+        "p_one_sided": 0.3484974123034251,
+        "betas": {
+          "BTC": 0.004853204285062317
+        }
+      }
+    }
+  },
+  "method": {
+    "files": {
+      "experiments/perp_alpha/protocol.json": "7bbed754043e1d0bb993921ad2ef2646d4b2b37c00abfe7af97aae85f0b2a519",
+      "src/drr_framework/finance/perp_alpha.py": "62e3709902abcdddec79a0493d8c8c44d784790432e7d8c72fa617d97486e9f4",
+      "src/drr_framework/finance/eprocess.py": "2f068539a4e016df1b39590f44ad7429d32e9380bca56eab41acc7c5f3a5b486",
+      "src/drr_framework/finance/accounting.py": "dc7b046dc2241376a4333bd95059f5222364fb01c301d1f869d8c2322b012182",
+      "src/drr_framework/whitening.py": "536dca1cabd91070d5ad73c89b83d84fa8fe5e4cc7005edc4e750c6366f42e8b",
+      "scripts/run_perp_alpha.py": "09dbb3506affb266a74c3385f125f7b4fd193b32393ece73f5ac1883a4dd3f43",
+      "scripts/fetch_perp_alpha_data.py": "0cac1a0151e3daf702442e3ed450f857f83ec4695eb70d2ffa088d2884fbe1bd"
+    },
+    "sha256": "b829536132fd1ccc90df560c26eb52ad03572dfd117209d7bb251aca14c0ddc7"
+  },
+  "selection_sha256": "f5bca1fb5b337eae65a39b644138de10df775f0a8dcda39d6f51d76ace594f4b",
+  "data_manifest": {
+    "through": "2026-11-30",
+    "bars": {
+      "rows": 716543,
+      "sha256": "66dbd3f356ac22b7583a13df9f52290da29266e56fff85beac171e8196c5d0ca"
+    },
+    "funding": {
+      "rows": 2957447,
+      "sha256": "6a46fc358eb4374897b224b2712dd74983dc6d942e6808b056fd61d7d709f3b2"
+    },
+    "sources_sha256": "cdbf20a8324eba098cec6bad227f0bdb186aa2712735e75405f3e526bf40172f",
+    "premium": {
+      "rows": 461317,
+      "sha256": "824d5128cb72b2403b4a9fc31598de994def834ee5f0aed74582de28ea68f7fd",
+      "sources_sha256": "1d70faa264db4d80923572b4866a2ffd6348cf627f09ac1eab2afe1fcd30d8c2"
+    }
+  }
+}

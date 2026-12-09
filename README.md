@@ -151,6 +151,8 @@ A [follow-up on feature and model choice](experiments/hydraulic_depth_controls/)
 
 The [alpha validation and decay study](experiments/alpha_validation/) compares whitened lead–lag rankings, signal persistence and a fixed rule for switching signals across 30 U.S. industries. In the 2000–2025 historical replay, the adaptive portfolio compounded at **7.98% per year** after modeled costs. Its estimated six-factor annual alpha was **−2.43%** (95% interval **−6.36% to +1.50%**). It fell short of the registered comparisons. The [January 2027 forecast and signed timestamp](experiments/alpha_validation/forecasts/2027-01.json) open a separate 60-month prospective record.
 
+A [perpetual-futures follow-up](experiments/perp_alpha/) asked whether any forward record could show significant alpha after costs. The 60-month industry record has about **11%** power if true alpha is 2% a year. The follow-up therefore registered a daily, market-neutral crypto book with an anytime-valid significance test. Its validation-selected candidate, funding carry plus DRR lead–lag scores, returned **−2.3% per year** net on the 2024–2026 holdout. Its three-factor alpha was **−4.3%** (95% interval **−16.4% to +7.8%**), and adding DRR significantly reduced returns. No forward record was started.
+
 A [five-stock Nasdaq quote replay](experiments/quote_imbalance/) tested whether DRR could identify moves large enough to cross the bid/ask spread and pay fees. Neither candidate nor baseline traded in 5,250 held-out decisions. Both studies publish unfavorable outcomes alongside their replay commands.
 
 ## The financial holdout
