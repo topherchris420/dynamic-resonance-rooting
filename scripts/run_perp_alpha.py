@@ -3,6 +3,7 @@
 
 Stages
     power     Minimum detectable alpha of the DRR-ALPHA-VAL-001 forward record.
+    calibrate Simulated false-claim rate and five-year power of the e-process.
     select    Run every candidate on development and validation (data through the
               end of validation only) and apply the registered selection rule.
     evaluate  Run the committed selection once on the holdout and apply the gate.
@@ -46,6 +47,14 @@ def method_digest() -> dict:
     return {"files": files, "sha256": sha(json.dumps(files, sort_keys=True).encode())}
 
 
+def data_manifest(data_dir: Path) -> dict:
+    main = json.loads((data_dir / "manifest.json").read_text())
+    premium = json.loads((data_dir / "premium_manifest.json").read_text())
+    out = {k: main[k] for k in ("through", "bars", "funding", "sources_sha256")}
+    out["premium"] = {k: premium[k] for k in ("rows", "sha256", "sources_sha256")}
+    return out
+
+
 def write(path: Path, value) -> None:
     path.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n")
 
@@ -76,6 +85,43 @@ def power_audit() -> dict:
         "models": out,
         "information_ratio_for_80pct_power_in_5_years": z / math.sqrt(5),
     }
+
+
+def calibrate(replicates: int = 2000, horizon: int = 1826, seed: int = 20261209) -> dict:
+    """False claims under martingale-difference nulls; crossings under fixed Sharpe ratios."""
+    rng = np.random.default_rng(seed)
+    sd = PRIOR_SD
+
+    def heavy(n):
+        return sd * rng.standard_t(3, n) / np.sqrt(3)
+
+    def clustered(n):
+        x, var = np.empty(n), sd * sd
+        for i in range(n):
+            x[i] = np.sqrt(var) * rng.standard_normal()
+            var = 0.05 * sd * sd + 0.85 * var + 0.10 * x[i] ** 2
+        return x
+
+    def rate(draw):
+        return float(
+            np.mean(
+                [betting_eprocess(draw(), sd).crossed_at is not None for _ in range(replicates)]
+            )
+        )
+
+    out = {
+        "horizon_days": horizon,
+        "replicates": replicates,
+        "seed": seed,
+        "daily_sd": sd,
+        "null_student_t3": rate(lambda: heavy(horizon)),
+        "null_garch_1_1": rate(lambda: clustered(horizon)),
+        "power_student_t3": {},
+    }
+    for sharpe in (0.5, 1.0, 1.5, 2.0):
+        mu = sharpe * pa.TARGET_VOL / pa.PERIODS_PER_YEAR
+        out["power_student_t3"][str(sharpe)] = rate(lambda mu=mu: heavy(horizon) + mu)
+    return out
 
 
 def run_candidate(book, panel, subset, kappa, first, last):
@@ -111,7 +157,6 @@ def select(data_dir: Path, output_dir: Path) -> dict:
         trials.append(row)
         print(row["candidate"], round(row["validation"]["sharpe"], 3), flush=True)
     best = max(range(len(trials)), key=lambda i: (trials[i]["validation"]["sharpe"], -i))
-    manifest = json.loads((data_dir / "manifest.json").read_text())
     result = {
         "study": pa.STUDY,
         "rule": PROTOCOL["selection"],
@@ -120,7 +165,7 @@ def select(data_dir: Path, output_dir: Path) -> dict:
         "selected_kappa": trials[best]["kappa"],
         "trials": trials,
         "method": method_digest(),
-        "data_manifest": {k: manifest[k] for k in ("through", "bars", "funding", "sources_sha256")},
+        "data_manifest": data_manifest(data_dir),
     }
     output_dir.mkdir(parents=True, exist_ok=False)
     write(output_dir / "selection.json", result)
@@ -184,7 +229,6 @@ def evaluate(data_dir: Path, selection: dict, output_dir: Path) -> dict:
             net, 1826, PRIOR_SD, mean_shift=0.0, replicates=2000, seed=20261209
         ),
     }
-    manifest = json.loads((data_dir / "manifest.json").read_text())
     result = {
         "study": pa.STUDY,
         "holdout": PROTOCOL["periods"]["holdout"],
@@ -200,7 +244,7 @@ def evaluate(data_dir: Path, selection: dict, output_dir: Path) -> dict:
         "all_candidates": rows,
         "method": method_digest(),
         "selection_sha256": sha(json.dumps(selection, sort_keys=True).encode()),
-        "data_manifest": {k: manifest[k] for k in ("through", "bars", "funding", "sources_sha256")},
+        "data_manifest": data_manifest(data_dir),
     }
     output_dir.mkdir(parents=True, exist_ok=False)
     write(output_dir / "holdout.json", result)
@@ -210,13 +254,16 @@ def evaluate(data_dir: Path, selection: dict, output_dir: Path) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["power", "select", "evaluate"])
+    parser.add_argument("stage", choices=["power", "calibrate", "select", "evaluate"])
     parser.add_argument("--data-dir", type=Path)
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--selection", type=Path, default=STUDY / "selection.json")
     args = parser.parse_args()
     if args.stage == "power":
         print(json.dumps(power_audit(), indent=2))
+        return
+    if args.stage == "calibrate":
+        print(json.dumps(calibrate(), indent=2))
         return
     if args.data_dir is None or args.output_dir is None:
         parser.error("--data-dir and --output-dir are required")

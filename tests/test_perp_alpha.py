@@ -203,3 +203,71 @@ def test_eprocess_false_claims_stay_below_alpha():
         for _ in range(400)
     )
     assert claims / 400 <= 0.05
+
+
+def test_fetcher_requests_only_interior_archive_gaps():
+    from concurrent.futures import ThreadPoolExecutor
+
+    from scripts import fetch_perp_alpha_data as fetch
+
+    rows = [
+        ("2022-02-24", "AUSDT"),
+        ("2022-02-25", "AUSDT"),
+        ("2022-03-01", "AUSDT"),
+        ("2020-01-01", "BUSDT"),
+        ("2022-01-01", "BUSDT"),
+    ]
+
+    def parser(job):
+        return [(job[1][-14:-4], job[0])], {"key": job[1]}
+
+    with ThreadPoolExecutor(2) as pool:
+        found, sources, requested = fetch.fill_gaps(rows, fetch.KLINES, "-1d-", parser, pool)
+    assert requested == 3 and len(sources) == 3
+    assert sorted(r[0] for r in found) == ["2022-02-26", "2022-02-27", "2022-02-28"]
+
+
+def test_missed_record_holds_the_drifted_book_without_trading():
+    panel = synthetic_panel(days=10, n=3, late_listing=False)
+    panel.funding[:] = 0.0
+    targets = np.array([[0.4, -0.4, 0.0], [np.nan] * 3, [0.4, -0.4, 0.0]])
+    held = pa.run_book(panel, targets, 4, pa.BASE_BPS, liquidate_at_end=False)
+    assert held.turnover[1] == 0.0 and held.costs[1] == 0.0
+    assert held.turnover[2] > 0.0  # the next record trades away the drift
+
+
+def truncated(panel, last):
+    return pa.Panel(
+        panel.dates[: last + 1],
+        panel.symbols,
+        panel.close[: last + 1],
+        panel.volume[: last + 1],
+        panel.funding[: last + 1],
+        panel.premium[: last + 1],
+    )
+
+
+def test_chained_forward_records_reproduce_the_registered_path(tmp_path, monkeypatch):
+    import json
+
+    from scripts import issue_perp_alpha as issue
+
+    panel = synthetic_panel()
+    study = tmp_path / "study"
+    study.mkdir()
+    selection = {"selected": "carry+drr@k0.2", "selected_components": ["carry", "drr"]}
+    selection["selected_kappa"] = 0.2
+    (study / "selection.json").write_text(json.dumps(selection))
+    first, last = 200, 230
+    monkeypatch.setattr(issue, "STUDY", study)
+    monkeypatch.setattr(issue, "forward_days", lambda: panel.dates[first:])
+    ledger = tmp_path / "ledger"
+    ledger.mkdir()
+    issued = []
+    for h in range(first, last + 1):
+        record = issue.forward_target(truncated(panel, h - pa.LAG), panel.dates[h], ledger)
+        if h != 215:  # one missed record: the next issuer bridges the gap
+            (ledger / f"{panel.dates[h].date()}.json").write_text(json.dumps({"forecast": record}))
+        issued.append(issue.load_weights(record, panel.symbols))
+    expected = pa.target_path(pa.SignalBook(panel), ("carry", "drr"), 0.2, first, last)
+    np.testing.assert_allclose(np.array(issued), expected, rtol=0, atol=1e-15)

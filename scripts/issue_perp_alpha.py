@@ -69,20 +69,53 @@ def openssl(*args) -> bytes:
     ).stdout
 
 
-def forward_target(panel: pa.Panel, day: pd.Timestamp) -> dict:
-    """Smoothed target for ``day`` from a panel that ends exactly at ``day - 2``."""
+def load_weights(record, symbols) -> np.ndarray:
+    """Full weight vector of a stored record; names absent from the panel are dropped."""
+    state = np.zeros(len(symbols))
+    index = {s: i for i, s in enumerate(symbols)}
+    for symbol, weight in zip(record["symbols"], record["weights"]):
+        if symbol in index:
+            state[index[symbol]] = weight
+    return state
+
+
+def forward_target(panel: pa.Panel, day: pd.Timestamp, ledger: Path) -> dict:
+    """Smoothed target for ``day`` from a panel that ends exactly at ``day - 2``.
+
+    The smoothing state continues from the latest stored record within the last
+    60 days, applying each intervening day's desired weights. Without one (the
+    first forward day, or a long outage) it restarts from zero with the
+    registered 30-day warmup. The registered historical path is the special case
+    in which every record exists.
+    """
     if panel.dates[-1] != day - pd.Timedelta(days=pa.LAG):
         raise ValueError(f"Panel must end on {(day - pd.Timedelta(days=pa.LAG)).date()}")
     selection = json.loads((STUDY / "selection.json").read_text())
     subset, kappa = tuple(selection["selected_components"]), selection["selected_kappa"]
-    origin = panel.dates[0]
-    first = (forward_days()[0] - origin).days
+    origin, start = panel.dates[0], forward_days()[0]
     target_day = (day - origin).days
     book = pa.SignalBook(panel)
-    target = pa.target_path(book, subset, kappa, first, target_day)[-1]
+    state, resume, source = None, None, "restarted with the 30-day warmup"
+    for back in range(1, 61):
+        previous = day - pd.Timedelta(days=back)
+        path = ledger / f"{previous.date()}.json"
+        if previous < start:
+            break
+        if path.exists():
+            state = load_weights(json.loads(path.read_text())["forecast"], panel.symbols)
+            resume = target_day - back + 1
+            source = f"continued from the {previous.date()} record"
+            break
+    if state is None:
+        target = pa.target_path(book, subset, kappa, target_day, target_day)[-1]
+    else:
+        for h in range(resume, target_day + 1):
+            state = (1.0 - kappa) * state + kappa * book.desired_vector(h - pa.LAG, subset)
+        target = state
     keep = np.flatnonzero(target)
     return {
         "candidate": selection["selected"],
+        "smoothing": source,
         "symbols": [panel.symbols[i] for i in keep],
         "weights": [float(target[i]) for i in keep],
     }
@@ -144,7 +177,7 @@ def issue(day, data_dir: Path, ledger: Path, ca_file=None) -> dict:
         "information_through": through.date().isoformat(),
         "method_sha256": method_sha256(),
         "data": {k: manifest[k] for k in ("through", "bars", "funding", "sources_sha256")},
-        **forward_target(panel, day),
+        **forward_target(panel, day, ledger),
     }
     query = openssl("ts", "-query", "-digest", sha(canonical(payload)), "-sha256", "-cert")
     request = urllib.request.Request(

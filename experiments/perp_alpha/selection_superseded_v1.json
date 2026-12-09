@@ -1,0 +1,737 @@
+{
+  "study": "DRR-PERP-ALPHA-001",
+  "rule": "Highest validation net Sharpe ratio at base cost; ties go to the earlier registered candidate. Every candidate's development and validation results are published.",
+  "selected": "carry+drr@k0.2",
+  "selected_components": [
+    "carry",
+    "drr"
+  ],
+  "selected_kappa": 0.2,
+  "trials": [
+    {
+      "candidate": "carry@k0.5",
+      "components": [
+        "carry"
+      ],
+      "kappa": 0.5,
+      "development": {
+        "days": 914,
+        "annual_mean_net": 0.30231128886470104,
+        "annual_vol": 0.1946519201689631,
+        "sharpe": 1.5530865999281522,
+        "net_cagr": 0.3275038485582711,
+        "max_drawdown": -0.20170521654877838,
+        "annual_funding": 0.13014876826610172,
+        "annual_costs": 0.05197318649003906,
+        "mean_daily_turnover": 0.17799036469191457,
+        "mean_gross_exposure": 0.9540004977959207,
+        "mean_net_exposure": 0.010697365075412371,
+        "worst_day": -0.050750576144168114,
+        "forced_exits": 62,
+        "position_days_missing_funding": 772,
+        "stress": {
+          "annual_mean_net": 0.2567828620459974,
+          "sharpe": 1.3198455957724489,
+          "net_cagr": 0.26848075960926
+        }
+      },
+      "validation": {
+        "days": 365,
+        "annual_mean_net": 0.18201693573411368,
+        "annual_vol": 0.1847700158666564,
+        "sharpe": 0.9850999626772259,
+        "net_cagr": 0.17932028885501694,
+        "max_drawdown": -0.16812018702096632,
+        "annual_funding": 0.19888032739319658,
+        "annual_costs": 0.059359132722083804,
+        "mean_daily_turnover": 0.20328470110302668,
+        "mean_gross_exposure": 1.087174171875387,
+        "mean_net_exposure": -0.015418995234272766,
+        "worst_day": -0.0418012194675651,
+        "forced_exits": 1,
+        "position_days_missing_funding": 30,
+        "stress": {
+          "annual_mean_net": 0.13004730340166637,
+          "sharpe": 0.7039222916727053,
+          "net_cagr": 0.11962064330316013
+        }
+      }
+    },
+    {
+      "candidate": "carry@k0.2",
+      "components": [
+        "carry"
+      ],
+      "kappa": 0.2,
+      "development": {
+        "days": 914,
+        "annual_mean_net": 0.26725822571609975,
+        "annual_vol": 0.17668256792710593,
+        "sharpe": 1.5126462607582356,
+        "net_cagr": 0.28607762018175786,
+        "max_drawdown": -0.16055355415614925,
+        "annual_funding": 0.11483547484524392,
+        "annual_costs": 0.0332917540537078,
+        "mean_daily_turnover": 0.11401285634831437,
+        "mean_gross_exposure": 0.8813862012047612,
+        "mean_net_exposure": 0.010504603674565046,
+        "worst_day": -0.05070933738622241,
+        "forced_exits": 62,
+        "position_days_missing_funding": 772,
+        "stress": {
+          "annual_mean_net": 0.23809810747351298,
+          "sharpe": 1.3480710324615826,
+          "net_cagr": 0.24915185406734186
+        }
+      },
+      "validation": {
+        "days": 365,
+        "annual_mean_net": 0.15368054210113247,
+        "annual_vol": 0.16538029382680222,
+        "sharpe": 0.9292554665677243,
+        "net_cagr": 0.1502713321559892,
+        "max_drawdown": -0.10342498559797342,
+        "annual_funding": 0.16053426236655127,
+        "annual_costs": 0.037391646944371054,
+        "mean_daily_turnover": 0.12805358542592823,
+        "mean_gross_exposure": 0.9948827788045501,
+        "mean_net_exposure": -0.01608838918214509,
+        "worst_day": -0.0398660310690615,
+        "forced_exits": 1,
+        "position_days_missing_funding": 30,
+        "stress": {
+          "annual_mean_net": 0.12094557045872412,
+          "sharpe": 0.7313574089836081,
+          "net_cagr": 0.11323917325510147
+        }
+      }
+    },
+    {
+      "candidate": "momentum@k0.5",
+      "components": [
+        "momentum"
+      ],
+      "kappa": 0.5,
+      "development": {
+        "days": 914,
+        "annual_mean_net": 0.2131473843247184,
+        "annual_vol": 0.19776019970497216,
+        "sharpe": 1.0778072870208544,
+        "net_cagr": 0.21364458286110244,
+        "max_drawdown": -0.23689803753258154,
+        "annual_funding": 0.014749190640941552,
+        "annual_costs": 0.04343338155120723,
+        "mean_daily_turnover": 0.1487444573671481,
+        "mean_gross_exposure": 0.7771775570591558,
+        "mean_net_exposure": 0.004065274893669829,
+        "worst_day": -0.041737094915583084,
+        "forced_exits": 62,
+        "position_days_missing_funding": 772,
+        "stress": {
+          "annual_mean_net": 0.175097523653441,
+          "sharpe": 0.8859936476216642,
+          "net_cagr": 0.16838179057716562
+        }
+      },
+      "validation": {
+        "days": 365,
+        "annual_mean_net": 0.03203119224002593,
+        "annual_vol": 0.17973455940272615,
+        "sharpe": 0.17821387465197797,
+        "net_cagr": 0.016059173153812445,
+        "max_drawdown": -0.13812027144446892,
+        "annual_funding": 0.1344730019997815,
+        "annual_costs": 0.05255367683488355,
+        "mean_daily_turnover": 0.1799783453249436,
+        "mean_gross_exposure": 0.92703155673679,
+        "mean_net_exposure": -0.04594132931843359,
+        "worst_day": -0.03882528829874188,
+        "forced_exits": 1,
+        "position_days_missing_funding": 30,
+        "stress": {
+          "annual_mean_net": -0.013970138545239541,
+          "sharpe": -0.07776159028499827,
+          "net_cagr": -0.02961094788355212
+        }
+      }
+    },
+    {
+      "candidate": "momentum@k0.2",
+      "components": [
+        "momentum"
+      ],
+      "kappa": 0.2,
+      "development": {
+        "days": 914,
+        "annual_mean_net": 0.17361194293870122,
+        "annual_vol": 0.1820555103473266,
+        "sharpe": 0.9536209181885421,
+        "net_cagr": 0.17006397372303517,
+        "max_drawdown": -0.2396788049567612,
+        "annual_funding": 0.017187357750182628,
+        "annual_costs": 0.026729471576334422,
+        "mean_daily_turnover": 0.09153928622032337,
+        "mean_gross_exposure": 0.7228726909639601,
+        "mean_net_exposure": 0.0035197535987972544,
+        "worst_day": -0.04900042246908931,
+        "forced_exits": 62,
+        "position_days_missing_funding": 772,
+        "stress": {
+          "annual_mean_net": 0.1501985000690164,
+          "sharpe": 0.8253994242433673,
+          "net_cagr": 0.14301369370660288
+        }
+      },
+      "validation": {
+        "days": 365,
+        "annual_mean_net": 0.017137977251982628,
+        "annual_vol": 0.16227341090644917,
+        "sharpe": 0.10561173981769997,
+        "net_cagr": 0.004017331179987149,
+        "max_drawdown": -0.12425198147876115,
+        "annual_funding": 0.11619742681184282,
+        "annual_costs": 0.031734194063577206,
+        "mean_daily_turnover": 0.10867874679307263,
+        "mean_gross_exposure": 0.8524044305892894,
+        "mean_net_exposure": -0.04537705889880005,
+        "worst_day": -0.02837066026367463,
+        "forced_exits": 1,
+        "position_days_missing_funding": 30,
+        "stress": {
+          "annual_mean_net": -0.010632374536761913,
+          "sharpe": -0.06552385491743369,
+          "net_cagr": -0.02348178374922749
+        }
+      }
+    },
+    {
+      "candidate": "drr@k0.5",
+      "components": [
+        "drr"
+      ],
+      "kappa": 0.5,
+      "development": {
+        "days": 914,
+        "annual_mean_net": -0.06481620790456652,
+        "annual_vol": 0.1098463388679381,
+        "sharpe": -0.5900625234537064,
+        "net_cagr": -0.06838349905514518,
+        "max_drawdown": -0.2928656724887705,
+        "annual_funding": -0.004948585677433416,
+        "annual_costs": 0.1430588541055982,
+        "mean_daily_turnover": 0.48992758255341845,
+        "mean_gross_exposure": 0.5079779114389373,
+        "mean_net_exposure": 0.0039128634892320446,
+        "worst_day": -0.027970866680417927,
+        "forced_exits": 62,
+        "position_days_missing_funding": 772,
+        "stress": {
+          "annual_mean_net": -0.18996525426606103,
+          "sharpe": -1.7297397342514522,
+          "net_cagr": -0.17801147374581583
+        }
+      },
+      "validation": {
+        "days": 365,
+        "annual_mean_net": -0.061485363800963366,
+        "annual_vol": 0.10154808130867223,
+        "sharpe": -0.6054803104951674,
+        "net_cagr": -0.06446027304741309,
+        "max_drawdown": -0.14658939040423125,
+        "annual_funding": -0.0018706595477737658,
+        "annual_costs": 0.1703282464906588,
+        "mean_daily_turnover": 0.5833159126392425,
+        "mean_gross_exposure": 0.5900292751177824,
+        "mean_net_exposure": -0.004887264709154379,
+        "worst_day": -0.02404969016813585,
+        "forced_exits": 1,
+        "position_days_missing_funding": 30,
+        "stress": {
+          "annual_mean_net": -0.21049065448813384,
+          "sharpe": -2.0732565605112785,
+          "net_cagr": -0.19401854083646897
+        }
+      }
+    },
+    {
+      "candidate": "drr@k0.2",
+      "components": [
+        "drr"
+      ],
+      "kappa": 0.2,
+      "development": {
+        "days": 914,
+        "annual_mean_net": -0.028172128658995908,
+        "annual_vol": 0.0705320437815736,
+        "sharpe": -0.3994231153465573,
+        "net_cagr": -0.030189750689481154,
+        "max_drawdown": -0.20755545932892816,
+        "annual_funding": -0.0022824787176823056,
+        "annual_costs": 0.054349085097547795,
+        "mean_daily_turnover": 0.18612700375872535,
+        "mean_gross_exposure": 0.3039102661332263,
+        "mean_net_exposure": 0.0038642706276649655,
+        "worst_day": -0.021980873556282754,
+        "forced_exits": 62,
+        "position_days_missing_funding": 772,
+        "stress": {
+          "annual_mean_net": -0.0757248193824785,
+          "sharpe": -1.0741227067528372,
+          "net_cagr": -0.0752323420651767
+        }
+      },
+      "validation": {
+        "days": 365,
+        "annual_mean_net": -0.003481477780160169,
+        "annual_vol": 0.06136050456817458,
+        "sharpe": -0.056738089177413346,
+        "net_cagr": -0.0053414320449398645,
+        "max_drawdown": -0.08665959845869387,
+        "annual_funding": 0.0019029741449224198,
+        "annual_costs": 0.06458819126933055,
+        "mean_daily_turnover": 0.2211924358538717,
+        "mean_gross_exposure": 0.3435060455597291,
+        "mean_net_exposure": -0.005080112848201359,
+        "worst_day": -0.012853010821087918,
+        "forced_exits": 1,
+        "position_days_missing_funding": 30,
+        "stress": {
+          "annual_mean_net": -0.059995467356189554,
+          "sharpe": -0.978055223151578,
+          "net_cagr": -0.059998783674531486
+        }
+      }
+    },
+    {
+      "candidate": "carry+momentum@k0.5",
+      "components": [
+        "carry",
+        "momentum"
+      ],
+      "kappa": 0.5,
+      "development": {
+        "days": 914,
+        "annual_mean_net": 0.37474355139331067,
+        "annual_vol": 0.188868828953033,
+        "sharpe": 1.9841471643078807,
+        "net_cagr": 0.4287987723655513,
+        "max_drawdown": -0.21205768552866744,
+        "annual_funding": 0.08873523683915337,
+        "annual_costs": 0.04779143499271453,
+        "mean_daily_turnover": 0.16366929792025522,
+        "mean_gross_exposure": 0.795645156788335,
+        "mean_net_exposure": 0.007824839960417225,
+        "worst_day": -0.050302196459261594,
+        "forced_exits": 62,
+        "position_days_missing_funding": 772,
+        "stress": {
+          "annual_mean_net": 0.3328647688070578,
+          "sharpe": 1.763449445001347,
+          "net_cagr": 0.3702761765858562
+        }
+      },
+      "validation": {
+        "days": 365,
+        "annual_mean_net": 0.10501077135913618,
+        "annual_vol": 0.18256883689610487,
+        "sharpe": 0.5751845339240181,
+        "net_cagr": 0.09235550580920204,
+        "max_drawdown": -0.1262597864924354,
+        "annual_funding": 0.1906763387464581,
+        "annual_costs": 0.0545346423926481,
+        "mean_daily_turnover": 0.18676247394742498,
+        "mean_gross_exposure": 0.9096945773831986,
+        "mean_net_exposure": -0.04021566213829591,
+        "worst_day": -0.049754689161350174,
+        "forced_exits": 1,
+        "position_days_missing_funding": 30,
+        "stress": {
+          "annual_mean_net": 0.057270477985706614,
+          "sharpe": 0.3137745109148981,
+          "net_cagr": 0.04144675695299438
+        }
+      }
+    },
+    {
+      "candidate": "carry+momentum@k0.2",
+      "components": [
+        "carry",
+        "momentum"
+      ],
+      "kappa": 0.2,
+      "development": {
+        "days": 914,
+        "annual_mean_net": 0.3174056181793275,
+        "annual_vol": 0.17364958841420122,
+        "sharpe": 1.827851255381206,
+        "net_cagr": 0.3529340525401319,
+        "max_drawdown": -0.19217077191088916,
+        "annual_funding": 0.08091835245733606,
+        "annual_costs": 0.028922923254556074,
+        "mean_daily_turnover": 0.09905110703615093,
+        "mean_gross_exposure": 0.7441695701575719,
+        "mean_net_exposure": 0.007425037506480451,
+        "worst_day": -0.04474347444149329,
+        "forced_exits": 62,
+        "position_days_missing_funding": 772,
+        "stress": {
+          "annual_mean_net": 0.29206290273548785,
+          "sharpe": 1.6827068815438917,
+          "net_cagr": 0.31912137925877704
+        }
+      },
+      "validation": {
+        "days": 365,
+        "annual_mean_net": 0.06866457733120068,
+        "annual_vol": 0.16556603821866503,
+        "sharpe": 0.4147262208479891,
+        "net_cagr": 0.05648968547606059,
+        "max_drawdown": -0.10503904522377439,
+        "annual_funding": 0.15956566660662205,
+        "annual_costs": 0.03256145125931621,
+        "mean_daily_turnover": 0.11151181938121989,
+        "mean_gross_exposure": 0.8510088159661948,
+        "mean_net_exposure": -0.04028467601768417,
+        "worst_day": -0.047205128903447524,
+        "forced_exits": 1,
+        "position_days_missing_funding": 30,
+        "stress": {
+          "annual_mean_net": 0.04016595625105823,
+          "sharpe": 0.24258728999763862,
+          "net_cagr": 0.026806885636260658
+        }
+      }
+    },
+    {
+      "candidate": "carry+drr@k0.5",
+      "components": [
+        "carry",
+        "drr"
+      ],
+      "kappa": 0.5,
+      "development": {
+        "days": 914,
+        "annual_mean_net": 0.21069580718957753,
+        "annual_vol": 0.1538873455245839,
+        "sharpe": 1.3691561607703364,
+        "net_cagr": 0.22000382269341867,
+        "max_drawdown": -0.19668969119928792,
+        "annual_funding": 0.08569038663513213,
+        "annual_costs": 0.11649654046045933,
+        "mean_daily_turnover": 0.39896075500157296,
+        "mean_gross_exposure": 0.7407050536796329,
+        "mean_net_exposure": 0.010639555403998184,
+        "worst_day": -0.03024983276279558,
+        "forced_exits": 62,
+        "position_days_missing_funding": 772,
+        "stress": {
+          "annual_mean_net": 0.10868432573403931,
+          "sharpe": 0.706933778383478,
+          "net_cagr": 0.1017524766366451
+        }
+      },
+      "validation": {
+        "days": 365,
+        "annual_mean_net": 0.11356066287592605,
+        "annual_vol": 0.14989909204547072,
+        "sharpe": 0.7575807253153893,
+        "net_cagr": 0.10774632175096888,
+        "max_drawdown": -0.12934328300215214,
+        "annual_funding": 0.13310197073840782,
+        "annual_costs": 0.13981858500669575,
+        "mean_daily_turnover": 0.4788307705708759,
+        "mean_gross_exposure": 0.8544617021616923,
+        "mean_net_exposure": -0.011913620427049692,
+        "worst_day": -0.03720768587145862,
+        "forced_exits": 1,
+        "position_days_missing_funding": 30,
+        "stress": {
+          "annual_mean_net": -0.008822128348493719,
+          "sharpe": -0.05886096508636555,
+          "net_cagr": -0.019843213359501233
+        }
+      }
+    },
+    {
+      "candidate": "carry+drr@k0.2",
+      "components": [
+        "carry",
+        "drr"
+      ],
+      "kappa": 0.2,
+      "development": {
+        "days": 914,
+        "annual_mean_net": 0.18370874614488117,
+        "annual_vol": 0.13109439313255938,
+        "sharpe": 1.4013470885754773,
+        "net_cagr": 0.1913571142183339,
+        "max_drawdown": -0.13602457622160624,
+        "annual_funding": 0.0768274186351789,
+        "annual_costs": 0.04732320424087152,
+        "mean_daily_turnover": 0.1620657679481901,
+        "mean_gross_exposure": 0.6427693342709323,
+        "mean_net_exposure": 0.010491313590206185,
+        "worst_day": -0.034486268689366106,
+        "forced_exits": 62,
+        "position_days_missing_funding": 772,
+        "stress": {
+          "annual_mean_net": 0.14227029720954157,
+          "sharpe": 1.0859037098050803,
+          "net_cagr": 0.14302835688718507
+        }
+      },
+      "validation": {
+        "days": 365,
+        "annual_mean_net": 0.12534452048924538,
+        "annual_vol": 0.12613888014049807,
+        "sharpe": 0.993702499575326,
+        "net_cagr": 0.12456333363033112,
+        "max_drawdown": -0.07377469790119595,
+        "annual_funding": 0.11068510117173225,
+        "annual_costs": 0.05619808545712893,
+        "mean_daily_turnover": 0.19245919677098947,
+        "mean_gross_exposure": 0.731702105680198,
+        "mean_net_exposure": -0.012502596704777689,
+        "worst_day": -0.03113701484852638,
+        "forced_exits": 1,
+        "position_days_missing_funding": 30,
+        "stress": {
+          "annual_mean_net": 0.07614988181794635,
+          "sharpe": 0.6037356504105384,
+          "net_cagr": 0.07059275400545184
+        }
+      }
+    },
+    {
+      "candidate": "momentum+drr@k0.5",
+      "components": [
+        "momentum",
+        "drr"
+      ],
+      "kappa": 0.5,
+      "development": {
+        "days": 914,
+        "annual_mean_net": 0.14116275154669664,
+        "annual_vol": 0.1682460302474965,
+        "sharpe": 0.8390257490119719,
+        "net_cagr": 0.1354708739710484,
+        "max_drawdown": -0.24326450800187394,
+        "annual_funding": 0.007578510088763029,
+        "annual_costs": 0.10705992837249556,
+        "mean_daily_turnover": 0.36664359031676563,
+        "mean_gross_exposure": 0.6621682855113628,
+        "mean_net_exposure": 0.004417079495875305,
+        "worst_day": -0.034993581744147684,
+        "forced_exits": 62,
+        "position_days_missing_funding": 772,
+        "stress": {
+          "annual_mean_net": 0.04743607788950813,
+          "sharpe": 0.2821170171429095,
+          "net_cagr": 0.03391668282343163
+        }
+      },
+      "validation": {
+        "days": 365,
+        "annual_mean_net": 0.018669920421435227,
+        "annual_vol": 0.1495347785101819,
+        "sharpe": 0.12485336593563068,
+        "net_cagr": 0.007550846531569233,
+        "max_drawdown": -0.11994220815535683,
+        "annual_funding": 0.09741008043227964,
+        "annual_costs": 0.1299097996285285,
+        "mean_daily_turnover": 0.4448965740703032,
+        "mean_gross_exposure": 0.7998452650482493,
+        "mean_net_exposure": -0.035421824717472204,
+        "worst_day": -0.02928283693360001,
+        "forced_exits": 1,
+        "position_days_missing_funding": 30,
+        "stress": {
+          "annual_mean_net": -0.09501001171730848,
+          "sharpe": -0.6355038959259524,
+          "net_cagr": -0.10072963689725056
+        }
+      }
+    },
+    {
+      "candidate": "momentum+drr@k0.2",
+      "components": [
+        "momentum",
+        "drr"
+      ],
+      "kappa": 0.2,
+      "development": {
+        "days": 914,
+        "annual_mean_net": 0.12519544237839494,
+        "annual_vol": 0.1465044075813936,
+        "sharpe": 0.8545506885780207,
+        "net_cagr": 0.1212919859371897,
+        "max_drawdown": -0.21594295747768788,
+        "annual_funding": 0.011473749469961459,
+        "annual_costs": 0.043308875533624204,
+        "mean_daily_turnover": 0.14831806689597327,
+        "mean_gross_exposure": 0.5756092617323747,
+        "mean_net_exposure": 0.004059095756268237,
+        "worst_day": -0.029676278479790597,
+        "forced_exits": 62,
+        "position_days_missing_funding": 772,
+        "stress": {
+          "annual_mean_net": 0.08728015346024354,
+          "sharpe": 0.5959483460532944,
+          "net_cagr": 0.07959061204998918
+        }
+      },
+      "validation": {
+        "days": 365,
+        "annual_mean_net": 0.031727309006225335,
+        "annual_vol": 0.12875065671340447,
+        "sharpe": 0.246424444085357,
+        "net_cagr": 0.023742841341480192,
+        "max_drawdown": -0.10590603031157919,
+        "annual_funding": 0.08583299278111614,
+        "annual_costs": 0.05204305011170318,
+        "mean_daily_turnover": 0.17822962367021636,
+        "mean_gross_exposure": 0.6897974782116854,
+        "mean_net_exposure": -0.03514879347684882,
+        "worst_day": -0.023167300393266865,
+        "forced_exits": 1,
+        "position_days_missing_funding": 30,
+        "stress": {
+          "annual_mean_net": -0.013817812737587863,
+          "sharpe": -0.10732878154422663,
+          "net_cagr": -0.021837658639197066
+        }
+      }
+    },
+    {
+      "candidate": "carry+momentum+drr@k0.5",
+      "components": [
+        "carry",
+        "momentum",
+        "drr"
+      ],
+      "kappa": 0.5,
+      "development": {
+        "days": 914,
+        "annual_mean_net": 0.29632122071954614,
+        "annual_vol": 0.17229603868013244,
+        "sharpe": 1.7198376874448424,
+        "net_cagr": 0.32504471675592184,
+        "max_drawdown": -0.24612430486890524,
+        "annual_funding": 0.07288456674897757,
+        "annual_costs": 0.09383460254200676,
+        "mean_daily_turnover": 0.3213513785685162,
+        "mean_gross_exposure": 0.7195136495867547,
+        "mean_net_exposure": 0.008617002848798858,
+        "worst_day": -0.05267196061281254,
+        "forced_exits": 62,
+        "position_days_missing_funding": 772,
+        "stress": {
+          "annual_mean_net": 0.21413802356383407,
+          "sharpe": 1.2434486979783095,
+          "net_cagr": 0.22058170532446786
+        }
+      },
+      "validation": {
+        "days": 365,
+        "annual_mean_net": 0.0676296145681966,
+        "annual_vol": 0.16470134475499856,
+        "sharpe": 0.4106196866139679,
+        "net_cagr": 0.055555968351254315,
+        "max_drawdown": -0.1434547338965262,
+        "annual_funding": 0.16767604610205017,
+        "annual_costs": 0.10922159785386698,
+        "mean_daily_turnover": 0.37404656799269514,
+        "mean_gross_exposure": 0.8408968190774119,
+        "mean_net_exposure": -0.03570798100160607,
+        "worst_day": -0.04478110512203892,
+        "forced_exits": 1,
+        "position_days_missing_funding": 30,
+        "stress": {
+          "annual_mean_net": -0.02794471797866782,
+          "sharpe": -0.1695917226079376,
+          "net_cagr": -0.040670831246750305
+        }
+      }
+    },
+    {
+      "candidate": "carry+momentum+drr@k0.2",
+      "components": [
+        "carry",
+        "momentum",
+        "drr"
+      ],
+      "kappa": 0.2,
+      "development": {
+        "days": 914,
+        "annual_mean_net": 0.25861895634725085,
+        "annual_vol": 0.1537905289674995,
+        "sharpe": 1.6816312297222453,
+        "net_cagr": 0.27987016802579134,
+        "max_drawdown": -0.19679168554499715,
+        "annual_funding": 0.06781839993432631,
+        "annual_costs": 0.03988801627759878,
+        "mean_daily_turnover": 0.13660279547122872,
+        "mean_gross_exposure": 0.6407956524252483,
+        "mean_net_exposure": 0.008292076650122078,
+        "worst_day": -0.043386051987140184,
+        "forced_exits": 62,
+        "position_days_missing_funding": 772,
+        "stress": {
+          "annual_mean_net": 0.22368420310902698,
+          "sharpe": 1.4550037719552644,
+          "net_cagr": 0.2359662620581573
+        }
+      },
+      "validation": {
+        "days": 365,
+        "annual_mean_net": 0.06833934951440579,
+        "annual_vol": 0.14734390533735503,
+        "sharpe": 0.4638084578926945,
+        "net_cagr": 0.05916953263289515,
+        "max_drawdown": -0.10251386464944945,
+        "annual_funding": 0.14165595037090392,
+        "annual_costs": 0.04606907644940109,
+        "mean_daily_turnover": 0.15777080975822289,
+        "mean_gross_exposure": 0.7508486457364706,
+        "mean_net_exposure": -0.03590116985814342,
+        "worst_day": -0.03908072029150256,
+        "forced_exits": 1,
+        "position_days_missing_funding": 30,
+        "stress": {
+          "annual_mean_net": 0.028021953931975596,
+          "sharpe": 0.19014143929666644,
+          "net_cagr": 0.017314369477739122
+        }
+      }
+    }
+  ],
+  "method": {
+    "files": {
+      "experiments/perp_alpha/protocol.json": "7bbed754043e1d0bb993921ad2ef2646d4b2b37c00abfe7af97aae85f0b2a519",
+      "src/drr_framework/finance/perp_alpha.py": "62e3709902abcdddec79a0493d8c8c44d784790432e7d8c72fa617d97486e9f4",
+      "src/drr_framework/finance/eprocess.py": "2f068539a4e016df1b39590f44ad7429d32e9380bca56eab41acc7c5f3a5b486",
+      "src/drr_framework/finance/accounting.py": "dc7b046dc2241376a4333bd95059f5222364fb01c301d1f869d8c2322b012182",
+      "src/drr_framework/whitening.py": "536dca1cabd91070d5ad73c89b83d84fa8fe5e4cc7005edc4e750c6366f42e8b",
+      "scripts/run_perp_alpha.py": "9a7415a80435d84ea4c2004d8e729c0fae7063520964d27999f70339ab2e4665",
+      "scripts/fetch_perp_alpha_data.py": "3172dced5deef53e571a0f9fc0c548a1db1d575ab07e3a46864e095482b8b8aa"
+    },
+    "sha256": "76aef06409642c5e8b301169eec54e923b44bb7d36e7c55b0fa85cdcc9971a0a"
+  },
+  "data_manifest": {
+    "through": "2026-11-30",
+    "bars": {
+      "rows": 716225,
+      "sha256": "5564f8844f00ceafe43829b3a126fed559afd26c2c971ab3b9252ceec6f195ca"
+    },
+    "funding": {
+      "rows": 2957447,
+      "sha256": "6a46fc358eb4374897b224b2712dd74983dc6d942e6808b056fd61d7d709f3b2"
+    },
+    "sources_sha256": "5f96f0e82ddec38b78f52f9ff0120c655862afaa484f42b6be7b05d2b7e29d94",
+    "premium": {
+      "rows": 460195,
+      "sha256": "f6ad5b2c368c3b6f33af9097bdc279672d0fdf7f3badbf8e8a6cf816530f0e28",
+      "sources_sha256": "e7646114b6b86632d2fd94a2ac13fe730c7423522e55760c11118901fd15fdcd"
+    }
+  }
+}

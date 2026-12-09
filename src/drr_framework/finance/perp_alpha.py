@@ -57,6 +57,8 @@ WARMUP_DAYS = 30
 HAC_LAGS = 10
 FUNDING_TOLERANCE_MS = 300_000
 PREMIUM_MIN_HOURS = 12
+#: The provider's premium archive has exchange-wide gaps of up to four days.
+PREMIUM_MIN_DAYS = 3
 PREMIUM_SUPERSET = 60
 DAY_MS = 86_400_000
 #: Stablecoin and fiat bases: their perpetuals carry no directional risk to rank.
@@ -251,7 +253,7 @@ class SignalBook:
         if t + 1 < CLOSES:
             return np.zeros(len(self.panel.symbols), bool)
         ok = self._close_ok[t] & np.isfinite(self._median_volume[t])
-        return ok & (self._window_count(self._premium_count, t, CARRY_DAYS) == CARRY_DAYS)
+        return ok & (self._window_count(self._premium_count, t, CARRY_DAYS) >= PREMIUM_MIN_DAYS)
 
     def _superset_sufficed(self, t: int, members: np.ndarray) -> None:
         """Every close-eligible symbol more liquid than the last member has premium data."""
@@ -281,7 +283,7 @@ class SignalBook:
         relative = returns - returns.mean(axis=1, keepdims=True)
         whitened = whiten_targets(relative, max_order=WHITEN_ORDER)
         raw = {
-            "carry": -premium.mean(axis=0),
+            "carry": -np.nanmean(premium, axis=0),
             "momentum": momentum,
             "drr": np.array([peer_score(whitened.blocks[j], j) for j in range(n)]),
         }

@@ -23,6 +23,7 @@ import io
 import json
 import re
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -35,6 +36,8 @@ KLINES = "data/futures/um/{period}/klines/{symbol}/1d/"
 FUNDING = "data/futures/um/monthly/fundingRate/{symbol}/"
 PREMIUM = "data/futures/um/{period}/premiumIndexKlines/{symbol}/1h/"
 FIRST_MONTH = "2020-01"
+#: Longer interior gaps are delistings followed by relistings, not archive faults.
+MAX_GAP_DAYS = 62
 UTC = dt.timezone.utc
 
 
@@ -43,6 +46,10 @@ def get(url, attempts=6):
         try:
             with urllib.request.urlopen(url, timeout=60) as response:
                 return response.read()
+        except urllib.error.HTTPError as error:
+            if error.code == 404 or attempt == attempts - 1:
+                raise
+            time.sleep(0.5 * 2**attempt)
         except Exception:  # noqa: BLE001 - transient network failures are retried
             if attempt == attempts - 1:
                 raise
@@ -144,6 +151,49 @@ def parse_premium(job):
     return rows, source
 
 
+def optional(parser):
+    """Parse an archive that may not exist; a 404 yields no rows."""
+
+    def run(job):
+        try:
+            return parser(job)
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                return [], None
+            raise
+
+    return run
+
+
+def fill_gaps(rows, template, marker, parser, pool):
+    """Fetch daily archives for dates missing inside a symbol's monthly coverage.
+
+    Some monthly files end early (for example, 48 February 2022 bar files stop on
+    the 25th) although the daily archives hold the missing days. Rows have the
+    date first and the symbol second.
+    """
+    import pandas as pd
+
+    seen = {}
+    for row in rows:
+        seen.setdefault(row[1], set()).add(row[0])
+    jobs = []
+    for symbol, dates in sorted(seen.items()):
+        present = pd.DatetimeIndex(sorted(dates))
+        for before, after in zip(present[:-1], present[1:]):
+            missing = (after - before).days - 1
+            if 0 < missing <= MAX_GAP_DAYS:
+                for day in pd.date_range(before, after, freq="D")[1:-1].strftime("%Y-%m-%d"):
+                    key = template.format(period="daily", symbol=symbol)
+                    jobs.append((symbol, key + f"{symbol}{marker}{day}.zip"))
+    found, sources = [], []
+    for extra, source in pool.map(optional(parser), jobs):
+        found.extend(extra)
+        if source is not None:
+            sources.append(source)
+    return found, sources, len(jobs)
+
+
 def month_range(first, last):
     year, month = map(int, first.split("-"))
     out = []
@@ -215,6 +265,9 @@ def add_premium(output_dir: Path, through: str, workers: int) -> dict:
         for found, source in pool.map(parse_premium, jobs):
             rows.extend(r for r in found if r[0] <= through)
             sources.append(source)
+        extra, extra_sources, gaps = fill_gaps(rows, PREMIUM, "-1h-", parse_premium, pool)
+        rows.extend(r for r in extra if r[0] <= through)
+        sources.extend(extra_sources)
     rows.sort(key=lambda r: (r[1], r[0]))
     if len({(r[1], r[0]) for r in rows}) != len(rows):
         raise ValueError("Duplicate symbol-date premium rows across archives")
@@ -228,6 +281,8 @@ def add_premium(output_dir: Path, through: str, workers: int) -> dict:
         "superset_rule": f"Symbols ever among the {PREMIUM_SUPERSET} most liquid close-eligible perpetuals",
         "symbols": symbols,
         "rows": len(rows),
+        "gap_days_requested": gaps,
+        "gap_days_filled": len(extra_sources),
         "sha256": hashlib.sha256(payload).hexdigest(),
         "sources_sha256": digest_sources(sources),
         "normalization": "UTC date, symbol, mean of hourly 1h premium-index closes in that day "
@@ -257,7 +312,13 @@ def main():
     parser.add_argument("--through", required=True, help="Last UTC date to include, YYYY-MM-DD")
     parser.add_argument("--workers", type=int, default=24)
     parser.add_argument("--premium-only", action="store_true")
+    parser.add_argument(
+        "--from-month",
+        help="First month to fetch, default 2020-01 (forward issuance needs about eight months)",
+    )
     args = parser.parse_args()
+    if args.from_month:
+        globals()["FIRST_MONTH"] = args.from_month
     if args.premium_only:
         print(json.dumps(add_premium(args.output_dir, args.through, args.workers)))
         return
@@ -281,6 +342,9 @@ def main():
         for rows, source in pool.map(parse_bars, bar_jobs):
             bars.extend(r for r in rows if r[0] <= args.through)
             bar_sources.append(source)
+        extra, extra_sources, gaps = fill_gaps(bars, KLINES, "-1d-", parse_bars, pool)
+        bars.extend(r for r in extra if r[0] <= args.through)
+        bar_sources.extend(extra_sources)
         funding, funding_sources = [], []
         for rows, source in pool.map(parse_funding, funding_jobs):
             funding.extend(rows)
@@ -304,6 +368,7 @@ def main():
         "daily_archives_for": partial,
         "symbols_listed": len(symbols),
         "bars": {"rows": len(bars), "sha256": hashlib.sha256(bar_bytes).hexdigest()},
+        "bar_gap_days": {"requested": gaps, "filled": len(extra_sources)},
         "funding": {"rows": len(funding), "sha256": hashlib.sha256(funding_bytes).hexdigest()},
         "sources_sha256": digest_sources(sources),
         "normalization": "Bars: UTC date, symbol, original open/close/quote-volume strings, "
