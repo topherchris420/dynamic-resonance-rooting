@@ -9,6 +9,8 @@ The project also asks a harder question in public: **when does that structure im
 <a id="film"></a>
 <a id="film-the-mathematics-of-where"></a>
 
+**We made DRR faster. Then we opened a market holdout. Here’s what earned a bell ring, and what didn’t.**
+
 [![Watch The Holdout Bell. Punched cards tumble toward a brass bell as two clay researchers race their clocks.](assets/film/the-holdout-bell-preview.webp)](https://dynamic-resonance-rooting.vercel.app/assets/film/the-holdout-bell.html)
 
 **The Holdout Bell · The Clockwork Cut** · 60 seconds · [Watch with sound and English captions](https://dynamic-resonance-rooting.vercel.app/assets/film/the-holdout-bell.html) · [Repository MP4](assets/film/the-holdout-bell.mp4)
