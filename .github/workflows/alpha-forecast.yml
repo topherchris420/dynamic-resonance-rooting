@@ -1,0 +1,83 @@
+name: Prospective alpha-validation forecast
+
+on:
+  schedule:
+    - cron: "27 15 8,16,24 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: alpha-validation-issuance
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  issue:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      month: ${{ steps.issue.outputs.month }}
+      envelope: ${{ steps.issue.outputs.envelope }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: e226e38cceb3361c62327ac6a3acc6d59c30024f
+          path: method
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: research/alpha-forecast-ledger
+          path: ledger
+          sparse-checkout: experiments/alpha_validation/forecasts
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - id: issue
+        working-directory: method
+        env:
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+        run: |
+          set -eu
+          month=$(date -u -d "$(date -u +%Y-%m-01) +1 month" +%Y-%m)
+          if [[ "$month" < 2027-01 || "$month" > 2031-12 ]]; then exit 0; fi
+          ledger_dir=../ledger/experiments/alpha_validation/forecasts
+          file="$ledger_dir/$month.json"
+          python -m pip install -e . -c experiments/financial_holdout/requirements.txt
+          if [[ -e "$file" ]]; then
+            python scripts/run_alpha_validation.py verify --month "$month" --ledger "$ledger_dir" --ca-file /etc/ssl/certs/ca-certificates.crt
+            exit 0
+          fi
+          python scripts/run_alpha_validation.py issue --month "$month" --ledger "$ledger_dir" --data-dir "$RUNNER_TEMP/vintage" --fetch --ca-file /etc/ssl/certs/ca-certificates.crt
+          echo "month=$month" >> "$GITHUB_OUTPUT"
+          echo "envelope=$(base64 -w0 "$file")" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: issue
+    if: needs.issue.outputs.month != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: research/alpha-forecast-ledger
+      - name: Append the pre-month receipt
+        env:
+          FORECAST_MONTH: ${{ needs.issue.outputs.month }}
+          ENVELOPE: ${{ needs.issue.outputs.envelope }}
+        run: |
+          set -eu
+          [[ "$FORECAST_MONTH" =~ ^20[0-9]{2}-(0[1-9]|1[0-2])$ ]]
+          [[ "$FORECAST_MONTH" == "$(date -u -d "$(date -u +%Y-%m-01) +1 month" +%Y-%m)" ]]
+          file="experiments/alpha_validation/forecasts/$FORECAST_MONTH.json"
+          test ! -e "$file"
+          echo "$ENVELOPE" | base64 -d > "$file"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$file"
+          git commit -m "Issue alpha validation forecast for $FORECAST_MONTH"
+          git push origin HEAD:refs/heads/research/alpha-forecast-ledger

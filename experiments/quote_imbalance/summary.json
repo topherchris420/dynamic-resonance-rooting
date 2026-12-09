@@ -1,0 +1,283 @@
+{
+  "study": "DRR-LOB-001",
+  "session": "2012-06-21",
+  "train_decisions_per_name": 1224,
+  "last_fit_exit_second": 46736,
+  "first_test_second": 46800,
+  "last_test_second": 57290,
+  "test_decisions_per_name": 1050,
+  "per_symbol": {
+    "AAPL": {
+      "baseline": {
+        "opportunities": 1050,
+        "trades": 0,
+        "longs": 0,
+        "shorts": 0,
+        "mse_cents_squared": 55.595240886281125,
+        "signed_mid_cents": 0.0,
+        "spread_paid_cents": 0.0,
+        "base_fees_cents": 0.0,
+        "net_cents": 0.0,
+        "stress_fees_cents": 0.0,
+        "stress_net_cents": 0.0
+      },
+      "drr": {
+        "opportunities": 1050,
+        "trades": 0,
+        "longs": 0,
+        "shorts": 0,
+        "mse_cents_squared": 55.57506603591504,
+        "signed_mid_cents": 0.0,
+        "spread_paid_cents": 0.0,
+        "base_fees_cents": 0.0,
+        "net_cents": 0.0,
+        "stress_fees_cents": 0.0,
+        "stress_net_cents": 0.0
+      },
+      "zero": {
+        "opportunities": 1050,
+        "trades": 0,
+        "longs": 0,
+        "shorts": 0,
+        "mse_cents_squared": 54.47452380952381,
+        "signed_mid_cents": 0.0,
+        "spread_paid_cents": 0.0,
+        "base_fees_cents": 0.0,
+        "net_cents": 0.0,
+        "stress_fees_cents": 0.0,
+        "stress_net_cents": 0.0
+      }
+    },
+    "AMZN": {
+      "baseline": {
+        "opportunities": 1050,
+        "trades": 0,
+        "longs": 0,
+        "shorts": 0,
+        "mse_cents_squared": 13.307219818756977,
+        "signed_mid_cents": 0.0,
+        "spread_paid_cents": 0.0,
+        "base_fees_cents": 0.0,
+        "net_cents": 0.0,
+        "stress_fees_cents": 0.0,
+        "stress_net_cents": 0.0
+      },
+      "drr": {
+        "opportunities": 1050,
+        "trades": 0,
+        "longs": 0,
+        "shorts": 0,
+        "mse_cents_squared": 13.363442188702475,
+        "signed_mid_cents": 0.0,
+        "spread_paid_cents": 0.0,
+        "base_fees_cents": 0.0,
+        "net_cents": 0.0,
+        "stress_fees_cents": 0.0,
+        "stress_net_cents": 0.0
+      },
+      "zero": {
+        "opportunities": 1050,
+        "trades": 0,
+        "longs": 0,
+        "shorts": 0,
+        "mse_cents_squared": 13.334285714285715,
+        "signed_mid_cents": 0.0,
+        "spread_paid_cents": 0.0,
+        "base_fees_cents": 0.0,
+        "net_cents": 0.0,
+        "stress_fees_cents": 0.0,
+        "stress_net_cents": 0.0
+      }
+    },
+    "GOOG": {
+      "baseline": {
+        "opportunities": 1050,
+        "trades": 0,
+        "longs": 0,
+        "shorts": 0,
+        "mse_cents_squared": 43.91684823860834,
+        "signed_mid_cents": 0.0,
+        "spread_paid_cents": 0.0,
+        "base_fees_cents": 0.0,
+        "net_cents": 0.0,
+        "stress_fees_cents": 0.0,
+        "stress_net_cents": 0.0
+      },
+      "drr": {
+        "opportunities": 1050,
+        "trades": 0,
+        "longs": 0,
+        "shorts": 0,
+        "mse_cents_squared": 43.91330658694703,
+        "signed_mid_cents": 0.0,
+        "spread_paid_cents": 0.0,
+        "base_fees_cents": 0.0,
+        "net_cents": 0.0,
+        "stress_fees_cents": 0.0,
+        "stress_net_cents": 0.0
+      },
+      "zero": {
+        "opportunities": 1050,
+        "trades": 0,
+        "longs": 0,
+        "shorts": 0,
+        "mse_cents_squared": 43.892380952380954,
+        "signed_mid_cents": 0.0,
+        "spread_paid_cents": 0.0,
+        "base_fees_cents": 0.0,
+        "net_cents": 0.0,
+        "stress_fees_cents": 0.0,
+        "stress_net_cents": 0.0
+      }
+    },
+    "INTC": {
+      "baseline": {
+        "opportunities": 1050,
+        "trades": 0,
+        "longs": 0,
+        "shorts": 0,
+        "mse_cents_squared": 0.15744153388591756,
+        "signed_mid_cents": 0.0,
+        "spread_paid_cents": 0.0,
+        "base_fees_cents": 0.0,
+        "net_cents": 0.0,
+        "stress_fees_cents": 0.0,
+        "stress_net_cents": 0.0
+      },
+      "drr": {
+        "opportunities": 1050,
+        "trades": 0,
+        "longs": 0,
+        "shorts": 0,
+        "mse_cents_squared": 0.1568023488443541,
+        "signed_mid_cents": 0.0,
+        "spread_paid_cents": 0.0,
+        "base_fees_cents": 0.0,
+        "net_cents": 0.0,
+        "stress_fees_cents": 0.0,
+        "stress_net_cents": 0.0
+      },
+      "zero": {
+        "opportunities": 1050,
+        "trades": 0,
+        "longs": 0,
+        "shorts": 0,
+        "mse_cents_squared": 0.1619047619047619,
+        "signed_mid_cents": 0.0,
+        "spread_paid_cents": 0.0,
+        "base_fees_cents": 0.0,
+        "net_cents": 0.0,
+        "stress_fees_cents": 0.0,
+        "stress_net_cents": 0.0
+      }
+    },
+    "MSFT": {
+      "baseline": {
+        "opportunities": 1050,
+        "trades": 0,
+        "longs": 0,
+        "shorts": 0,
+        "mse_cents_squared": 0.2300913333621646,
+        "signed_mid_cents": 0.0,
+        "spread_paid_cents": 0.0,
+        "base_fees_cents": 0.0,
+        "net_cents": 0.0,
+        "stress_fees_cents": 0.0,
+        "stress_net_cents": 0.0
+      },
+      "drr": {
+        "opportunities": 1050,
+        "trades": 0,
+        "longs": 0,
+        "shorts": 0,
+        "mse_cents_squared": 0.23040739358271664,
+        "signed_mid_cents": 0.0,
+        "spread_paid_cents": 0.0,
+        "base_fees_cents": 0.0,
+        "net_cents": 0.0,
+        "stress_fees_cents": 0.0,
+        "stress_net_cents": 0.0
+      },
+      "zero": {
+        "opportunities": 1050,
+        "trades": 0,
+        "longs": 0,
+        "shorts": 0,
+        "mse_cents_squared": 0.2392857142857143,
+        "signed_mid_cents": 0.0,
+        "spread_paid_cents": 0.0,
+        "base_fees_cents": 0.0,
+        "net_cents": 0.0,
+        "stress_fees_cents": 0.0,
+        "stress_net_cents": 0.0
+      }
+    }
+  },
+  "pooled": {
+    "baseline": {
+      "opportunities": 5250,
+      "trades": 0,
+      "longs": 0,
+      "shorts": 0,
+      "mse_cents_squared": 22.641368362178905,
+      "signed_mid_cents": 0.0,
+      "spread_paid_cents": 0.0,
+      "base_fees_cents": 0.0,
+      "net_cents": 0.0,
+      "stress_fees_cents": 0.0,
+      "stress_net_cents": 0.0
+    },
+    "drr": {
+      "opportunities": 5250,
+      "trades": 0,
+      "longs": 0,
+      "shorts": 0,
+      "mse_cents_squared": 22.64780491079832,
+      "signed_mid_cents": 0.0,
+      "spread_paid_cents": 0.0,
+      "base_fees_cents": 0.0,
+      "net_cents": 0.0,
+      "stress_fees_cents": 0.0,
+      "stress_net_cents": 0.0
+    },
+    "zero": {
+      "opportunities": 5250,
+      "trades": 0,
+      "longs": 0,
+      "shorts": 0,
+      "mse_cents_squared": 22.42047619047619,
+      "signed_mid_cents": 0.0,
+      "spread_paid_cents": 0.0,
+      "base_fees_cents": 0.0,
+      "net_cents": 0.0,
+      "stress_fees_cents": 0.0,
+      "stress_net_cents": 0.0
+    }
+  },
+  "within_session_tests_cents_per_opportunity": [
+    {
+      "test": "net_vs_cash",
+      "mean_improvement": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0,
+      "p_one_sided": 1.0,
+      "p_holm": 1.0,
+      "block_decisions": 60
+    },
+    {
+      "test": "net_vs_baseline",
+      "mean_improvement": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0,
+      "p_one_sided": 1.0,
+      "p_holm": 1.0,
+      "block_decisions": 60
+    }
+  ],
+  "gates": {
+    "lower_mse_than_zero_and_baseline": false,
+    "positive_net_vs_cash_and_baseline_after_holm": false,
+    "positive_stress_net": false
+  },
+  "screen": "NOT_SUPPORTED"
+}

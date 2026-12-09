@@ -1,0 +1,433 @@
+{
+  "months": 312,
+  "from": "2000-01",
+  "through": "2025-12",
+  "models": {
+    "momentum": {
+      "net_cagr": 0.09849639086060091,
+      "stress_cagr": 0.08402526138121647,
+      "stress_wealth_over_cash": 5.029915137201309,
+      "max_drawdown": -0.632634733530534,
+      "total_turnover": 172.3071296156383,
+      "annual_alpha": -0.020914309197814278,
+      "ci95": [
+        -0.06473468970021312,
+        0.02290607130458458
+      ],
+      "mean_rank_ic": 0.02953723005931739
+    },
+    "ridge": {
+      "net_cagr": 0.08469525394923427,
+      "stress_cagr": 0.04619501530537318,
+      "stress_wealth_over_cash": 1.9973997558991246,
+      "max_drawdown": -0.5787070609339305,
+      "total_turnover": 469.46918591117833,
+      "annual_alpha": -0.018398796504459906,
+      "ci95": [
+        -0.05741694986791723,
+        0.02061935685899742
+      ],
+      "mean_rank_ic": -0.0007599847891755993
+    },
+    "raw_peers": {
+      "net_cagr": 0.08511102184930608,
+      "stress_cagr": 0.04672911976332439,
+      "stress_wealth_over_cash": 2.0240822134276635,
+      "max_drawdown": -0.5817604275590716,
+      "total_turnover": 467.78089112672194,
+      "annual_alpha": -0.01698680870190506,
+      "ci95": [
+        -0.05730255931716436,
+        0.02332894191335424
+      ],
+      "mean_rank_ic": 0.021386996147154468
+    },
+    "whitened_peers": {
+      "net_cagr": 0.08581468177861806,
+      "stress_cagr": 0.046785115307069525,
+      "stress_wealth_over_cash": 2.026899370713252,
+      "max_drawdown": -0.5638574320623014,
+      "total_turnover": 475.52219917851596,
+      "annual_alpha": -0.01579184678020908,
+      "ci95": [
+        -0.05580229163478905,
+        0.02421859807437089
+      ],
+      "mean_rank_ic": 0.022940862877711077
+    },
+    "adaptive": {
+      "net_cagr": 0.07975841712255782,
+      "stress_cagr": 0.04058995846377589,
+      "stress_wealth_over_cash": 1.737027054946311,
+      "max_drawdown": -0.577769041577,
+      "total_turnover": 479.99723014743694,
+      "annual_alpha": -0.02430736723542551,
+      "ci95": [
+        -0.06361337691822071,
+        0.014998642447369682
+      ],
+      "mean_rank_ic": 0.004427747441624137
+    },
+    "equal_weight": {
+      "net_cagr": 0.09582593264492201,
+      "stress_cagr": 0.09479382597495523,
+      "stress_wealth_over_cash": 6.503947294760083,
+      "max_drawdown": -0.5299022635519048,
+      "total_turnover": 12.253469223215616,
+      "annual_alpha": -0.008894493231193127,
+      "ci95": [
+        -0.02416314747890575,
+        0.006374161016519494
+      ]
+    }
+  },
+  "paired_six_factor_alpha_vs_ridge": {
+    "annual_alpha": -0.005908570730965613,
+    "ci95": [
+      -0.02376875750269178,
+      0.011951616040760555
+    ]
+  },
+  "tests": [
+    {
+      "test": "ic_vs_momentum",
+      "mean_improvement": -0.025109482617693267,
+      "ci95_low": -0.06088105135904795,
+      "ci95_high": 0.010742875334208578,
+      "p_one_sided": 0.9121,
+      "p_holm": 1.0,
+      "block_months": 6
+    },
+    {
+      "test": "ic_vs_ridge",
+      "mean_improvement": 0.005187732230799724,
+      "ci95_low": -0.004961289712744934,
+      "ci95_high": 0.015405741096480274,
+      "p_one_sided": 0.1671,
+      "p_holm": 1.0,
+      "block_months": 6
+    },
+    {
+      "test": "ic_vs_raw_peers",
+      "mean_improvement": -0.016959248705530297,
+      "ci95_low": -0.0365757567998123,
+      "ci95_high": 0.002487735129327128,
+      "p_one_sided": 0.9542,
+      "p_holm": 1.0,
+      "block_months": 6
+    },
+    {
+      "test": "net_vs_momentum",
+      "mean_improvement": -0.0015208330449082079,
+      "ci95_low": -0.005071882796543637,
+      "ci95_high": 0.0020858123264667666,
+      "p_one_sided": 0.7925,
+      "p_holm": 1.0,
+      "block_months": 6
+    },
+    {
+      "test": "net_vs_ridge",
+      "mean_improvement": -0.0003482492850399374,
+      "ci95_low": -0.001598684443753364,
+      "ci95_high": 0.0008903340921726005,
+      "p_one_sided": 0.7092,
+      "p_holm": 1.0,
+      "block_months": 6
+    },
+    {
+      "test": "net_vs_raw_peers",
+      "mean_improvement": -0.0002450566183385096,
+      "ci95_low": -0.002558772270060625,
+      "ci95_high": 0.0020203097523284067,
+      "p_one_sided": 0.5844,
+      "p_holm": 1.0,
+      "block_months": 6
+    },
+    {
+      "test": "net_vs_equal_weight",
+      "mean_improvement": -0.0007964979497993175,
+      "ci95_low": -0.003307043231185655,
+      "ci95_high": 0.001624150029011411,
+      "p_one_sided": 0.7361,
+      "p_holm": 1.0,
+      "block_months": 6
+    }
+  ],
+  "gates": {
+    "seven_paired_comparisons": false,
+    "positive_lower_alpha_bound": false,
+    "positive_stress_growth_and_excess": true,
+    "both_halves_beat_ridge": false
+  },
+  "screen": "NOT_SUPPORTED",
+  "halves": [
+    {
+      "months": 156,
+      "mean_adaptive_ic": -0.026355877892391095,
+      "ic_gain_vs_ridge": 0.006455057248170895,
+      "monthly_net_gain_vs_ridge": -0.00036279185410660717
+    },
+    {
+      "months": 156,
+      "mean_adaptive_ic": 0.035211372775639356,
+      "ic_gain_vs_ridge": 0.003920407213428563,
+      "monthly_net_gain_vs_ridge": -0.0003337067159732677
+    }
+  ],
+  "by_year": {
+    "2000": {
+      "months": 12,
+      "mean_adaptive_ic": -0.14203260756999,
+      "ic_gain_vs_ridge": -0.05778399541529966,
+      "monthly_net_gain_vs_ridge": -0.0038559775050673317
+    },
+    "2001": {
+      "months": 12,
+      "mean_adaptive_ic": -0.07298700044436242,
+      "ic_gain_vs_ridge": -0.0064686467179997905,
+      "monthly_net_gain_vs_ridge": -0.009840053416966718
+    },
+    "2002": {
+      "months": 12,
+      "mean_adaptive_ic": 0.06220758596045225,
+      "ic_gain_vs_ridge": 0.03391917376384234,
+      "monthly_net_gain_vs_ridge": 0.0030855568092537
+    },
+    "2003": {
+      "months": 12,
+      "mean_adaptive_ic": -0.09730764737055363,
+      "ic_gain_vs_ridge": 0.0053496715498819,
+      "monthly_net_gain_vs_ridge": -0.0013677594422783306
+    },
+    "2004": {
+      "months": 12,
+      "mean_adaptive_ic": 0.01857763094779375,
+      "ic_gain_vs_ridge": 0.06228189133025391,
+      "monthly_net_gain_vs_ridge": 0.006987763302610732
+    },
+    "2005": {
+      "months": 12,
+      "mean_adaptive_ic": 0.04694452617622972,
+      "ic_gain_vs_ridge": 0.0120860124270615,
+      "monthly_net_gain_vs_ridge": -0.0018610508847930844
+    },
+    "2006": {
+      "months": 12,
+      "mean_adaptive_ic": -0.020214299949542023,
+      "ic_gain_vs_ridge": 0.041409198737207824,
+      "monthly_net_gain_vs_ridge": 0.0027609798881546763
+    },
+    "2007": {
+      "months": 12,
+      "mean_adaptive_ic": 0.024527274793341335,
+      "ic_gain_vs_ridge": -0.014460433700573249,
+      "monthly_net_gain_vs_ridge": -0.00010169965809333122
+    },
+    "2008": {
+      "months": 12,
+      "mean_adaptive_ic": -0.09781318874942158,
+      "ic_gain_vs_ridge": -0.007153115107336523,
+      "monthly_net_gain_vs_ridge": 0.0001780472132207426
+    },
+    "2009": {
+      "months": 12,
+      "mean_adaptive_ic": 0.041467644061804525,
+      "ic_gain_vs_ridge": -0.004935826949407634,
+      "monthly_net_gain_vs_ridge": -0.0010607546000268215
+    },
+    "2010": {
+      "months": 12,
+      "mean_adaptive_ic": -0.028688311079574924,
+      "ic_gain_vs_ridge": 0.0020693363019425592,
+      "monthly_net_gain_vs_ridge": -0.0013530501679373623
+    },
+    "2011": {
+      "months": 12,
+      "mean_adaptive_ic": -0.08969003598050836,
+      "ic_gain_vs_ridge": 0.024423640956125096,
+      "monthly_net_gain_vs_ridge": 0.004275123493963889
+    },
+    "2012": {
+      "months": 12,
+      "mean_adaptive_ic": 0.012382016603247026,
+      "ic_gain_vs_ridge": -0.006821162949476683,
+      "monthly_net_gain_vs_ridge": -0.0025634191354266533
+    },
+    "2013": {
+      "months": 12,
+      "mean_adaptive_ic": 0.09131530265684833,
+      "ic_gain_vs_ridge": 0.05623664591824928,
+      "monthly_net_gain_vs_ridge": 0.007083273427860433
+    },
+    "2014": {
+      "months": 12,
+      "mean_adaptive_ic": -0.02243341441516671,
+      "ic_gain_vs_ridge": 0.030387538630167743,
+      "monthly_net_gain_vs_ridge": 0.0007312077791976809
+    },
+    "2015": {
+      "months": 12,
+      "mean_adaptive_ic": 0.05631408882743091,
+      "ic_gain_vs_ridge": 0.016318610115673805,
+      "monthly_net_gain_vs_ridge": 0.001059318150467503
+    },
+    "2016": {
+      "months": 12,
+      "mean_adaptive_ic": 0.08031349910381945,
+      "ic_gain_vs_ridge": 0.02369369761850375,
+      "monthly_net_gain_vs_ridge": -0.0007534575340002644
+    },
+    "2017": {
+      "months": 12,
+      "mean_adaptive_ic": -0.0359252642868299,
+      "ic_gain_vs_ridge": 0.0,
+      "monthly_net_gain_vs_ridge": 0.0
+    },
+    "2018": {
+      "months": 12,
+      "mean_adaptive_ic": 0.026773507608851343,
+      "ic_gain_vs_ridge": -0.003997252928500161,
+      "monthly_net_gain_vs_ridge": 0.002105128973524254
+    },
+    "2019": {
+      "months": 12,
+      "mean_adaptive_ic": -0.014999195919792742,
+      "ic_gain_vs_ridge": 0.0,
+      "monthly_net_gain_vs_ridge": 0.0
+    },
+    "2020": {
+      "months": 12,
+      "mean_adaptive_ic": 0.1518767907620553,
+      "ic_gain_vs_ridge": -0.018933186655456947,
+      "monthly_net_gain_vs_ridge": -0.0027902878070305837
+    },
+    "2021": {
+      "months": 12,
+      "mean_adaptive_ic": -0.028921023359288107,
+      "ic_gain_vs_ridge": 0.0,
+      "monthly_net_gain_vs_ridge": 0.0
+    },
+    "2022": {
+      "months": 12,
+      "mean_adaptive_ic": 0.09805936989195124,
+      "ic_gain_vs_ridge": 0.0,
+      "monthly_net_gain_vs_ridge": 0.0
+    },
+    "2023": {
+      "months": 12,
+      "mean_adaptive_ic": 0.14130775134201579,
+      "ic_gain_vs_ridge": 0.018592701961452598,
+      "monthly_net_gain_vs_ridge": -0.003818652497936059
+    },
+    "2024": {
+      "months": 12,
+      "mean_adaptive_ic": -0.14199237451846755,
+      "ic_gain_vs_ridge": -0.0034784370559378408,
+      "monthly_net_gain_vs_ridge": -0.00451233372738329
+    },
+    "2025": {
+      "months": 12,
+      "mean_adaptive_ic": 0.05605880838988436,
+      "ic_gain_vs_ridge": -0.0678550238295809,
+      "monthly_net_gain_vs_ridge": -0.003442384072352154
+    }
+  },
+  "by_regime": {
+    "high_down": {
+      "months": 71,
+      "mean_adaptive_ic": 0.025708177118365785,
+      "ic_gain_vs_ridge": 0.008119185704018327,
+      "monthly_net_gain_vs_ridge": -0.0009020582017856435
+    },
+    "high_up": {
+      "months": 109,
+      "mean_adaptive_ic": -0.03088578562995801,
+      "ic_gain_vs_ridge": -0.003743832722497336,
+      "monthly_net_gain_vs_ridge": -0.0016988188017354685
+    },
+    "low_down": {
+      "months": 7,
+      "mean_adaptive_ic": -0.05981710475357772,
+      "ic_gain_vs_ridge": 0.0037485610735953734,
+      "monthly_net_gain_vs_ridge": -0.00011449988351208695
+    },
+    "low_up": {
+      "months": 125,
+      "mean_adaptive_ic": 0.02673157594658579,
+      "ic_gain_vs_ridge": 0.011391584882090045,
+      "monthly_net_gain_vs_ridge": 0.0011309208317445672
+    }
+  },
+  "industry_rank_ic": {
+    "Food": 0.0014605925524283031,
+    "Beer": 0.016048796797158916,
+    "Smoke": -0.007072425086716923,
+    "Games": 0.07367178621744862,
+    "Books": 0.007874515280915397,
+    "Hshld": -0.06659120240445818,
+    "Clths": 0.059480256733751534,
+    "Hlth": 0.0037415379282981936,
+    "Chems": -0.0367309088997917,
+    "Txtls": -0.02406776681084606,
+    "Cnstr": -0.010501134174443507,
+    "Steel": 0.05127013881164612,
+    "FabPr": -0.05947716772318663,
+    "ElcEq": -0.0018077003091290088,
+    "Autos": -0.08475666856119615,
+    "Carry": -0.06674275791859557,
+    "Mines": 0.011160904826172623,
+    "Coal": 0.046376427931433595,
+    "Oil": -0.0563508492865334,
+    "Util": 0.056726904917478935,
+    "Telcm": 0.10740433076594673,
+    "Servs": 0.10881268493183972,
+    "BusEq": 0.02687571179247315,
+    "Paper": 0.02094993289151004,
+    "Trans": -0.0934594637780914,
+    "Whlsl": 0.01577898845988893,
+    "Rtail": -0.01596810442054643,
+    "Meals": -0.02199530406572385,
+    "Fin": -0.022748413312496187,
+    "Other": 0.04870199959232425
+  },
+  "persistence_ic_holding_plus_0_1_2": {
+    "momentum": [
+      0.02953723005931739,
+      0.023432420946162814,
+      0.013113335936404102
+    ],
+    "ridge": [
+      -0.0007599847891755993,
+      0.028286697498267174,
+      -0.0034880351658255183
+    ],
+    "raw_peers": [
+      0.021386996147154468,
+      0.009433151855518353,
+      0.0002631588957581893
+    ],
+    "whitened_peers": [
+      0.022940862877711077,
+      0.013770780981631776,
+      -0.0009463335135643465
+    ],
+    "adaptive": [
+      0.004427747441624137,
+      0.029697449973452764,
+      -0.001787992936810284
+    ]
+  },
+  "months_blending_whitened": 186,
+  "decay_diagnostics": {
+    "flag": {
+      "eligible_months": 61,
+      "negative_next_12": 24,
+      "mean_next_12_ic_edge": 0.02086720415881716
+    },
+    "no_flag": {
+      "eligible_months": 240,
+      "negative_next_12": 74,
+      "mean_next_12_ic_edge": 0.03111599843328795
+    }
+  }
+}
