@@ -104,3 +104,21 @@ def test_empty_forward_ledger_never_reports_success(tmp_path):
     state = forward(tmp_path, {INDUSTRY: dummy, FIVE: dummy, MOM: dummy})
     assert not state["verified_receipts"] and "results" not in state
     assert state["status"] in ("PENDING", "INCOMPLETE")
+
+
+def test_first_public_receipt_authenticates_original_and_rejects_modified_weights():
+    import json
+    from pathlib import Path
+    import shutil
+    import subprocess
+
+    from scripts.run_alpha_validation import STUDY, check_receipt
+
+    ca = Path("/etc/ssl/certs/ca-certificates.crt")
+    if not shutil.which("openssl") or not ca.is_file():
+        pytest.skip("This integration test uses OpenSSL and a system trust bundle")
+    record = json.loads((STUDY / "forecasts" / "2027-01.json").read_text())
+    assert check_receipt(record, ca).isoformat() == "2026-12-08T21:41:38+00:00"
+    record["forecast"]["weights"]["adaptive"][0] += 0.01
+    with pytest.raises(subprocess.CalledProcessError):
+        check_receipt(record, ca)

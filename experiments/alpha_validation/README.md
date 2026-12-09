@@ -45,6 +45,7 @@ python -m pip install -e ".[econometrics]" -c experiments/financial_holdout/requ
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 python scripts/run_alpha_validation.py rehearse --data-dir ./results/french-oct2026 --fetch --verify-results
 python scripts/run_alpha_validation.py verify --month 2027-01 --ca-file /etc/ssl/certs/ca-certificates.crt
+python scripts/replay_alpha_forecast.py --month 2027-01 --data-dir ./results/french-oct2026 --ca-file /etc/ssl/certs/ca-certificates.crt
 python scripts/run_alpha_validation.py forward --data-dir ./results/french-latest --fetch --ca-file /etc/ssl/certs/ca-certificates.crt
 ```
 
