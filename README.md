@@ -140,6 +140,12 @@ A [follow-up on feature and model choice](experiments/hydraulic_depth_controls/)
 
 **[Run the standalone quantitative research demo](examples/quant_research_demo/)** to audit a rebalance, catch a deliberately leaky feature, and compare two models on 617 held-out synthetic dates. It runs independently with Python, NumPy and pandas. It is a reproducible example, not evidence of market performance.
 
+## Can DRR tell when a market signal deserves weight?
+
+The [alpha validation and decay study](experiments/alpha_validation/) compares whitened lead–lag rankings, signal persistence and a fixed rule for switching signals across 30 U.S. industries. In the 2000–2025 historical replay, the adaptive portfolio compounded at **7.98% per year** after modeled costs. Its estimated six-factor annual alpha was **−2.43%** (95% interval **−6.36% to +1.50%**). It fell short of the registered comparisons. The [January 2027 forecast and signed timestamp](experiments/alpha_validation/forecasts/2027-01.json) open a separate 60-month prospective record.
+
+A [five-stock Nasdaq quote replay](experiments/quote_imbalance/) tested whether DRR could identify moves large enough to cross the bid/ask spread and pay fees. Neither candidate nor baseline traded in 5,250 held-out decisions. Both studies publish unfavorable outcomes alongside their replay commands.
+
 ## The financial holdout
 
 The forecast target was the one-day open-to-open return on BTCUSDT and ETHUSDT. A signal computed after the close on day *t* could enter at the open on *t+2* and exit at the open on *t+3*. That intervening day keeps the simulated trade from filling at the same instant the last input becomes available.
