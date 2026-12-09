@@ -1,0 +1,46 @@
+name: Lean proofs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lean/**"
+      - ".github/workflows/lean-proofs.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "lean/**"
+      - ".github/workflows/lean-proofs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LEAN_VERSION: "4.33.1"
+      # SHA-256 of lean-4.33.1-linux.tar.zst as downloaded from the release page
+      # when the proofs were written. The release publishes no checksum file.
+      LEAN_SHA256: "890afd185370f85666025b883914ab4f4b339136f8c96167b69cfb62aecaf235"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that lean-toolchain names the pinned release
+        run: test "$(cat lean/lean-toolchain)" = "leanprover/lean4:v${LEAN_VERSION}"
+      - name: Download and verify the pinned Lean release
+        run: |
+          archive="$RUNNER_TEMP/lean.tar.zst"
+          curl -sSLf -o "$archive" \
+            "https://github.com/leanprover/lean4/releases/download/v${LEAN_VERSION}/lean-${LEAN_VERSION}-linux.tar.zst"
+          echo "${LEAN_SHA256}  ${archive}" | sha256sum --check
+          tar --zstd -xf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-${LEAN_VERSION}-linux/bin" >> "$GITHUB_PATH"
+      - name: Reject escape hatches in the proof sources
+        run: python3 lean/check_sources.py
+      - name: Build the proofs, check axioms and NumPy anchors
+        working-directory: lean
+        run: lake build

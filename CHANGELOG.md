@@ -10,6 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Circular-shift surrogates from one FFT table (`drr_framework.circular_surrogates`,
+  used by `drr_framework.RootingAnalyzer` for lagged and whitened correlation). A
+  rolled pair's lag-l overlap sum equals one entry of the unrolled series'
+  circular cross-correlation minus the l wrapped products. Each surrogate then
+  costs O(V² max_lag²) instead of O(max_lag n V²). Each surrogate also carries a
+  tolerance, and those whose comparisons fall inside it are recomputed with the
+  frozen scorer, so p-values and edges are identical. Benchmarks
+  (`scripts/benchmark_circular_surrogates.py`,
+  `results/expected/circular_surrogates_benchmark.json`) show 10–114× faster analyses
+  with peak memory down from 12–153 MiB to 0.5–16 MiB. The DRR-WR-001 artifact
+  replays byte for byte. `RootingAnalyzer(fast_circular_surrogates=False)` keeps
+  the frozen arithmetic, and `modules.RootingAnalyzer` and every pinned file are
+  unchanged. A core-only Lean package (`lean/`) proves the identity over the
+  integers in `numpy.roll` coordinates, with axiom guards, NumPy anchors, a
+  source scan and a checksum-pinned CI build. See `docs/circular-surrogates.md`.
 - Preregistered study DRR-PERP-ALPHA-001 (`experiments/perp_alpha/`,
   `drr_framework.finance.perp_alpha`, `drr_framework.finance.eprocess`,
   `scripts/{fetch,run,issue}_perp_alpha*.py`, `results/expected/perp_alpha/`).

@@ -18,6 +18,7 @@ navigation surface. Key entry points:
 - docs/validation-readiness-guide.md
 - docs/mathematical-extensions.md
 - docs/resonance-math-report.md
+- docs/circular-surrogates.md
 
 The Sphinx stub is intentionally small so a future documentation build can be
 added without changing the current GitHub-native documentation workflow.
