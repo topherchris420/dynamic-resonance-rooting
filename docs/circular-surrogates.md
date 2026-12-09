@@ -221,8 +221,8 @@ do trigger exact rechecks, and their p-values are identical too.
 `scripts/run_whitened_rooting_study.py --workers 3` and compared with the
 committed `results/expected/whitened_rooting_study.{json,md}`. Both files are
 byte-identical, so no hypothesis outcome or downstream decision changed. The
-frozen engine took 37.9 s and the final fast engine 35.9 s (an earlier build
-took 33.0 s), with 160 MB peak child memory in both cases. At n = 512, V = 3
+frozen engine took 37.9 s and the shipped fast engine 32.5 s (two earlier
+builds took 33.0 s and 35.9 s), with 160 MB peak child memory in both cases. At n = 512, V = 3
 and 99 surrogates, that study's time goes mostly to data generation and
 whitening, so it gains little. The large gains are at longer records, more
 channels, longer lag windows and more surrogates, as in the table above.
