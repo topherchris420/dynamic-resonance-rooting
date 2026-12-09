@@ -1,0 +1,31 @@
+{
+  "source": "experiments/alpha_validation/rehearsal.json (312 months, HAC 95% intervals)",
+  "assumption": "Forward residual volatility equals the rehearsal estimate; SE scales with 1/sqrt(years).",
+  "models": {
+    "adaptive": {
+      "annual_residual_vol": 0.10225805777807334,
+      "forward_60m_alpha_se": 0.04573119368777462,
+      "mde_80pct_one_sided_5pct": 0.11370946344642306,
+      "power_if_true_alpha_2pct": 0.11361686249116398
+    },
+    "ridge": {
+      "annual_residual_vol": 0.1015091741246019,
+      "forward_60m_alpha_se": 0.045396282736494514,
+      "mde_80pct_one_sided_5pct": 0.11287671578555078,
+      "power_if_true_alpha_2pct": 0.11423896384833077
+    },
+    "momentum": {
+      "annual_residual_vol": 0.11400259241356805,
+      "forward_60m_alpha_se": 0.05098350924958799,
+      "mde_80pct_one_sided_5pct": 0.12676921405041303,
+      "power_if_true_alpha_2pct": 0.10518113377149163
+    },
+    "equal_weight": {
+      "annual_residual_vol": 0.03972275336154116,
+      "forward_60m_alpha_se": 0.01776455535397286,
+      "mde_80pct_one_sided_5pct": 0.044171120296047396,
+      "power_if_true_alpha_2pct": 0.3018746968047017
+    }
+  },
+  "information_ratio_for_80pct_power_in_5_years": 1.111985362495367
+}

@@ -1,0 +1,52 @@
+{
+ "carry+momentum@k0.2": {
+  "holdout_sharpe": 0.5988901447426697,
+  "observed_mean": {
+   "horizon_periods": 1826,
+   "mean_per_period": 0.0002565151537702228,
+   "replicates": 2000,
+   "crossing_probability": 0.038,
+   "crossing_time_quantiles": {
+    "0.25": 1249.75,
+    "0.5": 1491.0,
+    "0.75": 1639.0
+   }
+  },
+  "half_mean": {
+   "horizon_periods": 1826,
+   "mean_per_period": 0.00012825757688511116,
+   "replicates": 2000,
+   "crossing_probability": 0.0055,
+   "crossing_time_quantiles": {
+    "0.25": 1118.0,
+    "0.5": 1242.0,
+    "0.75": 1630.0
+   }
+  }
+ },
+ "carry@k0.5": {
+  "holdout_sharpe": 0.44256043138802026,
+  "observed_mean": {
+   "horizon_periods": 1826,
+   "mean_per_period": 0.0001983953213737661,
+   "replicates": 2000,
+   "crossing_probability": 0.0155,
+   "crossing_time_quantiles": {
+    "0.25": 1298.0,
+    "0.5": 1428.0,
+    "0.75": 1628.0
+   }
+  },
+  "half_mean": {
+   "horizon_periods": 1826,
+   "mean_per_period": 9.919766068688312e-05,
+   "replicates": 2000,
+   "crossing_probability": 0.0055,
+   "crossing_time_quantiles": {
+    "0.25": 1417.0,
+    "0.5": 1519.0,
+    "0.75": 1615.0
+   }
+  }
+ }
+}

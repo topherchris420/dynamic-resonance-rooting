@@ -10,6 +10,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Preregistered study DRR-PERP-ALPHA-001 (`experiments/perp_alpha/`,
+  `drr_framework.finance.perp_alpha`, `drr_framework.finance.eprocess`,
+  `scripts/{fetch,run,issue}_perp_alpha*.py`, `results/expected/perp_alpha/`).
+  A power audit found that the 60-month DRR-ALPHA-VAL-001 record needs a net
+  information ratio near 1.11 to reach significance, and that its primary
+  portfolio has 11% power if true alpha is 2% a year. The redesign trades a daily,
+  beta-neutral book of the 30 most liquid Binance USD-M perpetuals on two-day-old
+  public archives, net of modeled fees, spread and archived funding. The forward
+  record would be graded with an anytime-valid betting e-process (simulated false
+  claims 0.35–0.45% within five years). Validation selected carry + DRR at κ = 0.2.
+  On the untouched 2024–2026 holdout it returned −2.3% a year net (Sharpe −0.21);
+  three-factor alpha was −4.3% (95% interval −16.4% to +7.8%), and all three gates
+  failed. Adding DRR to carry lowered daily net return by 2.0 bps (95% interval
+  −3.8 to −0.2). No forward record was started.
 - Whitened correlation for directed rooting (`method="whitened_correlation"`,
   `drr-analyze --rooting-method whitened_correlation`, and
   `DRR.rooting(columns, {method: 'whitened_correlation'})` in the browser engine).
