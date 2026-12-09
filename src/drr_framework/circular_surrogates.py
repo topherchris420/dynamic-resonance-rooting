@@ -33,7 +33,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-import scipy.fft
 
 _EPS = np.finfo(float).eps
 
@@ -73,6 +72,27 @@ MAX_MAGNITUDE = 1e100
 _CHUNK_ENTRIES = 1 << 21
 
 
+def next_fast_length(target: int) -> int:
+    """Smallest product of 2, 3 and 5 that is at least ``target``.
+
+    This is ``scipy.fft.next_fast_len(target, real=True)``, written out so that
+    the rooting analyzers keep working without SciPy.
+    """
+    target = int(target)
+    if target <= 1:
+        return 1
+    best = 1 << (target - 1).bit_length()
+    power_of_five = 1
+    while power_of_five < best:
+        odd = power_of_five
+        while odd < best:
+            quotient = -(-target // odd)
+            best = min(best, odd * (1 << (quotient - 1).bit_length()))
+            odd *= 3
+        power_of_five *= 5
+    return best
+
+
 def circular_cross_correlation(sources: np.ndarray, targets: np.ndarray) -> np.ndarray:
     """Circular cross-correlation table of two column sets.
 
@@ -103,13 +123,13 @@ def circular_cross_correlation(sources: np.ndarray, targets: np.ndarray) -> np.n
     n = sources.shape[0]
     if n < 1:
         raise ValueError("at least one row is required")
-    size = scipy.fft.next_fast_len(n, real=True)
+    size = next_fast_length(n)
     if size != n:
-        size = scipy.fft.next_fast_len(2 * n - 1, real=True)
-    source_spectrum = np.conj(scipy.fft.rfft(sources, n=size, axis=0))
-    target_spectrum = scipy.fft.rfft(targets, n=size, axis=0)
+        size = next_fast_length(2 * n - 1)
+    source_spectrum = np.conj(np.fft.rfft(sources, n=size, axis=0))
+    target_spectrum = np.fft.rfft(targets, n=size, axis=0)
     product = source_spectrum[:, :, None] * target_spectrum[:, None, :]
-    table = scipy.fft.irfft(product, n=size, axis=0)
+    table = np.fft.irfft(product, n=size, axis=0)
     if size != n:
         # Lag k >= 0 sits at index k, lag k - n < 0 at index size + k - n.
         linear = table
@@ -347,4 +367,5 @@ __all__ = [
     "circular_cross_correlation",
     "circular_shift_scores",
     "fast_path_supported",
+    "next_fast_length",
 ]

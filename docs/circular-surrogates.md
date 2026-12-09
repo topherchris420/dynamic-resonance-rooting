@@ -170,7 +170,9 @@ engine uses (centred columns). It compares five methods:
 * SciPy's FFT at length n;
 * SciPy's FFT zero-padded to `next_fast_len(2n − 1)` and folded;
 * the shipped rule, which uses length n when n is 5-smooth and otherwise pads
-  and folds;
+  to the next 5-smooth length of at least 2n − 1 and folds. It uses NumPy's FFT
+  and its own `next_fast_length` (tested equal to SciPy's `next_fast_len` for
+  real transforms), so the package still imports and runs without SciPy;
 * a direct O(n²) sum.
 
 The lengths are 127, 128, 1000, 1009, 4096 and 4099, with V ∈ {1, 3, 8}. The

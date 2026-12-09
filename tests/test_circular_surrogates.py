@@ -13,6 +13,7 @@ from drr_framework.circular_surrogates import (
     circular_cross_correlation,
     circular_shift_scores,
     fast_path_supported,
+    next_fast_length,
 )
 from drr_framework.rooting import RootingAnalyzer
 from drr_framework.whitening import whiten_targets
@@ -101,6 +102,12 @@ def test_cross_correlation_matches_the_definition_at_every_length(n):
     assert np.max(np.abs(table - expected) / scale) < 64 * np.finfo(float).eps * max(
         1.0, math.log2(n)
     )
+
+
+def test_next_fast_length_matches_scipy_for_real_transforms():
+    scipy_fft = pytest.importorskip("scipy.fft")
+    for target in list(range(1, 3000)) + [8197, 65521, 131071, 1_000_003]:
+        assert next_fast_length(target) == scipy_fft.next_fast_len(target, real=True)
 
 
 @pytest.mark.parametrize("n", [509, 512, 1009, 1000])
