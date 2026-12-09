@@ -1,0 +1,43 @@
+{
+  "id": "DRR-PERP-ALPHA-001",
+  "question": "Can a market-neutral book of Binance USD-M perpetuals, built from funding carry, momentum and the DRR whitened lead-lag score, earn net alpha that a forward record could establish within its 60-month window, after realistic trading costs and funding?",
+  "motivation": "DRR-ALPHA-VAL-001 cannot reach significance: from its own rehearsal, its 60-month record has 80% power only if six-factor alpha is near 11.4% a year (one-sided 5%), and 11% power at a true 2%. Any forward record needs a net annual information ratio near 1.1 or more for 80% power in five years. This study changes the design to make that attainable rather than tuning a monthly signal: timely daily archives (a two-day information lag instead of four months), 30 assets a day, a market-neutral long-short book, explicit funding and cost accounting, and an anytime-valid test that may be inspected after every day.",
+  "data": {
+    "provider": "Binance public data archive, data.binance.vision, USD-M futures. Daily klines (UTC) and funding-rate events, every archive checked against the provider's SHA-256 before parsing.",
+    "instruments": "All USDT-margined perpetual symbols in the archive, including delisted contracts, excluding dated futures, settlement stubs and stablecoin or fiat bases (USDC, BUSD, TUSD, FDUSD, USDP, DAI, USDE, PYUSD, USD1, EUR, AEUR).",
+    "fetch": "python scripts/fetch_perp_alpha_data.py --output-dir DIR --through YYYY-MM-DD",
+    "redistribution": "Raw archives are not committed. The vintage manifest records source and normalized-file digests."
+  },
+  "periods": {
+    "development": ["2020-07-01", "2022-12-31"],
+    "validation": ["2023-01-01", "2023-12-31"],
+    "holdout": ["2024-01-01", "2026-11-30"],
+    "prospective": ["2027-01-01", "2031-12-31"],
+    "notes": "Dates are holding days. Development is used for implementation checks only. Validation selects one candidate by the registered rule. The holdout is evaluated once, after this protocol and the selection are committed. Each period starts in cash and liquidates at its end."
+  },
+  "timing": "The target for holding day h uses bars and funding through h-2. It is traded at the open of h (close of h-1) and held over h. Funding events settled after the opening of h up to and including the opening of h+1 (5-minute settlement tolerance) are charged to the position: longs pay positive rates, shorts receive them.",
+  "universe": "On signal day t a symbol is eligible if it has 121 consecutive daily closes ending t and funding on each of the last 7 days. Rank eligible symbols by median daily quote volume over the last 30 days and keep the top 30 (ties by symbol). With fewer than 15 eligible symbols the book holds nothing.",
+  "signals": {
+    "carry": "Minus the mean daily funding over the last 7 days (long low funding, short high funding).",
+    "momentum": "Close at t over close at t-28, minus one.",
+    "drr": "Whitened lead-lag at lag 2: daily net returns over the last 120 days minus each day's universe mean; each target's Burg filter (AIC, order at most 3) is applied to the target and all members by drr_framework.whitening.whiten_targets; DRR-ALPHA-VAL-001's peer score with lag 2 and the three strongest absolute lag-2 correlations.",
+    "ranks": "Each component is ranked across the universe and mapped linearly onto [-1, 1]."
+  },
+  "construction": "Composite score is the mean component rank. Demean, scale to unit gross. Hedge to zero ex-ante beta against the equal-weight universe using 60-day betas. Scale to 20% annualized ex-ante volatility from the 60-day history of the hedged weights, capped at gross exposure 3. Smooth targets exponentially, state = (1 - kappa) * state + kappa * desired, starting 30 signal days before each period from zero. Each day trade from drifted holdings to the smoothed target. A name with no bar on the holding day is exited at the previous close.",
+  "candidates": "Every nonempty subset of {carry, momentum, drr} with kappa 0.5 and 0.2: 14 candidates, in the order of drr_framework.finance.perp_alpha.candidates().",
+  "costs": "Base 8 bps per unit of traded notional (VIP0 taker fee 5 bps plus 3 bps spread and slippage), stress 15 bps. Funding is charged from the archive. Collateral earns nothing.",
+  "selection": "Highest validation net Sharpe ratio at base cost; ties go to the earlier registered candidate. Every candidate's development and validation results are published.",
+  "holdout_evaluation": {
+    "primary": "Selected candidate's annualized intercept from OLS of daily net returns (base cost) on the same-universe gross factors MKT, SIZE and MOM, with HAC (Bartlett, 10 lags, finite-sample correction) normal inference.",
+    "gate": "SUPPORTED requires all of: (G1) primary alpha positive with one-sided p <= 0.05; (G2) positive mean net return and positive compounded growth at stress cost; (G3) positive mean net return in each chronological half at base cost. Otherwise NOT SUPPORTED.",
+    "drr_contribution": "Separate hypothesis H2: the paired daily net-return difference between the candidate with drr and the same candidate without drr (or carry+drr versus carry when the selected candidate has no other component). Circular moving blocks of 20 days, 9999 draws, seed 20261209, one-sided p <= 0.05. Reported whatever the gate result.",
+    "descriptive": "All 14 candidates on the holdout, BTC-market alpha, funding and cost attribution, turnover, exposures, the e-process path, and a planning calculation of the forward crossing probability at half the holdout mean return."
+  },
+  "prospective": {
+    "records": "One record per holding day with the selected candidate's smoothed target weights, issued from public archives before the day opens and timestamped by an RFC 3161 authority. A missing record holds the drifted book and is reported.",
+    "primary_test": "Betting e-process on the daily net returns of the stored targets at base cost (drr_framework.finance.eprocess.betting_eprocess, prior_sd 0.20/sqrt(365)). Null: every day's conditional mean net return is at most zero. The ledger may be graded after every day; a claim of significant prospective net profit is made the first day the e-process reaches 20 (alpha 0.05).",
+    "alpha_test": "Factor alpha as in the holdout at exactly 24 and 60 months, one-sided at 0.025 each. A claim of prospective alpha requires the e-process claim and a passing factor test.",
+    "maintained_assumption": "No single day loses more than 25% of the book (the bound for the largest betting fraction, 4). A violation is reported, and the e-process is then no longer guaranteed valid."
+  },
+  "disclosures": "The researcher's training data extend to mid-2026 and include general knowledge of crypto markets in 2024-2026 and of the carry, momentum and lead-lag literature, though not of these candidates' holdout returns. The holdout is therefore cleaner than a reused one but not blind; only the prospective record is."
+}
