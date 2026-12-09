@@ -11,21 +11,56 @@ after them extend that class here instead of editing it.
 ``"whitened_correlation"`` it runs the frozen pipeline (input checks, surrogate
 p-values, edge rules and result keys) on scores computed from target-whitened
 blocks, and adds a ``whitening`` entry to the result.
+
+Circular-shift surrogates of the lagged and whitened statistics are scored
+through :mod:`drr_framework.circular_surrogates`: one circular
+cross-correlation table per analysis instead of a full recomputation per
+surrogate. Comparisons that the fast arithmetic cannot settle are recomputed
+with the frozen code, so p-values and edges equal the frozen path's.
+``RootingAnalyzer(fast_circular_surrogates=False)`` uses the frozen arithmetic
+throughout.
 """
 
-from typing import Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
 import numpy as np
 
 from . import modules
+from .circular_surrogates import (
+    ambiguous_surrogates,
+    circular_shift_scores,
+    fast_path_supported,
+)
 from .whitening import WhitenedTargets, whiten_targets
 
 #: Rooting statistics accepted by :meth:`RootingAnalyzer.analyze`.
 ROOTING_METHODS = ("lagged_correlation", "transfer_entropy", "whitened_correlation")
 
 
+#: Message of the frozen circular-shift feasibility check, repeated verbatim.
+_CIRCULAR_SHIFT_IMPOSSIBLE = (
+    "Circular-shift surrogate assignment is impossible; use more "
+    "samples, fewer variables, or surrogate_method='permutation'."
+)
+
+#: Ambiguous surrogates are recomputed with the frozen arithmetic in groups of
+#: at most this many matrix entries, matching the frozen batch budget.
+_EXACT_BATCH_ENTRIES = 4_000_000
+
+
 class RootingAnalyzer(modules.RootingAnalyzer):
-    """Analyze directed dependencies among system components."""
+    """Analyze directed dependencies among system components.
+
+    ``fast_circular_surrogates`` (default ``True``) scores circular-shift
+    surrogates from one circular cross-correlation table; ``False`` keeps the
+    frozen per-surrogate arithmetic. Both give the same p-values. After each
+    analysis, :attr:`surrogate_report` names the engine used and how many
+    surrogates were recomputed exactly.
+    """
+
+    def __init__(self, fast_circular_surrogates: bool = True) -> None:
+        self.fast_circular_surrogates = bool(fast_circular_surrogates)
+        self.surrogate_report: Dict[str, Any] = {}
 
     def analyze(
         self,
@@ -69,6 +104,7 @@ class RootingAnalyzer(modules.RootingAnalyzer):
                 "method must be one of 'lagged_correlation', 'transfer_entropy', "
                 "or 'whitened_correlation'"
             )
+        self.surrogate_report = {}
         if method != "whitened_correlation":
             return super().analyze(
                 data,
@@ -80,7 +116,12 @@ class RootingAnalyzer(modules.RootingAnalyzer):
                 surrogate_method=surrogate_method,
                 correction=correction,
             )
-        run = _WhitenedRun(whitening_max_order, n_surrogates, surrogate_method)
+        run = _WhitenedRun(
+            whitening_max_order,
+            n_surrogates,
+            surrogate_method,
+            fast_circular_surrogates=self.fast_circular_surrogates,
+        )
         result = run.analyze(
             data,
             max_lag=max_lag,
@@ -92,7 +133,140 @@ class RootingAnalyzer(modules.RootingAnalyzer):
             correction=correction,
         )
         result["whitening"] = run.whitened.metadata()
+        self.surrogate_report = run.surrogate_report
         return result
+
+    def _surrogate_statistics(
+        self,
+        data: np.ndarray,
+        observed: np.ndarray,
+        max_lag: int,
+        n_surrogates: int,
+        random_state: Optional[int],
+        method_used: str,
+        surrogate_method: str,
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """Surrogate p-values, through the circular table where it applies.
+
+        Only circular-shift surrogates of lagged correlation take the fast
+        path. Offsets are drawn in the frozen order, the frozen feasibility
+        error is raised unchanged, and data outside
+        :func:`~drr_framework.circular_surrogates.fast_path_supported` keeps
+        the frozen arithmetic.
+        """
+        fast = (
+            self.fast_circular_surrogates
+            and n_surrogates > 0
+            and method_used == "lagged_correlation"
+            and surrogate_method == "circular_shift"
+        )
+        if fast:
+            n_samples, n_variables = data.shape
+            if n_samples < n_variables * (max_lag + 1):
+                raise ValueError(_CIRCULAR_SHIFT_IMPOSSIBLE)
+            fast = fast_path_supported(data[None])
+        if not fast:
+            self.surrogate_report = _frozen_report(n_surrogates)
+            return super()._surrogate_statistics(
+                data=data,
+                observed=observed,
+                max_lag=max_lag,
+                n_surrogates=n_surrogates,
+                random_state=random_state,
+                method_used=method_used,
+                surrogate_method=surrogate_method,
+            )
+
+        rng = np.random.default_rng(random_state)
+        offsets = _draw_offsets(self, n_samples, n_variables, max_lag, n_surrogates, rng)
+
+        def exact(selected: np.ndarray) -> np.ndarray:
+            stack = np.stack([_rolled_columns(data, row) for row in selected])
+            return self._stacked_lagged_correlation_scores(stack, max_lag)
+
+        p_values, adjusted, report = _fast_circular_statistics(
+            data[None], observed, offsets, max_lag, exact, data.size
+        )
+        self.surrogate_report = report
+        return p_values, adjusted
+
+
+def _frozen_report(n_surrogates: int) -> Dict[str, Any]:
+    return {"engine": "frozen", "n_surrogates": int(n_surrogates), "exact_rechecks": 0}
+
+
+def _draw_offsets(
+    analyzer: modules.RootingAnalyzer,
+    n_rows: int,
+    n_variables: int,
+    max_lag: int,
+    n_surrogates: int,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """Every surrogate's offsets, drawn in the order the frozen path draws them."""
+    return np.stack(
+        [
+            analyzer._circular_shift_offsets(n_rows, n_variables, max_lag + 1, rng)
+            for _ in range(n_surrogates)
+        ]
+    )
+
+
+def _rolled_columns(data: np.ndarray, offsets: np.ndarray) -> np.ndarray:
+    """One circular-shift surrogate, built exactly as the frozen path builds it."""
+    surrogate = data.copy()
+    for index, shift in enumerate(offsets):
+        surrogate[:, index] = np.roll(surrogate[:, index], int(shift))
+    return surrogate
+
+
+def _rolled_blocks(blocks: np.ndarray, offsets: np.ndarray) -> np.ndarray:
+    """One circular-shift surrogate of every whitened block, as ``_surrogate`` builds it."""
+    surrogate = np.empty_like(blocks)
+    for index, shift in enumerate(offsets):
+        surrogate[:, :, index] = np.roll(blocks[:, :, index], int(shift), axis=1)
+    return surrogate
+
+
+def _fast_circular_statistics(
+    blocks: np.ndarray,
+    observed: np.ndarray,
+    offsets: np.ndarray,
+    max_lag: int,
+    exact: Callable[[np.ndarray], np.ndarray],
+    entries_per_surrogate: int,
+) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
+    """Frozen p-value formulas applied to table scores and exact rechecks.
+
+    ``exact`` returns the frozen scores of the surrogates whose offsets it is
+    given. It is called only for surrogates that
+    :func:`~drr_framework.circular_surrogates.ambiguous_surrogates` flags, in
+    groups no larger than the frozen batch.
+    """
+    n_surrogates = offsets.shape[0]
+    fast = circular_shift_scores(blocks, offsets, max_lag)
+    recheck = np.flatnonzero(ambiguous_surrogates(fast, observed))
+    scores = fast.scores
+    group = max(1, _EXACT_BATCH_ENTRIES // max(1, entries_per_surrogate))
+    for start in range(0, recheck.size, group):
+        selected = recheck[start : start + group]
+        scores[selected] = exact(offsets[selected])
+
+    off_diagonal = ~np.eye(observed.shape[0], dtype=bool)
+    exceedances = np.sum(scores >= observed, axis=0).astype(float)
+    family_max = np.max(scores[:, off_diagonal], axis=1)
+    max_exceedances = np.sum(family_max[:, None, None] >= observed, axis=0).astype(float)
+    p_values = (exceedances + 1.0) / (n_surrogates + 1.0)
+    adjusted_p_values = (max_exceedances + 1.0) / (n_surrogates + 1.0)
+    np.fill_diagonal(p_values, 1.0)
+    np.fill_diagonal(adjusted_p_values, 1.0)
+    report = {
+        "engine": "circular_fft",
+        "n_surrogates": int(n_surrogates),
+        "exact_rechecks": int(recheck.size),
+        "max_tolerance": float(np.max(fast.tolerance)) if n_surrogates else 0.0,
+    }
+    return p_values, adjusted_p_values, report
 
 
 def _check_rows(
@@ -123,10 +297,18 @@ class _WhitenedRun(modules.RootingAnalyzer):
     the whitened blocks, so each call gets a new instance.
     """
 
-    def __init__(self, max_order: Optional[int], n_surrogates: int, surrogate_method: str):
+    def __init__(
+        self,
+        max_order: Optional[int],
+        n_surrogates: int,
+        surrogate_method: str,
+        fast_circular_surrogates: bool = True,
+    ):
         self.max_order = max_order
         self.n_surrogates = n_surrogates
         self.surrogate_method = surrogate_method
+        self.fast_circular_surrogates = fast_circular_surrogates
+        self.surrogate_report: Dict[str, Any] = _frozen_report(n_surrogates)
         self._whitened: Optional[WhitenedTargets] = None
 
     @property
@@ -182,6 +364,26 @@ class _WhitenedRun(modules.RootingAnalyzer):
         rng = np.random.default_rng(random_state)
         n_variables, n_rows, _ = blocks.shape
         targets = np.arange(n_variables)
+        if (
+            self.fast_circular_surrogates
+            and surrogate_method == "circular_shift"
+            and fast_path_supported(blocks)
+        ):
+            offsets = _draw_offsets(self, n_rows, n_variables, max_lag, n_surrogates, rng)
+
+            def exact(selected: np.ndarray) -> np.ndarray:
+                size = selected.shape[0]
+                stack = np.stack([_rolled_blocks(blocks, row) for row in selected])
+                full = self._stacked_lagged_correlation_scores(
+                    stack.reshape(size * n_variables, n_rows, n_variables), max_lag
+                ).reshape(size, n_variables, n_variables, n_variables)
+                return full[:, targets, :, targets].transpose(1, 2, 0)
+
+            p_values, adjusted_p_values, report = _fast_circular_statistics(
+                blocks, observed, offsets, max_lag, exact, blocks.size
+            )
+            self.surrogate_report = report
+            return p_values, adjusted_p_values
         exceedances = np.zeros_like(observed, dtype=float)
         max_exceedances = np.zeros_like(observed, dtype=float)
         off_diagonal = ~np.eye(n_variables, dtype=bool)

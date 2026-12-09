@@ -1,0 +1,9 @@
+name = "drr_lean"
+version = "0.1.0"
+defaultTargets = ["DrrLean", "FinalCheck"]
+
+[[lean_lib]]
+name = "DrrLean"
+
+[[lean_lib]]
+name = "FinalCheck"

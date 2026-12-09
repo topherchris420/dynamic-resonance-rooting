@@ -68,3 +68,13 @@ See [the design and interpretation limits](../../docs/ROBUSTNESS_BENCHMARK.md).
 `planted_phase_challenge.json` records the seeded, magnitude-matched
 positive and independent control trials for the opt-in hypothesis engine.
 See [design, results, and replay instructions](../../docs/planted-phase-challenge.md).
+
+`circular_surrogates_benchmark.json` records the circular-shift surrogate engine
+against the frozen per-surrogate arithmetic: end-to-end `RootingAnalyzer`
+timings, peak traced memory, exact rechecks and whether every p-value and edge
+is identical, plus a comparison of ways to build the circular cross-correlation
+table, with errors against an extended-precision reference. Timings depend on
+the machine; the identity flags and error magnitudes should not. Regenerate it
+with
+`OMP_NUM_THREADS=1 python scripts/benchmark_circular_surrogates.py --output results/expected/circular_surrogates_benchmark.json`.
+See [the identity, error model and results](../../docs/circular-surrogates.md).

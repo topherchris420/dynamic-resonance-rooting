@@ -143,6 +143,15 @@ by AIC up to `whitening_max_order`, which defaults to
 names the remedy when the filters leave too few rows for `max_lag` and the
 surrogates. [How it works and how it was tested](whitened-rooting.md)
 
+Circular-shift surrogates are scored from one circular cross-correlation table
+instead of rescoring every rolled copy. This is 11–148 times faster in the
+committed benchmark, and the p-values and edges are identical to the frozen
+arithmetic: surrogates whose comparisons fall within a tolerance are recomputed
+exactly. After `analyze`, `surrogate_report` gives `{"engine": "circular_fft" |
+"frozen", "n_surrogates", "exact_rechecks"}` (plus `"max_tolerance"` for the
+fast engine). `RootingAnalyzer(fast_circular_surrogates=False)` keeps the frozen
+arithmetic throughout. [Identity, error model and benchmarks](circular-surrogates.md)
+
 Import the analyzer from `drr_framework`, as above. It is defined in
 `drr_framework.rooting` and rejects an unknown `method`.
 `drr_framework.modules.RootingAnalyzer` is a frozen class that sealed studies hash
