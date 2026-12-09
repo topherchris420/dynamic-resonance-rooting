@@ -132,3 +132,10 @@ files = ["src/drr_framework"]
 ignore_missing_imports = true
 warn_unused_ignores = true
 warn_redundant_casts = true
+
+[[tool.mypy.overrides]]
+# DRR-PERP-ALPHA-001 records this file's SHA-256 in its locked selection and
+# holdout result, so it stays byte-identical. Its crossing_distribution rebinds
+# a list of crossing times to an ndarray, which mypy reports as [assignment].
+module = "drr_framework.finance.eprocess"
+disable_error_code = ["assignment"]
