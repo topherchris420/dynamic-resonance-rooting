@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tolerance, and those whose comparisons fall inside it are recomputed with the
   frozen scorer, so p-values and edges are identical. Benchmarks
   (`scripts/benchmark_circular_surrogates.py`,
-  `results/expected/circular_surrogates_benchmark.json`) show 10–114× faster analyses
+  `results/expected/circular_surrogates_benchmark.json`) show 11–148× faster analyses
   with peak memory down from 12–153 MiB to 0.5–16 MiB. The DRR-WR-001 artifact
   replays byte for byte. `RootingAnalyzer(fast_circular_surrogates=False)` keeps
   the frozen arithmetic, and `modules.RootingAnalyzer` and every pinned file are

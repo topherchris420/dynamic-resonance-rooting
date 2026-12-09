@@ -183,14 +183,14 @@ SciPy 1.18.1, x86-64, one thread):
 
 | n | V | NumPy length n | padded and folded | shipped | worst error / ‖x‖‖y‖ (shipped) |
 |---:|---:|---:|---:|---:|---:|
-| 1009 (prime) | 1 | 0.18 ms | 0.054 ms | 0.056 ms | 5.8e-16 |
-| 1009 (prime) | 8 | 2.9 ms | 1.6 ms | 1.8 ms | 6.2e-16 |
-| 4096 | 8 | 3.5 ms | 9.1 ms | 4.9 ms | 4.5e-16 |
-| 4099 (prime) | 1 | 1.4 ms | 0.27 ms | 0.28 ms | 8.5e-16 |
-| 4099 (prime) | 8 | 12.3 ms | 9.3 ms | 10.7 ms | 7.5e-16 |
+| 1009 (prime) | 1 | 0.17 ms | 0.051 ms | 0.056 ms | 5.8e-16 |
+| 1009 (prime) | 8 | 1.7 ms | 1.1 ms | 1.3 ms | 6.2e-16 |
+| 4096 | 8 | 3.3 ms | 8.8 ms | 4.3 ms | 4.5e-16 |
+| 4099 (prime) | 1 | 1.2 ms | 0.20 ms | 0.29 ms | 8.5e-16 |
+| 4099 (prime) | 8 | 10.9 ms | 8.1 ms | 9.1 ms | 7.5e-16 |
 
 At 5-smooth lengths, length n is faster. At other lengths, padding and folding
-is up to five times faster. All methods have the same accuracy to within a
+is up to six times faster. All methods have the same accuracy to within a
 factor of two. After the identity removed the per-surrogate work, the table
 became up to a third of the fast path's time at a prime length with eight
 channels, so the shipped rule takes the faster route for each length. Padding
@@ -204,13 +204,13 @@ best of three runs, peak memory from `tracemalloc`):
 
 | workload | frozen | fast | speedup | frozen peak | fast peak | exact rechecks | identical |
 |---|---:|---:|---:|---:|---:|---:|---|
-| lagged, n=512 V=3 L=3 S=199 | 0.079 s | 0.008 s | 10× | 11.7 MiB | 0.5 MiB | 0 | yes |
-| lagged, n=1009 V=4 L=4 S=499 | 0.607 s | 0.020 s | 30× | 77.0 MiB | 2.1 MiB | 0 | yes |
-| lagged, n=4096 V=5 L=4 S=199 | 0.869 s | 0.012 s | 75× | 152.5 MiB | 3.8 MiB | 0 | yes |
-| lagged, n=4099 V=8 L=6 S=199 | 1.767 s | 0.031 s | 57× | 151.5 MiB | 16.0 MiB | 0 | yes |
-| lagged, n=16384 V=4 L=8 S=99 | 2.861 s | 0.033 s | 86× | 152.6 MiB | 10.0 MiB | 0 | yes |
-| whitened, n=1013 V=4 L=4 S=199 | 0.885 s | 0.018 s | 50× | 122.9 MiB | 1.4 MiB | 0 | yes |
-| whitened, n=4096 V=5 L=4 S=199 | 4.788 s | 0.042 s | 114× | 153.0 MiB | 3.8 MiB | 0 | yes |
+| lagged, n=512 V=3 L=3 S=199 | 0.064 s | 0.006 s | 11× | 11.7 MiB | 0.5 MiB | 0 | yes |
+| lagged, n=1009 V=4 L=4 S=499 | 0.505 s | 0.016 s | 32× | 77.0 MiB | 2.1 MiB | 0 | yes |
+| lagged, n=4096 V=5 L=4 S=199 | 0.873 s | 0.012 s | 75× | 152.5 MiB | 3.8 MiB | 0 | yes |
+| lagged, n=4099 V=8 L=6 S=199 | 1.841 s | 0.040 s | 46× | 151.5 MiB | 16.0 MiB | 0 | yes |
+| lagged, n=16384 V=4 L=8 S=99 | 2.731 s | 0.038 s | 72× | 152.6 MiB | 10.0 MiB | 0 | yes |
+| whitened, n=1013 V=4 L=4 S=199 | 0.830 s | 0.017 s | 50× | 122.9 MiB | 1.4 MiB | 0 | yes |
+| whitened, n=4096 V=5 L=4 S=199 | 4.541 s | 0.031 s | 148× | 153.0 MiB | 3.8 MiB | 0 | yes |
 
 "Identical" means that `score_matrix`, `effective_lag`, `p_values`,
 `adjusted_p_values`, candidate edges and significant edges are all equal. The

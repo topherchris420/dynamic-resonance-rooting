@@ -144,7 +144,7 @@ names the remedy when the filters leave too few rows for `max_lag` and the
 surrogates. [How it works and how it was tested](whitened-rooting.md)
 
 Circular-shift surrogates are scored from one circular cross-correlation table
-instead of rescoring every rolled copy. This is 10–114 times faster in the
+instead of rescoring every rolled copy. This is 11–148 times faster in the
 committed benchmark, and the p-values and edges are identical to the frozen
 arithmetic: surrogates whose comparisons fall within a tolerance are recomputed
 exactly. After `analyze`, `surrogate_report` gives `{"engine": "circular_fft" |
