@@ -5,6 +5,10 @@ Timing. A signal for holding day ``h`` uses daily bars and funding through day
 working from public archives can seal the day-``h`` target before ``h`` opens. The
 position is traded at the open of ``h`` (the close of ``h - 1``) and held for the day.
 
+Signals use only archives the provider publishes every day: daily bars and the
+hourly premium index. Funding archives appear only after each month ends, so
+funding enters the realized P&L but never a signal.
+
 Returns. A perpetual has no cash leg, so its price return is already an excess
 return. Holding weight ``w`` over day ``h`` earns ``w * (r_h - f_h)``, where ``f_h``
 is the sum of funding rates settled while the position is open: events after the
@@ -52,6 +56,8 @@ KAPPAS = (0.5, 0.2)
 WARMUP_DAYS = 30
 HAC_LAGS = 10
 FUNDING_TOLERANCE_MS = 300_000
+PREMIUM_MIN_HOURS = 12
+PREMIUM_SUPERSET = 60
 DAY_MS = 86_400_000
 #: Stablecoin and fiat bases: their perpetuals carry no directional risk to rank.
 EXCLUDED_BASES = frozenset(
@@ -78,6 +84,7 @@ class Panel:
     close: np.ndarray
     volume: np.ndarray
     funding: np.ndarray
+    premium: np.ndarray
 
     @property
     def price_returns(self) -> np.ndarray:
@@ -106,15 +113,50 @@ def funding_day(calc_time_ms: np.ndarray) -> np.ndarray:
     return (np.asarray(calc_time_ms, dtype=np.int64) - FUNDING_TOLERANCE_MS) // DAY_MS
 
 
+def _read(path):
+    with gzip.open(path, "rb") as stream:
+        return pd.read_csv(
+            io.BytesIO(stream.read()),
+            dtype={"symbol": str, "date": str},
+            float_precision="round_trip",
+        )
+
+
+def close_eligible(close: np.ndarray) -> np.ndarray:
+    """``(days, symbols)``: 121 consecutive closes end on each day."""
+    counts = np.vstack([np.zeros(close.shape[1], np.int64), np.isfinite(close).cumsum(0)])
+    ok = np.zeros(close.shape, bool)
+    ok[CLOSES - 1 :] = (counts[CLOSES:] - counts[:-CLOSES]) == CLOSES
+    return ok
+
+
+def premium_superset(bars: pd.DataFrame) -> List[str]:
+    """Symbols ever among the 60 most liquid close-eligible perpetuals.
+
+    The universe takes 30 of these, so premium-index archives are needed only for
+    this superset. :class:`SignalBook` checks that the superset sufficed.
+    """
+    bars = bars[~bars.symbol.str[:-4].isin(EXCLUDED_BASES)]
+    close = bars.pivot(index="date", columns="symbol", values="close")
+    volume = bars.pivot(index="date", columns="symbol", values="quote_volume")
+    dates = pd.date_range(close.index.min(), close.index.max(), freq="D").strftime("%Y-%m-%d")
+    close, volume = close.reindex(dates), volume.reindex(dates)
+    ok = close_eligible(close.to_numpy(float))
+    liquid = volume.rolling(VOLUME_DAYS, min_periods=VOLUME_DAYS).median().to_numpy()
+    liquid = np.where(ok & np.isfinite(liquid), liquid, -np.inf)
+    rank = (-liquid).argsort(axis=1, kind="stable").argsort(axis=1, kind="stable")
+    chosen = (rank < PREMIUM_SUPERSET) & np.isfinite(liquid)
+    return sorted(close.columns[chosen.any(axis=0)])
+
+
 def load_panel(data_dir, through=None) -> Panel:
-    """Build the panel from a fetched vintage (``bars.csv.gz`` and ``funding.csv.gz``)."""
+    """Build the panel from a fetched vintage (bars, funding and premium files)."""
     from pathlib import Path
 
     data_dir = Path(data_dir)
-    with gzip.open(data_dir / "bars.csv.gz", "rb") as stream:
-        bars = pd.read_csv(io.BytesIO(stream.read()), dtype={"symbol": str})
-    with gzip.open(data_dir / "funding.csv.gz", "rb") as stream:
-        events = pd.read_csv(io.BytesIO(stream.read()), dtype={"symbol": str})
+    bars = _read(data_dir / "bars.csv.gz")
+    events = _read(data_dir / "funding.csv.gz")
+    premium_rows = _read(data_dir / "premium.csv.gz")
     bars = bars[~bars.symbol.str[:-4].isin(EXCLUDED_BASES)]
     if through is not None:
         bars = bars[bars.date <= str(through)]
@@ -139,10 +181,14 @@ def load_panel(data_dir, through=None) -> Panel:
         .f.sum()
     )
     funding[sums.index.get_level_values(0), sums.index.get_level_values(1)] = sums.to_numpy()
+    premium_rows = premium_rows[premium_rows.hours >= PREMIUM_MIN_HOURS]
+    premium = premium_rows.pivot(index="date", columns="symbol", values="mean_premium")
+    premium.index = pd.DatetimeIndex(premium.index)
+    premium = premium.reindex(index=dates, columns=symbols).to_numpy(float)
     values = close.to_numpy(float)
     if (values[np.isfinite(values)] <= 0).any():
         raise ValueError("Nonpositive close price")
-    return Panel(dates, symbols, values, volume.to_numpy(float), funding)
+    return Panel(dates, symbols, values, volume.to_numpy(float), funding, premium)
 
 
 def normalized_ranks(values: np.ndarray) -> np.ndarray:
@@ -187,16 +233,15 @@ class SignalBook:
 
     def __init__(self, panel: Panel):
         self.panel = panel
-        finite = np.isfinite(panel.close).astype(np.int64)
-        self._close_count = np.vstack([np.zeros(len(panel.symbols), np.int64), finite.cumsum(0)])
-        has_funding = np.isfinite(panel.funding).astype(np.int64)
-        self._funding_count = np.vstack(
-            [np.zeros(len(panel.symbols), np.int64), has_funding.cumsum(0)]
+        self._close_ok = close_eligible(panel.close)
+        has_premium = np.isfinite(panel.premium).astype(np.int64)
+        self._premium_count = np.vstack(
+            [np.zeros(len(panel.symbols), np.int64), has_premium.cumsum(0)]
         )
         self._median_volume = (
             pd.DataFrame(panel.volume).rolling(VOLUME_DAYS, min_periods=VOLUME_DAYS).median()
         ).to_numpy()
-        self._net = panel.net_returns
+        self._returns = panel.price_returns
         self._cache: Dict[int, DaySignal] = {}
 
     def _window_count(self, counts, t, days):
@@ -205,10 +250,16 @@ class SignalBook:
     def eligible(self, t: int) -> np.ndarray:
         if t + 1 < CLOSES:
             return np.zeros(len(self.panel.symbols), bool)
-        ok = self._window_count(self._close_count, t, CLOSES) == CLOSES
-        ok &= self._window_count(self._funding_count, t, CARRY_DAYS) == CARRY_DAYS
-        ok &= np.isfinite(self._median_volume[t])
-        return ok
+        ok = self._close_ok[t] & np.isfinite(self._median_volume[t])
+        return ok & (self._window_count(self._premium_count, t, CARRY_DAYS) == CARRY_DAYS)
+
+    def _superset_sufficed(self, t: int, members: np.ndarray) -> None:
+        """Every close-eligible symbol more liquid than the last member has premium data."""
+        liquid = np.where(self._close_ok[t], self._median_volume[t], np.nan)
+        floor = liquid[members].min()
+        richer = np.flatnonzero(np.nan_to_num(liquid, nan=-np.inf) >= floor)
+        if len(richer) > PREMIUM_SUPERSET:
+            raise ValueError("Premium superset too small for this universe")
 
     def signal(self, t: int) -> DaySignal:
         if t in self._cache:
@@ -221,15 +272,16 @@ class SignalBook:
         liquidity = self._median_volume[t, candidates_]
         order = np.lexsort((candidates_, -liquidity))
         members = candidates_[order[:UNIVERSE]]
+        self._superset_sufficed(t, members)
         n = len(members)
-        returns = self._net[t - CLOSES + 2 : t + 1, members]  # 120 daily net returns
-        funding = self.panel.funding[t - CARRY_DAYS + 1 : t + 1, members]
+        returns = self._returns[t - CLOSES + 2 : t + 1, members]  # 120 daily price returns
+        premium = self.panel.premium[t - CARRY_DAYS + 1 : t + 1, members]
         close = self.panel.close
         momentum = close[t, members] / close[t - MOMENTUM_DAYS, members] - 1.0
         relative = returns - returns.mean(axis=1, keepdims=True)
         whitened = whiten_targets(relative, max_order=WHITEN_ORDER)
         raw = {
-            "carry": -funding.mean(axis=0),
+            "carry": -premium.mean(axis=0),
             "momentum": momentum,
             "drr": np.array([peer_score(whitened.blocks[j], j) for j in range(n)]),
         }
@@ -297,11 +349,18 @@ class BookResult:
     missing_funding_positions: int
 
 
-def run_book(panel: Panel, targets: np.ndarray, first_day: int, cost_bps: float) -> BookResult:
+def run_book(
+    panel: Panel,
+    targets: np.ndarray,
+    first_day: int,
+    cost_bps: float,
+    liquidate_at_end: bool = True,
+) -> BookResult:
     """Trade from drifted holdings to each day's target; start in cash, liquidate at end.
 
     A name with no bar on the holding day cannot be held: its target is set to
-    zero and it is exited at the previous close.
+    zero and it is exited at the previous close. An all-NaN target row (a missed
+    forward record) holds the drifted book.
     """
     rate = cost_bps / 10_000.0
     n_days, n_assets = targets.shape
@@ -314,7 +373,8 @@ def run_book(panel: Panel, targets: np.ndarray, first_day: int, cost_bps: float)
     forced = missing = 0
     for day in range(n_days):
         tradable = np.isfinite(price[day])
-        target = np.where(tradable, targets[day], 0.0)
+        wanted = held if np.isnan(targets[day]).all() else targets[day]
+        target = np.where(tradable, wanted, 0.0)
         forced += int(np.count_nonzero(~tradable & (held != 0)))
         missing += int(np.count_nonzero((target != 0) & ~np.isfinite(funding[day])))
         fee = _solve_fee(target, held, rate)
@@ -335,7 +395,7 @@ def run_book(panel: Panel, targets: np.ndarray, first_day: int, cost_bps: float)
         out["gx"][day] = np.abs(target).sum()
         out["nx"][day] = target.sum()
         held = target * (1.0 + r) / growth
-    exit_turnover = float(np.abs(held).sum())
+    exit_turnover = float(np.abs(held).sum()) if liquidate_at_end else 0.0
     terminal = 1.0 + out["net"][-1]
     out["net"][-1] = terminal * (1.0 - rate * exit_turnover) - 1.0
     out["turnover"][-1] += terminal * exit_turnover

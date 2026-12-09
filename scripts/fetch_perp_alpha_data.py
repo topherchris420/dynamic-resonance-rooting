@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Fetch Binance USD-M perpetual daily bars and funding events for DRR-PERP-ALPHA-001.
+"""Fetch Binance USD-M perpetual bars, funding and premium index for DRR-PERP-ALPHA-001.
 
 Every archive is checked against the provider's published SHA-256 before it is
 parsed. Delisted contracts stay in the provider's archive under their original
-symbol, so the panel is free of survivorship by listing. A vintage is written once:
-the output directory must not exist.
+symbol, so the panel is free of survivorship by listing. Daily bars and funding
+are fetched for every USDT perpetual; the hourly premium index only for the
+liquidity superset that can enter the universe (see
+``drr_framework.finance.perp_alpha.premium_superset``). A vintage is written once:
+the output directory must not exist, and ``--premium-only`` adds the premium file
+to a vintage that lacks one.
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ BUCKET = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"
 FILES = "https://data.binance.vision/"
 KLINES = "data/futures/um/{period}/klines/{symbol}/1d/"
 FUNDING = "data/futures/um/monthly/fundingRate/{symbol}/"
+PREMIUM = "data/futures/um/{period}/premiumIndexKlines/{symbol}/1h/"
 FIRST_MONTH = "2020-01"
 UTC = dt.timezone.utc
 
@@ -117,6 +122,28 @@ def parse_funding(job):
     return rows, source
 
 
+def parse_premium(job):
+    """Mean of the hourly premium-index closes in each UTC day, with the hour count."""
+    symbol, key = job
+    text, source = verified(key)
+    hours = {}
+    for fields in csv.reader(io.StringIO(text)):
+        if not fields or fields[0] == "open_time":
+            continue
+        if len(fields) != 12:
+            raise ValueError(f"Bad premium schema in {key}")
+        start = int(fields[0])
+        unit = 1_000_000 if start >= 10**15 else 1000
+        if start % (3600 * unit) or start // unit in hours:
+            raise ValueError(f"Irregular or duplicate hourly bar in {key}")
+        hours[start // unit] = float(fields[4])
+    days = {}
+    for second, value in sorted(hours.items()):
+        days.setdefault(dt.datetime.fromtimestamp(second, UTC).date().isoformat(), []).append(value)
+    rows = [(d, symbol, format(sum(v) / len(v), ".12g"), len(v)) for d, v in days.items()]
+    return rows, source
+
+
 def month_range(first, last):
     year, month = map(int, first.split("-"))
     out = []
@@ -126,8 +153,8 @@ def month_range(first, last):
     return out
 
 
-def plan(symbols, through, pool):
-    """Monthly archives for complete months; daily archives for a partial final month."""
+def windows(through):
+    """Months covered by monthly archives, and days of a partial final month."""
     last_day = dt.date.fromisoformat(through)
     month_end = calendar.monthrange(last_day.year, last_day.month)[1] == last_day.day
     full_through = through[:7] if month_end else month_range(FIRST_MONTH, through[:7])[-2]
@@ -137,24 +164,89 @@ def plan(symbols, through, pool):
         if month_end
         else [(last_day.replace(day=d)).isoformat() for d in range(1, last_day.day + 1)]
     )
+    return wanted, partial
+
+
+def archive_keys(template, symbol, marker, wanted, partial):
+    keys = [
+        k
+        for k in listing(template.format(period="monthly", symbol=symbol), delimiter=False)
+        if k.endswith(".zip") and k.rsplit(marker, 1)[1][:7] in wanted
+    ]
+    if partial:
+        daily = template.format(period="daily", symbol=symbol)
+        have = {k.rsplit(marker, 1)[1][:10] for k in listing(daily, False) if k.endswith(".zip")}
+        keys += [daily + f"{symbol}{marker}{d}.zip" for d in partial if d in have]
+    return sorted(keys)
+
+
+def encode(header, rows):
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(header)
+    writer.writerows(rows)
+    return stream.getvalue().encode()
+
+
+def digest_sources(sources):
+    return hashlib.sha256(
+        json.dumps(sources, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+
+
+def add_premium(output_dir: Path, through: str, workers: int) -> dict:
+    """Write ``premium.csv.gz`` for the liquidity superset of an existing vintage."""
+    import pandas as pd
+
+    from drr_framework.finance.perp_alpha import PREMIUM_SUPERSET, premium_superset
+
+    if (output_dir / "premium.csv.gz").exists():
+        raise SystemExit("Premium file already exists; never overwrite a vintage.")
+    with gzip.open(output_dir / "bars.csv.gz", "rb") as stream:
+        bars = pd.read_csv(io.BytesIO(stream.read()), dtype={"symbol": str, "date": str})
+    if bars.date.max() != through:
+        raise ValueError("--through must equal the vintage's last bar date")
+    symbols = premium_superset(bars)
+    wanted, partial = windows(through)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        keys = pool.map(lambda s: archive_keys(PREMIUM, s, "-1h-", wanted, partial), symbols)
+        jobs = [(s, k) for s, ks in zip(symbols, keys) for k in ks]
+        rows, sources = [], []
+        for found, source in pool.map(parse_premium, jobs):
+            rows.extend(r for r in found if r[0] <= through)
+            sources.append(source)
+    rows.sort(key=lambda r: (r[1], r[0]))
+    if len({(r[1], r[0]) for r in rows}) != len(rows):
+        raise ValueError("Duplicate symbol-date premium rows across archives")
+    payload = encode(["date", "symbol", "mean_premium", "hours"], rows)
+    with gzip.GzipFile(output_dir / "premium.csv.gz", "wb", mtime=0) as stream:
+        stream.write(payload)
+    sources.sort(key=lambda s: s["key"])
+    manifest = {
+        "retrieved_utc": dt.datetime.now(UTC).isoformat(timespec="seconds"),
+        "through": through,
+        "superset_rule": f"Symbols ever among the {PREMIUM_SUPERSET} most liquid close-eligible perpetuals",
+        "symbols": symbols,
+        "rows": len(rows),
+        "sha256": hashlib.sha256(payload).hexdigest(),
+        "sources_sha256": digest_sources(sources),
+        "normalization": "UTC date, symbol, mean of hourly 1h premium-index closes in that day "
+        "(12 significant digits), number of hours; sorted by symbol then date; LF CSV, gzip mtime 0.",
+    }
+    (output_dir / "premium_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    (output_dir / "premium_sources.json").write_text(json.dumps(sources, indent=1) + "\n")
+    return {k: manifest[k] for k in ("through", "rows", "sha256")} | {"symbols": len(symbols)}
+
+
+def plan(symbols, through, pool):
+    """Monthly archives for complete months; daily archives for a partial final month."""
+    wanted, partial = windows(through)
 
     def keys_for(symbol):
-        monthly = listing(KLINES.format(period="monthly", symbol=symbol), delimiter=False)
-        bars = [k for k in monthly if k.endswith(".zip") and k.rsplit("-1d-", 1)[1][:7] in wanted]
-        funding = [
-            k
-            for k in listing(FUNDING.format(symbol=symbol), delimiter=False)
-            if k.endswith(".zip") and k.rsplit("-fundingRate-", 1)[1][:7] in wanted
-        ]
-        if partial:
-            daily = listing(KLINES.format(period="daily", symbol=symbol), delimiter=False)
-            have = {k.rsplit("-1d-", 1)[1][:10] for k in daily if k.endswith(".zip")}
-            bars += [
-                KLINES.format(period="daily", symbol=symbol) + f"{symbol}-1d-{d}.zip"
-                for d in partial
-                if d in have
-            ]
-        return symbol, sorted(bars), sorted(funding)
+        bars = archive_keys(KLINES, symbol, "-1d-", wanted, partial)
+        # Funding is archived by month only.
+        funding = archive_keys(FUNDING, symbol, "-fundingRate-", wanted, [])
+        return symbol, bars, funding
 
     return list(pool.map(keys_for, symbols)), partial
 
@@ -164,7 +256,11 @@ def main():
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--through", required=True, help="Last UTC date to include, YYYY-MM-DD")
     parser.add_argument("--workers", type=int, default=24)
+    parser.add_argument("--premium-only", action="store_true")
     args = parser.parse_args()
+    if args.premium_only:
+        print(json.dumps(add_premium(args.output_dir, args.through, args.workers)))
+        return
     if args.output_dir.exists():
         raise SystemExit("Output already exists; use a new directory, never overwrite a vintage.")
     dt.date.fromisoformat(args.through)
@@ -194,13 +290,6 @@ def main():
     if len({(r[1], r[0]) for r in bars}) != len(bars):
         raise ValueError("Duplicate symbol-date bars across archives")
 
-    def encode(header, rows):
-        stream = io.StringIO(newline="")
-        writer = csv.writer(stream, lineterminator="\n")
-        writer.writerow(header)
-        writer.writerows(rows)
-        return stream.getvalue().encode()
-
     bar_bytes = encode(["date", "symbol", "open", "close", "quote_volume"], bars)
     funding_bytes = encode(["symbol", "calc_time_ms", "interval_hours", "rate"], funding)
     args.output_dir.mkdir(parents=True)
@@ -216,9 +305,7 @@ def main():
         "symbols_listed": len(symbols),
         "bars": {"rows": len(bars), "sha256": hashlib.sha256(bar_bytes).hexdigest()},
         "funding": {"rows": len(funding), "sha256": hashlib.sha256(funding_bytes).hexdigest()},
-        "sources_sha256": hashlib.sha256(
-            json.dumps(sources, sort_keys=True, separators=(",", ":")).encode()
-        ).hexdigest(),
+        "sources_sha256": digest_sources(sources),
         "normalization": "Bars: UTC date, symbol, original open/close/quote-volume strings, "
         "sorted by symbol then date. Funding: symbol, calc_time in ms, interval hours, rate, "
         "sorted by symbol then time. LF CSV, gzip with mtime 0; digests are of the CSV bytes.",
@@ -226,6 +313,7 @@ def main():
     (args.output_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     (args.output_dir / "sources.json").write_text(json.dumps(sources, indent=1) + "\n")
     print(json.dumps({k: manifest[k] for k in ("through", "symbols_listed", "bars", "funding")}))
+    print(json.dumps(add_premium(args.output_dir, args.through, args.workers)))
 
 
 if __name__ == "__main__":

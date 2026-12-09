@@ -20,22 +20,22 @@ def synthetic_panel(days=320, n=24, seed=0, late_listing=True):
     close = 100 * np.cumprod(1 + returns, axis=0)
     volume = np.exp(rng.normal(20, 1, (days, n))) * np.linspace(2, 1, n)
     funding = rng.normal(1e-4, 3e-4, (days, n))
+    premium = funding / 3 + rng.normal(0, 1e-4, (days, n))
     if late_listing:
-        close[:150, -1] = np.nan
-        volume[:150, -1] = np.nan
-        funding[:150, -1] = np.nan
+        for array in (close, volume, funding, premium):
+            array[:150, -1] = np.nan
     symbols = tuple(["BTCUSDT"] + [f"C{i:02d}USDT" for i in range(1, n)])
-    return pa.Panel(dates, symbols, close, volume, funding)
+    return pa.Panel(dates, symbols, close, volume, funding, premium)
 
 
 def write_vintage(panel, path):
-    bars, events = [], []
+    bars, events, premium = [], [], []
     for j, symbol in enumerate(panel.symbols):
         for t, date in enumerate(panel.dates):
             if np.isfinite(panel.close[t, j]):
-                bars.append(
-                    (date.date().isoformat(), symbol, 1.0, panel.close[t, j], panel.volume[t, j])
-                )
+                day = date.date().isoformat()
+                bars.append((day, symbol, 1.0, panel.close[t, j], panel.volume[t, j]))
+                premium.append((day, symbol, repr(float(panel.premium[t, j])), 24))
                 # Three events whose settlement belongs to holding day t.
                 day_ms = int(date.value // 1_000_000)
                 for k, offset in enumerate((8, 16, 24)):
@@ -46,6 +46,7 @@ def write_vintage(panel, path):
     for name, header, rows in (
         ("bars.csv.gz", "date,symbol,open,close,quote_volume", bars),
         ("funding.csv.gz", "symbol,calc_time_ms,interval_hours,rate", events),
+        ("premium.csv.gz", "date,symbol,mean_premium,hours", premium),
     ):
         text = header + "\n" + "\n".join(",".join(map(str, r)) for r in rows) + "\n"
         with gzip.open(path / name, "wb") as stream:
@@ -71,6 +72,39 @@ def test_load_panel_round_trip(tmp_path):
     assert loaded.symbols == panel.symbols
     np.testing.assert_allclose(loaded.close, panel.close)
     np.testing.assert_allclose(loaded.funding, panel.funding, atol=1e-15)
+    np.testing.assert_allclose(loaded.premium, panel.premium, rtol=1e-15)
+
+
+def test_premium_superset_covers_the_most_liquid_eligible_symbols():
+    panel = synthetic_panel(days=200, n=70, late_listing=False)
+    panel.volume[:] = np.linspace(2e9, 1e9, 70)
+    rows = [
+        (d.date().isoformat(), s, panel.close[t, j], panel.volume[t, j])
+        for j, s in enumerate(panel.symbols)
+        for t, d in enumerate(panel.dates)
+    ]
+    bars = pd.DataFrame(rows, columns=["date", "symbol", "close", "quote_volume"])
+    chosen = pa.premium_superset(bars)
+    assert chosen == sorted(panel.symbols[: pa.PREMIUM_SUPERSET])
+    book = pa.SignalBook(panel)
+    assert set(np.asarray(panel.symbols)[book.signal(180).members]) <= set(chosen)
+
+
+def test_carry_ranks_low_premium_highest():
+    book = pa.SignalBook(synthetic_panel())
+    t = 220
+    day = book.signal(t)
+    premium = book.panel.premium[t - pa.CARRY_DAYS + 1 : t + 1, day.members].mean(axis=0)
+    assert np.argmax(day.ranks["carry"]) == np.argmin(premium)
+
+
+def test_signals_never_read_funding():
+    panel = synthetic_panel()
+    other = synthetic_panel()
+    other.funding[:] = np.random.default_rng(3).normal(0, 0.01, other.funding.shape)
+    a = pa.target_path(pa.SignalBook(panel), ("carry", "momentum", "drr"), 0.5, 200, 240)
+    b = pa.target_path(pa.SignalBook(other), ("carry", "momentum", "drr"), 0.5, 200, 240)
+    np.testing.assert_array_equal(a, b)
 
 
 def test_universe_is_point_in_time_and_requires_history():
@@ -87,7 +121,7 @@ def test_desired_book_is_beta_hedged_and_volatility_targeted():
     book = pa.SignalBook(synthetic_panel())
     t = 250
     day = book.signal(t)
-    returns = book.panel.net_returns[t - pa.RISK_DAYS + 1 : t + 1, day.members]
+    returns = book.panel.price_returns[t - pa.RISK_DAYS + 1 : t + 1, day.members]
     market = returns.mean(axis=1)
     for w in day.desired.values():
         assert np.abs(w).sum() <= pa.MAX_GROSS + 1e-12
@@ -105,6 +139,7 @@ def test_future_data_cannot_change_past_targets_or_returns():
     rng = np.random.default_rng(9)
     changed.close[cut + 1 :] *= np.exp(rng.normal(0, 0.2, changed.close[cut + 1 :].shape))
     changed.funding[cut + 1 :] += 0.01
+    changed.premium[cut + 1 :] += 0.01
     changed.volume[cut + 1 :] *= 50
     first, last = 200, 300
     subset, kappa = ("carry", "momentum", "drr"), 0.5
