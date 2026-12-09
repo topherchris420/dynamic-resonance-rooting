@@ -6,9 +6,16 @@ The project also asks a harder question in public: **when does that structure im
 
 [Try it in your browser](https://dynamic-resonance-rooting.vercel.app/#lab) · [Analyze your own CSV](#quick-start) · [What the evidence says](#what-the-evidence-says) · [Read the paper](paper/drr-v3/main.pdf)
 
-[![Where It Starts, a 55-second film about DRR, playing silently. Select it to watch with sound.](assets/film/drr-where-it-starts-preview.webp)](assets/film/drr-where-it-starts.mp4)
+<a id="film"></a>
+<a id="film-the-mathematics-of-where"></a>
 
-**Where It Starts** (55 s). The preview above plays silently; [watch with sound](assets/film/drr-where-it-starts.mp4). An ink rhythm on a notebook page becomes a pond, ripples show which lily pad moves first, and the camera sinks to the roots, where 99 chance connections are sketched and erased before the real one is inked. Then it pulls back to the desk. Every figure in it comes from this README. [Web copy](https://dynamic-resonance-rooting.vercel.app/assets/film/drr-where-it-starts.mp4) · [Source](assets/film/ad/index.html)
+[![Play The Holdout Bell. A clay researcher rings too early, two signals tangle, and a forecast is sealed.](assets/film/the-holdout-bell-preview.webp)](https://dynamic-resonance-rooting.vercel.app/assets/film/the-holdout-bell.html)
+
+**The Holdout Bell** · 60 seconds · [Watch with sound and English captions](https://dynamic-resonance-rooting.vercel.app/assets/film/the-holdout-bell.html) · [Repository MP4](assets/film/the-holdout-bell.mp4)
+
+Two clay caterpillars hide a two-sample delay in their tangled tails. DRR finds it in a planted experiment. Does that earn the signal a place in a portfolio? The film follows the signal through a historical test on 30 U.S. industries, then opens the public receipt for January 2027.
+
+[Planted-edge benchmark](docs/whitened-rooting.md) · [Historical test and replay](experiments/alpha_validation/README.md) · [Timestamped January forecast](https://github.com/topherchris420/dynamic-resonance-rooting/blob/75a9b18a470c21b819d6ee6c7f537e2a3968de83/experiments/alpha_validation/forecasts/2027-01.json)
 
 ## Quick start
 
@@ -202,18 +209,6 @@ Two tests from the Quant Lab audit show how an apparently plausible backtest can
 | Competing explanations and measurements at different scales | [Competing Hypothesis Engine](docs/competing-hypotheses.md) · [Scope resolution](docs/scope-resolution.md) |
 | Experimental mathematics | [Phase and harmonic coupling](docs/resonance-math-report.md) · [Mellin hidden-mode recovery](docs/mellin-recovery-benchmark.md) |
 | Lead–lag between signals with strong memory or rhythm | [Whitened rooting](docs/whitened-rooting.md) · [Live lab comparison](https://dynamic-resonance-rooting.vercel.app/#lab) |
-
-<a id="film"></a>
-<a id="film-the-mathematics-of-where"></a>
-
-<details>
-<summary>Project film · The Mathematics of Where</summary>
-
-[![Play The Mathematics of Where, a one-minute introduction to the project](assets/film/the-mathematics-of-where-poster.jpg)](https://dynamic-resonance-rooting.vercel.app/assets/film/the-mathematics-of-where-60s.mp4)
-
-[Watch with sound](https://dynamic-resonance-rooting.vercel.app/assets/film/the-mathematics-of-where-60s.mp4) · [Repository copy](assets/film/the-mathematics-of-where-60s.mp4)
-
-</details>
 
 ## Installation and development
 
