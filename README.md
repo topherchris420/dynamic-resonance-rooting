@@ -9,13 +9,13 @@ The project also asks a harder question in public: **when does that structure im
 <a id="film"></a>
 <a id="film-the-mathematics-of-where"></a>
 
-**We made DRR faster. Then we opened a market holdout. Here’s what earned a bell ring, and what didn’t.**
+**The Alpha Audition** · A one-minute film from Vers3Dynamics
 
-[![Watch The Holdout Bell. Punched cards tumble toward a brass bell as two clay researchers race their clocks.](assets/film/the-holdout-bell-preview.webp)](https://dynamic-resonance-rooting.vercel.app/assets/film/the-holdout-bell.html)
+[![Watch The Alpha Audition. A clay contestant presents its backtest to three skeptical judges in a miniature theater.](assets/film/the-alpha-audition-preview.webp)](https://dynamic-resonance-rooting.vercel.app/assets/film/the-alpha-audition.html)
 
-**The Holdout Bell · The Clockwork Cut** · 60 seconds · [Watch with sound and English captions](https://dynamic-resonance-rooting.vercel.app/assets/film/the-holdout-bell.html) · [Repository MP4](assets/film/the-holdout-bell.mp4)
+A contestant arrives with a beautiful backtest. The judges pull the lever marked *Unseen Data*. From tangled signal memory to a sealed January forecast, every act faces a different test.
 
-One stack of punched cards, two tangled caterpillars and 199 ways to shift a signal. Watch the clocks race. On the five-channel whitened benchmark, the circular-table scorer finished in 0.031 seconds and the frozen scorer in 4.541, with identical p-values and edges. The full synthetic study took 32.5 seconds to replay, down from 37.9. Then the researchers open the perpetual-futures holdout. All three gates failed.
+[Watch with sound and English captions](https://dynamic-resonance-rooting.vercel.app/assets/film/the-alpha-audition.html) · [Repository MP4](assets/film/the-alpha-audition.mp4) · [Previous film, The Holdout Bell · The Clockwork Cut](https://dynamic-resonance-rooting.vercel.app/assets/film/the-holdout-bell.html)
 
 [Timing and replay measurements](docs/circular-surrogates.md#validation-and-measured-results) · [Planted-delay study](docs/whitened-rooting.md) · [Perpetual-futures holdout](experiments/perp_alpha/README.md) · [Sealed January forecast](https://github.com/topherchris420/dynamic-resonance-rooting/blob/75a9b18a470c21b819d6ee6c7f537e2a3968de83/experiments/alpha_validation/forecasts/2027-01.json)
 
