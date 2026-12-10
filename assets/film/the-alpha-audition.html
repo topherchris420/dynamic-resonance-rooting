@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b201f">
+<title>The Alpha Audition | Dynamic Resonance Rooting</title>
+<meta name="description" content="A one-minute puppet film by Vers3Dynamics. Step inside a tiny theatre where signals audition for a place in quantitative research.">
+<style>
+* { box-sizing: border-box }
+:root { color-scheme: dark; background: #1b201f; color: #fff2d7; font: 1rem/1.55 system-ui, sans-serif }
+body { margin: 0 }
+main { max-width: 72rem; margin: auto; padding: clamp(1rem,4vw,3.5rem) }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem 2rem; flex-wrap: wrap; border-top: 2px solid #d7b77e; padding: .7rem 0 1rem }
+h1, h2 { font-family: Georgia,serif; font-weight: normal; line-height: 1.05 }
+h1 { font-size: clamp(2.3rem,6.2vw,5rem); letter-spacing: -.055em; margin: .18em 0 0 }
+header p { margin: 0; color: #e3c99d }
+video { display: block; width: 100%; aspect-ratio: 16/9; background: #0f1312; object-fit: contain }
+video::cue { color: #fff; background-color: rgba(19,24,22,.92); font-family: system-ui,sans-serif }
+.readout { display:none }
+a { color: #f1cf92; text-underline-offset: .22em }
+a:focus-visible,summary:focus-visible,video:focus-visible { outline: 3px solid #f1cf92; outline-offset: 3px }
+nav { display: flex; flex-wrap: wrap; gap: .55rem 1.35rem; padding: .9rem 0; border-bottom: 1px solid #646459 }
+.intro { font: 1.25rem/1.5 Georgia,serif; max-width: 53rem }
+h2 { font-size: 1.9rem; margin: .5rem 0 }
+section { margin-top: 2rem }
+dl { display:grid; grid-template-columns: minmax(9rem,1fr) 3fr; gap: 0 1rem; margin: 1rem 0 }
+dt,dd { border-top: 1px solid #535950; padding: .75rem 0; margin: 0 }
+dt { color: #e3c99d; font-weight: 600 }
+summary { cursor:pointer; padding: .65rem 0 }
+details p { max-width: 50rem }
+footer { border-top:1px solid #646459; margin-top:1.4rem; padding-top:1rem }
+@media(max-width: 42rem) {
+  video::cue { font-size: clamp(12px,3.25vw,17px) }
+  .readout:not(:empty) { display:block; margin:.6rem 0 .2rem; padding:.65rem .85rem; border-left:3px solid #d7b77e; background:#272c28; line-height:1.45 }
+  dl { display:block } dt { padding-bottom:.15rem } dd { border:0; padding-top:0 }
+  header { display:block } header p { margin-top:.5rem }
+}
+</style>
+</head>
+<body>
+<main>
+<header><h1>The Alpha Audition</h1><p>Vers3Dynamics &nbsp;·&nbsp; 1 minute &nbsp;·&nbsp; English</p></header>
+<video controls playsinline preload="metadata" poster="the-alpha-audition-poster.jpg" aria-label="The Alpha Audition, with English captions">
+  <source src="the-alpha-audition.mp4" type="video/mp4">
+  <track kind="captions" srclang="en" label="English" src="the-alpha-audition.en.vtt" default>
+  <a href="the-alpha-audition.mp4">Download the film</a>
+</video>
+<p class="readout" aria-label="Evidence shown in the current scene"></p>
+<nav aria-label="Film and laboratory"><a href="../../index.html#lab">Try the interactive lab</a><a href="the-alpha-audition.mp4" download>Download MP4</a><a href="the-alpha-audition.en.vtt" download>English captions</a><a href="the-holdout-bell.html">Watch The Holdout Bell</a></nav>
+<p class="intro">An applicant turns up with an impeccable backtest. The judges have brought unseen data. A short film about Dynamic Resonance Rooting, developed by Christopher Woodyard at Vers3Dynamics.</p>
+<section aria-labelledby="program"><h2 id="program">The research behind the audition</h2>
+<dl>
+<dt>Planted delay</dt><dd>In 200 paired synthetic trials with AR(1) memory of 0.95, lagged correlation recovered the planted edge and its two-sample delay 39 times. Whitened correlation recovered it 200 times. <a href="https://github.com/topherchris420/dynamic-resonance-rooting/blob/main/results/expected/whitened_rooting_study.md">Preregistered study results</a></dd>
+<dt>Surrogate scoring</dt><dd>Five whitened channels, 4,096 samples, four lags and 199 circular shifts. Frozen and optimized scoring took 4.541 and 0.031 seconds, with identical p-values and detected edges. The reported speedup was 148× for this workload. The full planted-edge study replay took 32.5 seconds, down from 37.9. <a href="https://github.com/topherchris420/dynamic-resonance-rooting/blob/main/docs/circular-surrogates.md#validation-and-measured-results">Timing and replay measurements</a></dd>
+<dt>Futures holdout</dt><dd>The selected carry-plus-DRR candidate returned −2.3% per year net in the historical perpetual-futures simulation and missed all three registered gates. The simulation included fees, spread and slippage in its trading-cost assumption and accounted separately for archived funding. <a href="https://github.com/topherchris420/dynamic-resonance-rooting/blob/main/experiments/perp_alpha/README.md">Historical holdout report</a></dd>
+<dt>Sealed forecast</dt><dd>A separate monthly study of U.S. industries sealed its January 2027 forecast on December 8, 2026, at 21:41:38 UTC. Its allocation rule chose ridge for that month. The RFC 3161 receipt verifies when the forecast existed. At the time of filming, the outcome was pending. <a href="https://github.com/topherchris420/dynamic-resonance-rooting/blob/75a9b18a470c21b819d6ee6c7f537e2a3968de83/experiments/alpha_validation/forecasts/2027-01.json">Forecast and signed receipt</a></dd>
+</dl></section>
+<details><summary>Read the narration</summary>
+<p>Everyone looks brilliant in rehearsal.</p>
+<p>DRR investigates relationships that a signal’s own memory can conceal.</p>
+<p>Less computation. Same statistical answers on the tested workload. More room for discovery.</p>
+<p>A predictive signal must survive more than mathematics. It must survive the market.</p>
+<p>Publish the prediction before the outcome. Then let reality decide.</p>
+</details>
+<footer><a href="https://github.com/topherchris420/dynamic-resonance-rooting">Dynamic Resonance Rooting on GitHub</a></footer>
+</main>
+<script>
+const player = document.querySelector("video");
+const readout = document.querySelector(".readout");
+const sceneResults = [
+  [15.95, 22, "Preregistered synthetic trials, AR(1) memory 0.95. Recovered planted edges: lagged correlation 39/200, whitened correlation 200/200."],
+  [26.90, 33, "Five-channel whitened benchmark. Frozen scorer 4.541 s, optimized scorer 0.031 s. Reported speedup 148×, with identical p-values and detected edges."],
+  [39.83, 45, "Historical perpetual-futures holdout: NOT SUPPORTED. Carry + DRR returned −2.3% per year net. All three gates failed."],
+  [48.85, 54, "Prospective U.S. industry forecast for January 2027. RFC 3161 timestamp verified on December 8, 2026. Outcome pending at filming."]
+];
+function showResult() {
+  const match = sceneResults.find(([start, end]) => player.currentTime >= start && player.currentTime < end);
+  const text = match ? match[2] : "";
+  if (readout.textContent !== text) readout.textContent = text;
+}
+player.addEventListener("timeupdate", showResult);
+player.addEventListener("seeked", showResult);
+</script>
+</body></html>
