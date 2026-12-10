@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1b201f">
-<title>The Alpha Audition | Dynamic Resonance Rooting</title>
-<meta name="description" content="A one-minute puppet film by Vers3Dynamics. Step inside a tiny theatre where signals audition for a place in quantitative research.">
+<title>The Alpha Audition · Discovery Cut | Dynamic Resonance Rooting</title>
+<meta name="description" content="A one-minute puppet film by Vers3Dynamics. Follow two dancers, find the hidden delay, and bring a signal of your own to the open-source DRR laboratory.">
 <style>
 * { box-sizing: border-box }
 :root { color-scheme: dark; background: #1b201f; color: #fff2d7; font: 1rem/1.55 system-ui, sans-serif }
@@ -40,15 +40,15 @@ footer { border-top:1px solid #646459; margin-top:1.4rem; padding-top:1rem }
 </head>
 <body>
 <main>
-<header><h1>The Alpha Audition</h1><p>Vers3Dynamics &nbsp;·&nbsp; 1 minute &nbsp;·&nbsp; English</p></header>
-<video controls playsinline preload="metadata" poster="the-alpha-audition-poster.jpg" aria-label="The Alpha Audition, with English captions">
+<header><h1>The Alpha Audition</h1><p>Discovery Cut &nbsp;·&nbsp; Vers3Dynamics &nbsp;·&nbsp; 1 minute &nbsp;·&nbsp; English</p></header>
+<video controls playsinline preload="metadata" poster="the-alpha-audition-poster.jpg" aria-label="The Alpha Audition, Discovery Cut, with English captions">
   <source src="the-alpha-audition.mp4" type="video/mp4">
   <track kind="captions" srclang="en" label="English" src="the-alpha-audition.en.vtt" default>
   <a href="the-alpha-audition.mp4">Download the film</a>
 </video>
 <p class="readout" aria-label="Evidence shown in the current scene"></p>
-<nav aria-label="Film and laboratory"><a href="../../index.html#lab">Try the interactive lab</a><a href="the-alpha-audition.mp4" download>Download MP4</a><a href="the-alpha-audition.en.vtt" download>English captions</a><a href="the-holdout-bell.html">Watch The Holdout Bell</a></nav>
-<p class="intro">An applicant turns up with an impeccable backtest. The judges have brought unseen data. A short film about Dynamic Resonance Rooting, developed by Christopher Woodyard at Vers3Dynamics.</p>
+<nav aria-label="Film and laboratory"><a href="../../index.html#lab">Try the interactive lab</a><a href="../web-demo/csv-lab.html#first-experiment">Bring your own signal</a><a href="the-alpha-audition.mp4" download>Download MP4</a><a href="the-alpha-audition.en.vtt" download>English captions</a><a href="the-holdout-bell.html">Watch The Holdout Bell</a></nav>
+<p class="intro">Keep an eye on the dancer in the bowler. His partner knows the same step, but comes in a beat later. Can you spot who leads before the researchers do? A short film by Christopher Woodyard at Vers3Dynamics.</p>
 <section aria-labelledby="program"><h2 id="program">The research behind the audition</h2>
 <dl>
 <dt>Planted delay</dt><dd>In 200 paired synthetic trials with AR(1) memory of 0.95, lagged correlation recovered the planted edge and its two-sample delay 39 times. Whitened correlation recovered it 200 times. <a href="https://github.com/topherchris420/dynamic-resonance-rooting/blob/main/results/expected/whitened_rooting_study.md">Preregistered study results</a></dd>
@@ -57,11 +57,12 @@ footer { border-top:1px solid #646459; margin-top:1.4rem; padding-top:1rem }
 <dt>Sealed forecast</dt><dd>A separate monthly study of U.S. industries sealed its January 2027 forecast on December 8, 2026, at 21:41:38 UTC. Its allocation rule chose ridge for that month. The RFC 3161 receipt verifies when the forecast existed. At the time of filming, the outcome was pending. <a href="https://github.com/topherchris420/dynamic-resonance-rooting/blob/75a9b18a470c21b819d6ee6c7f537e2a3968de83/experiments/alpha_validation/forecasts/2027-01.json">Forecast and signed receipt</a></dd>
 </dl></section>
 <details><summary>Read the narration</summary>
-<p>Everyone looks brilliant in rehearsal.</p>
-<p>DRR investigates relationships that a signal’s own memory can conceal.</p>
-<p>Less computation. Same statistical answers on the tested workload. More room for discovery.</p>
-<p>A predictive signal must survive more than mathematics. It must survive the market.</p>
-<p>Publish the prediction before the outcome. Then let reality decide.</p>
+<p>See the one in the bowler? He brought a chart. Keep an eye on his feet.</p>
+<p>Under all that tangle, one dancer moves first. In two hundred synthetic trials, DRR found the hidden two-sample delay every time.</p>
+<p>One turn of the crank. On this benchmark, the same answers arrive a hundred and forty-eight times faster. What would you try with the time?</p>
+<p>The futures strategy lost money after costs. The troupe writes it down. The next researcher gets to start a little further along.</p>
+<p>For January, a different forecast goes on the record. Come back when the month is over. You can check it yourself.</p>
+<p>There’s room on this stage for your signal, too.</p>
 </details>
 <footer><a href="https://github.com/topherchris420/dynamic-resonance-rooting">Dynamic Resonance Rooting on GitHub</a></footer>
 </main>
@@ -69,10 +70,10 @@ footer { border-top:1px solid #646459; margin-top:1.4rem; padding-top:1rem }
 const player = document.querySelector("video");
 const readout = document.querySelector(".readout");
 const sceneResults = [
-  [15.95, 22, "Preregistered synthetic trials, AR(1) memory 0.95. Recovered planted edges: lagged correlation 39/200, whitened correlation 200/200."],
-  [26.90, 33, "Five-channel whitened benchmark. Frozen scorer 4.541 s, optimized scorer 0.031 s. Reported speedup 148×, with identical p-values and detected edges."],
-  [39.83, 45, "Historical perpetual-futures holdout: NOT SUPPORTED. Carry + DRR returned −2.3% per year net. All three gates failed."],
-  [48.85, 54, "Prospective U.S. industry forecast for January 2027. RFC 3161 timestamp verified on December 8, 2026. Outcome pending at filming."]
+  [16.50, 22, "Preregistered synthetic trials, AR(1) memory 0.95. Recovered planted edges: lagged correlation 39/200, whitened correlation 200/200."],
+  [26.22, 33, "Five-channel whitened benchmark. Frozen scorer 4.541 s, optimized scorer 0.031 s. Reported speedup 148×, with identical p-values and detected edges."],
+  [39.80, 44.20, "Historical perpetual-futures holdout: NOT SUPPORTED. Carry + DRR returned −2.3% per year net. All three gates failed."],
+  [48.98, 54, "Prospective U.S. industry forecast for January 2027. RFC 3161 timestamp verified on December 8, 2026. Outcome pending at filming."]
 ];
 function showResult() {
   const match = sceneResults.find(([start, end]) => player.currentTime >= start && player.currentTime < end);
