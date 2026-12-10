@@ -9,11 +9,11 @@ The project also asks a harder question in public: **when does that structure im
 <a id="film"></a>
 <a id="film-the-mathematics-of-where"></a>
 
-**The Alpha Audition** · A one-minute film from Vers3Dynamics
+**The Alpha Audition · Discovery Cut** · A one-minute film from Vers3Dynamics
 
-[![Watch The Alpha Audition. A clay contestant presents its backtest to three skeptical judges in a miniature theater.](assets/film/the-alpha-audition-preview.webp)](https://dynamic-resonance-rooting.vercel.app/assets/film/the-alpha-audition.html)
+[![Watch The Alpha Audition, Discovery Cut. A bowler-hatted clay dancer hops and his partner answers a beat later.](assets/film/the-alpha-audition-preview.webp)](https://dynamic-resonance-rooting.vercel.app/assets/film/the-alpha-audition.html)
 
-A contestant arrives with a beautiful backtest. The judges pull the lever marked *Unseen Data*. From tangled signal memory to a sealed January forecast, every act faces a different test.
+Two dancers know the same step. Which one leads? Watch their feet as the researchers untangle a hidden delay, then [try the experiment with a signal of your own](https://dynamic-resonance-rooting.vercel.app/assets/web-demo/csv-lab.html#first-experiment).
 
 [Watch with sound and English captions](https://dynamic-resonance-rooting.vercel.app/assets/film/the-alpha-audition.html) · [Repository MP4](assets/film/the-alpha-audition.mp4) · [Previous film, The Holdout Bell · The Clockwork Cut](https://dynamic-resonance-rooting.vercel.app/assets/film/the-holdout-bell.html)
 
