@@ -6,7 +6,7 @@ issue   Seal the selected candidate's target weights for one holding day from
         RFC 3161 authority, and add the record to a ledger directory.
 verify  Check one record's receipt and issuance window.
 grade   Score every stored record against later archives, without
-        reconstructing any target, and report the e-process.
+        reconstructing any target. Report diagnostic crossings and loss-bound status.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ import numpy as np
 import pandas as pd
 
 from drr_framework.finance import perp_alpha as pa
-from drr_framework.finance.eprocess import betting_eprocess
+from drr_framework.finance.forward_evidence import bounded_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
 STUDY = ROOT / "experiments/perp_alpha"
@@ -222,13 +222,15 @@ def grade(ledger: Path, data_dir: Path, ca_file=None) -> dict:
     if np.isnan(targets[0]).all():
         targets[0] = 0.0  # no first record: start, and stay, in cash until one exists
     book = pa.run_book(panel, targets, first, pa.BASE_BPS, liquidate_at_end=False)
-    eproc = betting_eprocess(book.net, PRIOR_SD)
+    # The registration assumes a 25% loss limit. Gross and volatility targets
+    # do not enforce it on the book's daily net returns.
+    eproc = bounded_evidence(book.net, PRIOR_SD, max_loss=0.25)
     result.update(
         graded_through=days[-1].date().isoformat(),
         missed_records=missed,
         net=pa.describe(book),
         eprocess=eproc.summary(),
-        status="SIGNIFICANT_NET_PROFIT" if eproc.crossed_at is not None else "PENDING",
+        status=eproc.status,
     )
     return result
 

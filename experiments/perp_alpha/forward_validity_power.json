@@ -1,0 +1,255 @@
+{
+  "seed": 20261210,
+  "replicates_per_row": 2000,
+  "horizon_days": 1826,
+  "alpha_per_method": 0.05,
+  "rows": [
+    {
+      "law": "bounded_two_point",
+      "annual_sharpe": 0.0,
+      "second_moment_bound": 0.00011026458997935827,
+      "methods": {
+        "moment": {
+          "crossings": 19,
+          "rate": 0.0095,
+          "wilson_95": [
+            0.006090240228609852,
+            0.014790383154299274
+          ],
+          "median_day_among_crossings": 1222.0
+        },
+        "double_moment": {
+          "crossings": 2,
+          "rate": 0.001,
+          "wilson_95": [
+            0.00027427891765203377,
+            0.003638934269038393
+          ],
+          "median_day_among_crossings": 1196.5
+        },
+        "linear_loss_1": {
+          "crossings": 0,
+          "rate": 0.0,
+          "wilson_95": [
+            1.0842021724855044e-19,
+            0.0019170472812529331
+          ],
+          "median_day_among_crossings": null
+        },
+        "linear_loss_025": {
+          "crossings": 10,
+          "rate": 0.005,
+          "wilson_95": [
+            0.0027181808584985593,
+            0.009179695949941844
+          ],
+          "median_day_among_crossings": 1307.5
+        }
+      }
+    },
+    {
+      "law": "bounded_two_point",
+      "annual_sharpe": 1.0,
+      "second_moment_bound": 0.00011026458997935827,
+      "methods": {
+        "moment": {
+          "crossings": 955,
+          "rate": 0.4775,
+          "wilson_95": [
+            0.45567321871188077,
+            0.49941304841577544
+          ],
+          "median_day_among_crossings": 1228.0
+        },
+        "double_moment": {
+          "crossings": 353,
+          "rate": 0.1765,
+          "wilson_95": [
+            0.16041617984137058,
+            0.1938241497496
+          ],
+          "median_day_among_crossings": 1282.0
+        },
+        "linear_loss_1": {
+          "crossings": 0,
+          "rate": 0.0,
+          "wilson_95": [
+            1.0842021724855044e-19,
+            0.0019170472812529331
+          ],
+          "median_day_among_crossings": null
+        },
+        "linear_loss_025": {
+          "crossings": 647,
+          "rate": 0.3235,
+          "wilson_95": [
+            0.3033528524844502,
+            0.344323865205832
+          ],
+          "median_day_among_crossings": 1334.0
+        }
+      }
+    },
+    {
+      "law": "bounded_two_point",
+      "annual_sharpe": 1.5,
+      "second_moment_bound": 0.00011026458997935827,
+      "methods": {
+        "moment": {
+          "crossings": 1702,
+          "rate": 0.851,
+          "wilson_95": [
+            0.8347215901219346,
+            0.8659326426866257
+          ],
+          "median_day_among_crossings": 1007.0
+        },
+        "double_moment": {
+          "crossings": 1131,
+          "rate": 0.5655,
+          "wilson_95": [
+            0.5436706785393429,
+            0.5870781882668129
+          ],
+          "median_day_among_crossings": 1167.0
+        },
+        "linear_loss_1": {
+          "crossings": 0,
+          "rate": 0.0,
+          "wilson_95": [
+            1.0842021724855044e-19,
+            0.0019170472812529331
+          ],
+          "median_day_among_crossings": null
+        },
+        "linear_loss_025": {
+          "crossings": 1471,
+          "rate": 0.7355,
+          "wilson_95": [
+            0.7157315552920356,
+            0.7543655154384943
+          ],
+          "median_day_among_crossings": 1164.0
+        }
+      }
+    },
+    {
+      "law": "student_t3",
+      "annual_sharpe": 0.0,
+      "second_moment_bound": 0.00011026458997935827,
+      "methods": {
+        "moment": {
+          "crossings": 23,
+          "rate": 0.0115,
+          "wilson_95": [
+            0.007675227286212754,
+            0.017197727907571358
+          ],
+          "median_day_among_crossings": 1218.0
+        },
+        "double_moment": {
+          "crossings": 1,
+          "rate": 0.0005,
+          "wilson_95": [
+            8.826773070546787e-05,
+            0.0028268625032662124
+          ],
+          "median_day_among_crossings": 1528.0
+        }
+      }
+    },
+    {
+      "law": "student_t3",
+      "annual_sharpe": 1.0,
+      "second_moment_bound": 0.00011026458997935827,
+      "methods": {
+        "moment": {
+          "crossings": 909,
+          "rate": 0.4545,
+          "wilson_95": [
+            0.4327858343770351,
+            0.4763886169255589
+          ],
+          "median_day_among_crossings": 1221.0
+        },
+        "double_moment": {
+          "crossings": 347,
+          "rate": 0.1735,
+          "wilson_95": [
+            0.15753398905899782,
+            0.19071784281566026
+          ],
+          "median_day_among_crossings": 1312.0
+        }
+      }
+    },
+    {
+      "law": "student_t3",
+      "annual_sharpe": 1.5,
+      "second_moment_bound": 0.00011026458997935827,
+      "methods": {
+        "moment": {
+          "crossings": 1676,
+          "rate": 0.838,
+          "wilson_95": [
+            0.8212067437991746,
+            0.8534973322386983
+          ],
+          "median_day_among_crossings": 1041.0
+        },
+        "double_moment": {
+          "crossings": 1095,
+          "rate": 0.5475,
+          "wilson_95": [
+            0.5256157125385811,
+            0.5692021679696998
+          ],
+          "median_day_among_crossings": 1204.0
+        }
+      }
+    },
+    {
+      "law": "rare_crash",
+      "annual_sharpe": 0.0,
+      "second_moment_bound": 0.010101010101010102,
+      "methods": {
+        "moment": {
+          "crossings": 0,
+          "rate": 0.0,
+          "wilson_95": [
+            1.0842021724855044e-19,
+            0.0019170472812529331
+          ],
+          "median_day_among_crossings": null
+        },
+        "double_moment": {
+          "crossings": 0,
+          "rate": 0.0,
+          "wilson_95": [
+            1.0842021724855044e-19,
+            0.0019170472812529331
+          ],
+          "median_day_among_crossings": null
+        },
+        "linear_loss_1": {
+          "crossings": 97,
+          "rate": 0.0485,
+          "wilson_95": [
+            0.039920093442877086,
+            0.058811000252094306
+          ],
+          "median_day_among_crossings": 307.0
+        },
+        "legacy_floored_diagnostic": {
+          "crossings": 870,
+          "rate": 0.435,
+          "wilson_95": [
+            0.4134179772264211,
+            0.4568312389201417
+          ],
+          "median_day_among_crossings": 88.0
+        }
+      }
+    }
+  ]
+}
