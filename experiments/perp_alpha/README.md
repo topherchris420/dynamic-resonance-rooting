@@ -2,7 +2,7 @@
 
 **DRR-PERP-ALPHA-001** · December 2026 · Holdout result: **Not supported**
 
-The project's flagship forward test, [DRR-ALPHA-VAL-001](../alpha_validation/), began timestamping monthly industry forecasts for 2027–2031. This study first asks whether that record *can* show statistically significant alpha after costs, and finds that it almost certainly cannot. It then registers a redesigned test in which significance is attainable, tests a preregistered candidate on an untouched holdout, and builds a monitor that allows the forward record to be checked after every day without inflating its false-claim rate.
+The project's flagship forward test, [DRR-ALPHA-VAL-001](../alpha_validation/), began timestamping monthly industry forecasts for 2027–2031. This study first asks whether that record *can* show statistically significant alpha after costs, and finds that it almost certainly cannot. It then registers a redesigned test in which significance is attainable, tests a preregistered candidate on an untouched holdout, and builds a daily forward monitor. A [subsequent validity audit](forward_validity.md) found that the book lacks the downside guarantee needed for an anytime-valid claim.
 
 The selected candidate lost money on the holdout. Adding the DRR lead–lag score to funding carry **reduced** net returns, and the reduction was significant. No candidate in the study is a credible route to significant forward alpha.
 
@@ -30,7 +30,7 @@ A forward record of any length *T* years reaches significance only if its net in
 | Rebalance | Monthly | Daily, with exponentially smoothed targets |
 | Book | Long-only top 6 | Long–short, ex-ante beta-neutral, 20% target volatility, gross ≤ 3 |
 | Costs | 10 / 30 bps on turnover | 8 / 15 bps per unit traded (5 bps taker fee + spread and slippage), plus funding charged from the archive |
-| Forward test | Fixed 60-month comparison | Anytime-valid betting e-process, gradable after every day |
+| Forward test | Fixed 60-month comparison | Daily diagnostic crossing; significance requires a justified loss bound |
 
 **Signals** (each ranked across the universe and mapped onto [−1, 1]):
 
@@ -44,11 +44,11 @@ The 14 candidates are every nonempty subset of the three components, each with s
 
 ## 3. An e-process for the forward record
 
-The forward null is that each day's net return has conditional mean at most zero given what was known before the day. That is the "no predictable net profit" hypothesis for a book fixed before each day opens. A betting wealth `∏(1 + λ_t x_t)` with predictable `λ_t` is a nonnegative supermartingale under that null. By Ville's inequality, the chance that it *ever* reaches 20 is at most 5%. The record can therefore be graded every day and a claim made the first day it crosses. Half the initial wealth is spread over fixed fractions 0.5–4. The other half bets a shrunk plug-in Kelly fraction. [Implementation](../../src/drr_framework/finance/eprocess.py)
+The proposed forward test asks whether each day's conditional mean net return is at most zero. Its linear betting factors require a lower bound on every possible daily net return. The registered book assumes a 25% loss limit but does not enforce it. The forward grader therefore reports threshold crossings as diagnostics. A loss beyond 25% also identifies the first breach and suppresses any earlier claim. The [validity correction, proofs and power comparison](forward_validity.md) describe two designs for future studies. Factor alpha has its own registered test.
 
-Simulated over five years of daily returns at 20% volatility, with 2,000 replications each:
+The original simulations used five years of daily returns at 20% annual volatility and 2,000 replications. These are historical crossing frequencies for the original statistic. The Student and GARCH models allow losses beyond the assumed limit.
 
-| Daily returns | False claims or crossings within 5 years |
+| Daily returns | Diagnostic crossings within 5 years |
 | --- | ---: |
 | Zero mean, Student *t*(3) tails | 0.35% |
 | Zero mean, GARCH(1,1) volatility clustering | 0.45% |
@@ -57,7 +57,7 @@ Simulated over five years of daily returns at 20% volatility, with 2,000 replica
 | Net Sharpe 1.5 | 73.4% |
 | Net Sharpe 2.0 | 94.4% |
 
-The test is conservative: its price for unlimited peeking is power. The maintained assumption is that no day loses more than 25% of the book. The holdout's worst day was −3.4%.
+The holdout's worst day was −3.4%. That observation supplies no prospective bound on the next loss.
 
 ## 4. What the holdout found
 
@@ -105,7 +105,7 @@ Over 2024–2026 the equal-weight universe returned −17.6% a year net of fundi
 
 Not for the selected book. Resampling its holdout returns gives a 0.0% chance of crossing within 60 months. A *post hoc* check of the best holdout book, carry + momentum κ = 0.2 (Sharpe 0.60), gives 3.8% at its observed mean and 0.55% at half of it ([post-hoc planning](posthoc_planning.json)). Choosing it now would reuse the holdout, so only a new forward record could test it, and that record would very likely end inconclusive.
 
-The issuer and grader are ready if a future candidate earns a forward test. `scripts/issue_perp_alpha.py issue` seals one day's target from archives through *h* − 2 and timestamps the payload digest with an RFC 3161 authority. Each record continues the smoothing state from the previous one. `grade` scores stored weights without reconstruction and reports the e-process. No scheduled workflow or ledger branch has been created.
+The issuer and grader remain available for forward recordkeeping. `scripts/issue_perp_alpha.py issue` seals one day's target from archives through *h* − 2 and timestamps the payload digest with an RFC 3161 authority. Each record continues the smoothing state from the previous one. `grade` scores stored weights without reconstruction and reports the diagnostic crossing and validity status. No scheduled workflow or ledger branch has been created.
 
 ## Replay
 
