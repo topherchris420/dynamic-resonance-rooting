@@ -1,3 +1,43 @@
+# Revision notes: December 2026 addendum
+
+On 11 December 2026 a new Section X, "Registered Holdouts After the November
+Revision," was added. It reports every study that scored a registered rule on
+held-out data between 4 and 10 December 2026, misses included, and the limits
+the repository now places on trading-profit claims. Every number is read from
+a committed artifact at repository commit `eb68fd8`; the paths are in the
+appendix. Nothing in the November text, tables or figures changed except the
+sentences listed below.
+
+- **Hydraulic valve classification (DRR-EXT-HYD-001), supported on one rig.**
+  Macro-F1 0.7974 to 0.8972, gain +0.0999 (95% CI +0.0309 to +0.1835). The
+  section states that the registration was private, with no third-party
+  timestamp, and reports both retrospective follow-ups that reused the holdout:
+  the stable-only refit (HYD-002) and the depth controls, in which a
+  70-column spectral baseline scored 0.9892 against 0.9713 for depth.
+- **Industry rankings (DRR-ALPHA-VAL-001), historical screen not supported.**
+  Six-factor alpha −2.43% a year (95% CI −6.36% to +1.50%), all seven Holm
+  p = 1.00. The 60-month forward record (January 2027 forecast timestamped
+  8 December 2026) is listed as pending.
+- **Perpetual futures (DRR-PERP-ALPHA-001), not supported.** Mean net
+  −2.3% a year; adding DRR to carry lowered daily net return by 2.0 bps
+  (95% CI −3.8 to −0.2).
+- **Queue imbalance (DRR-LOB-001), not supported.** No trades in 5,250
+  decisions.
+- **Limits on trading-profit claims.** The forward industry record's power
+  (about 11% at 2% true alpha), the unverified loss bound behind the
+  perpetual-futures e-process, the Quant Lab correctness audit (nine defects,
+  each flattering results) and the null-calibration study of its rotation test.
+
+Other changes: the title-block date, one abstract passage, the introduction's
+closing paragraph, a new contribution C8, five new ledger rows and the ledger
+paragraph's count, the Discussion paragraph that said every positive result was
+simulation evidence, the first Limitations sentence, a sixth next step, the
+conclusion's count of external tests, an appendix paragraph, the software
+citation's commit list and a citation for the UCI hydraulic dataset.
+`main.pdf` was rebuilt with TeX Live 2023 (`latexmk -pdf main.tex`).
+
+Open for the author: this addendum has not been posted to SSRN.
+
 # Revision notes: November 2026
 
 `main.tex` revises *Dynamic Resonance Rooting: Calibrated Resonance and Lead–Lag
