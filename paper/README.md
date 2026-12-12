@@ -12,6 +12,20 @@ Current contents:
 - `legacy-prototype-fragment.md`: preserved root-level prototype fragment. It is
   historical context, not executable package code.
 
+## Read the hydraulic result in context
+
+| Evidence | Held-out macro-F1 | What it supports |
+| --- | --- | --- |
+| [Original registered comparison](../experiments/hydraulic_holdout/README.md) | 0.7974 conventional → 0.8972 conventional + DRR; paired gain 0.0999 (95% interval 0.0309 to 0.1835) | Incremental gain over that baseline on one rig. Registration was private, without a third-party timestamp. |
+| [Retrospective depth controls](../experiments/hydraulic_depth_controls/README.md) | 0.9713 depth vs 0.9892 strengthened spectra; spectra minus depth 0.0179 (95% interval 0.0000 to 0.0429) | Same rig, previously inspected stable-only holdout; 70 columns and eight nominal split candidates per arm. The interval touches zero. This does not establish a unique advantage for DRR. |
+
+The next test is [transfer to an independent rig](../experiments/hydraulic_depth_controls/PROSPECTIVE.md).
+Use directly measured valve delay rather than commanded current as the target,
+and freeze matched baselines, sensor mapping, and scoring before viewing
+external test outcomes. A new run on the original rig would test repeatability,
+not independent transfer. No matched independent data have been acquired for
+this comparison.
+
 Suggested future additions:
 
 - Method appendix describing DRR assumptions and notation.

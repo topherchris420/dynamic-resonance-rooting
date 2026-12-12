@@ -36,6 +36,11 @@ conclusion's count of external tests, an appendix paragraph, the software
 citation's commit list and a citation for the UCI hydraulic dataset.
 `main.pdf` was rebuilt with TeX Live 2023 (`latexmk -pdf main.tex`).
 
+Before merging, the abstract and paper landing page put the original single-rig
+gain and the later matched spectral comparison side by side. The second
+comparison reuses a stable-only holdout and its paired interval touches zero.
+No registered score, split, or result artifact changed.
+
 Open for the author: this addendum has not been posted to SSRN.
 
 # Revision notes: November 2026
