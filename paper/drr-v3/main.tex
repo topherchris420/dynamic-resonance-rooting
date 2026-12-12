@@ -1,7 +1,7 @@
 % Dynamic Resonance Rooting: Calibrated Resonance and Lead--Lag Diagnostics
 % for Complex Adaptive Systems.
 %
-% 25 November 2026.
+% 25 November 2026; holdout addendum (Section X) 11 December 2026.
 % Prefer the standalone vector PDFs in figures/ when available. The archived
 % September PDF is a fallback for Figures 1--3 and 5; Figure 4 has inline pgfplots
 % source. Build with: latexmk -pdf main.tex (or pdflatex twice).
@@ -64,7 +64,7 @@ Lead--Lag Diagnostics for Complex Adaptive Systems\par}
 {\large Christopher Woodyard\par}
 {\small Vers3Dynamics, Bethesda, MD, USA\par}
 \vspace{2pt}
-{\footnotesize 25 November 2026\par}
+{\footnotesize 25 November 2026; holdout addendum 11 December 2026\par}
 \vspace{10pt}
 \end{center}
 \begin{minipage}{\textwidth}
@@ -99,7 +99,14 @@ claim. On NOAA quasi-biennial-oscillation winds the holdout false-alarm rate was
 0.272 against a 0.05 tolerance. In a daily cryptocurrency-return holdout, DRR
 features improved squared error by 0.34\%, short of the registered 1\% and not
 significant after correction. In a lead--lag breakdown study, signed correlation
-detected reversals faster. The original v3 study scripts were lost. An
+detected reversals faster. Four registered holdouts added in December follow.
+On one hydraulic rig, adding DRR features to the original baseline raised
+held-out macro-F1 from 0.7974 to 0.8972 (gain 0.0999, 95\% CI 0.0309 to 0.1835).
+On the stable-only subset of the same rig, a retrospective comparison matched
+70 columns and a nominal eight candidates per split: strengthened spectra
+scored 0.9892, versus 0.9713 for depth (paired difference 0.0179, 95\% interval
+0.0000 to 0.0429). No independent rig has replicated the result. Three market tests were not supported, and in a
+perpetual-futures book adding DRR significantly lowered net returns. The original v3 study scripts were lost. An
 independent reconstruction, registered before any run, reproduces all 12 of its
 registered findings, and none of the 123 Monte Carlo rates it compares differs
 significantly from the published value. DRR outputs are diagnostics, not causal,
@@ -140,7 +147,10 @@ nonstationarity. One compares rooting with prewhitening-style baselines. Two
 are new preregistered external tests on market data. Both external tests
 failed. This revision adds those results and updates the evidence ledger. The
 thesis is unchanged: a diagnostic framework earns trust through calibrated
-error rates and published failures, not through breadth.
+error rates and published failures, not through breadth. A December addendum
+(Section~\ref{sec:holdouts}) adds four more registered holdouts, one supported
+and three not, and the limits the repository now places on trading-profit
+claims.
 
 The contributions are:
 \begin{enumerate}[label=\textbf{C\arabic*}]
@@ -174,6 +184,10 @@ whether readers can replay it from the public repository
 study scripts were lost. A protocol fixing every open implementation choice and
 every decision rule was committed before any run. The reconstruction is public
 and replayable (Section~\ref{sec:recon}).
+\item \emph{Four registered holdouts after the November revision.} A supported
+hydraulic benchmark on one rig, with the controls that qualify it, and three
+market tests that were not supported, with the limits on trading-profit claims
+that followed (Section~\ref{sec:holdouts}).
 \end{enumerate}
 
 \section{Background and Related Work}
@@ -1049,6 +1063,192 @@ nothing in this design. On held-out 2026 hourly market data, DRR issued 2
 warnings in 531 eligible hours, too few for inference. The verdict is
 \emph{not supported}.
 
+\section{Registered Holdouts After the November Revision}\label{sec:holdouts}
+
+Between 4 and 10 December 2026 the repository added four studies that each
+scored a rule fixed in advance on held-out data: one physical-sensor benchmark
+and three market tests. Table~\ref{tab:holdouts} lists them. One supported its
+claim and three did not. Two retrospective follow-ups to the supported test
+reuse its holdout. They are reported with it and carry no decision. How
+firmly each study was registered differs, and each subsection says how. Every
+value below is read from the committed artifacts listed in the Appendix.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Registered holdouts added after the November revision. The forward
+record of DRR-ALPHA-VAL-001 is listed in the ledger as pending.}
+\label{tab:holdouts}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{0.24\columnwidth}L{0.45\columnwidth}L{0.23\columnwidth}@{}}
+\toprule
+Test & Decisive outcome & Status\\
+\midrule
+Hydraulic valve state (HYD-001) & Macro-F1 .7974 to .8972; gain $+.0999$, 95\% CI $[+.0309,+.1835]$ & supported (one rig)\\
+\addlinespace
+Industry rankings, 2000--25 (ALPHA-VAL-001) & Six-factor alpha $-2.43\%$/yr, CI $[-6.36,+1.50]$; all 7 Holm $p=1.00$ & not supported (3 of 4 gates failed)\\
+\addlinespace
+Crypto perpetuals, 2024--26 (PERP-ALPHA-001) & Net $-2.3\%$/yr; adding DRR changed daily net return by $-2.0$\,bps, CI $[-3.8,-0.2]$ & not supported (3 of 3 gates failed)\\
+\addlinespace
+Nasdaq queue imbalance (LOB-001) & No trades in 5,250 decisions; squared error above a zero-move forecast & not supported (3 of 3 gates failed)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Hydraulic valve classification (claim supported on one rig)}
+
+DRR-EXT-HYD-001 asked whether adding DRR features to conventional statistical,
+spectral, and lag features improves four-class valve-state classification by
+at least 0.02 macro-F1 on operating configurations not seen in training. The
+data are the public UCI condition-monitoring archive \cite{helwig}: 2,205
+sixty-second cycles from one test rig. Whole four-setting configurations were
+held out, giving 497 test cycles from 28 configurations, seven per valve class.
+Training cycles adjacent to a test cycle were removed, and a pointwise
+waveform audit found no exact or near duplicates across any boundary. Every
+arm used the same 128-tree Extra Trees learner and the same two-value tuning
+grid. Support required a gain of at least 0.02 and a lower bound above zero on
+a paired 95\% interval that resamples whole configurations within class.
+
+Macro-F1 rose from 0.7974 for the conventional features to 0.8972 with DRR
+added, a gain of $+0.0999$ (95\% CI $+0.0309$ to $+0.1835$). Misclassified
+cycles fell from 61 to 34. The verdict is \emph{supported}. Two prespecified
+sensitivities agreed: adding three virtual channels gave $+0.1277$ ($+0.0598$
+to $+0.2299$), and a chronological suffix of 438 cycles from 39 configurations
+gave $+0.2221$ ($+0.1319$ to $+0.3242$). A refit on shuffled configuration
+labels gave $-0.0262$ ($-0.0659$ to $+0.0297$). Descriptively, depth features
+alone scored 0.9588 and rooting features alone 0.4897, so the gain came from
+depth rather than rooting.
+
+The registration was private. The protocol, code, and split were frozen in a
+local commit whose digest was communicated before scoring. That record has no
+third-party timestamp, and the public repository received the protocol and the
+results together. Published studies on these data were known when the
+benchmark was designed, though no model or feature ranking was taken from them.
+
+Two retrospective analyses then reused the same holdout, after its scores were
+known. All 756 potentially transient cycles share one valve setting. On the
+280 stable test cycles alone (DRR-EXT-HYD-002), adding DRR gained $+0.1172$
+($+0.0431$ to $+0.2060$). Depth alone scored 0.9713, and adding rooting alone to
+the conventional features changed macro-F1 by $-0.0241$ ($-0.0563$ to
+$+0.0022$). A second follow-up gave the conventional features the same column
+budget as depth. Selecting 70 conventional columns on training folds raised
+that baseline from 0.7279 to 0.9528 at depth's split budget. A strengthened
+70-column spectral baseline scored 0.9892 against 0.9713 for depth, a paired
+difference of $+0.0179$ ($+0.0000$ to $+0.0429$). The supported result shows
+that the registered depth features added information to the registered
+conventional set on this rig. It does not show that depth captures anything a
+well-chosen spectral representation misses. Both holdouts have now informed
+feature design, so neither can serve as a confirmatory test again. A protocol
+for new acquisitions on independent rigs is written but not yet registered or
+run.
+
+\subsection{Industry lead--lag rankings (historical screen not supported;
+forward record pending)}
+
+DRR-ALPHA-VAL-001 asked whether a whitened lead--lag peer score improves
+monthly rankings of 30 U.S. industry portfolios from the Kenneth R. French Data
+Library beyond momentum, ridge regression, and unwhitened peers, after costs.
+Each target and its peers are filtered by the target's Burg autoregressive
+filter \cite{burg} before the three strongest lag-4 correlations are combined.
+The primary rule blends that score with ridge only when both its recent and its
+24-month information-coefficient gains are positive. Every decision uses
+returns through month $t-4$. Portfolios hold the top six industries and pay 10
+basis points one way. The protocol was committed on 8 December 2026, about five
+hours before the commit that published the historical results.
+
+Over January 2000 to December 2025 (312 months), the adaptive portfolio
+compounded at 7.98\% a year net, against 9.58\% for equal weights. Its
+six-factor alpha was $-2.43\%$ a year (95\% CI $-6.36\%$ to $+1.50\%$), and
+$-0.59\%$ ($-2.38\%$ to $+1.20\%$) relative to ridge. All seven prespecified
+comparisons had Holm-adjusted one-sided $p=1.00$. Three of the four gates
+failed, and the screen is \emph{not supported}. Whitening raised the mean rank
+information coefficient from 0.0214 to 0.0229, a descriptive difference.
+
+The same rule now issues one forecast a month for January 2027 to December
+2031. Each forecast's digest is timestamped by an RFC 3161 authority before its
+holding month. The January 2027 forecast was timestamped on 8 December 2026 at
+21:41:38 UTC. Its recent whitened-minus-ridge information coefficient was
+$-0.1175$, so the rule put all weight on ridge. No outcome has been observed,
+and the forward claim stays withheld until all 60 months are graded.
+Section~\ref{sec:profitlimits} shows that this record has little power.
+
+\subsection{Cryptocurrency perpetual futures (claim not supported)}
+
+DRR-PERP-ALPHA-001 was registered on 9 December 2026 as a design in which a
+significant net result is attainable. It trades a daily long--short,
+ex-ante beta-neutral book of the 30 most liquid Binance USD-M perpetual
+contracts, on information two days old, paying 8 basis points per unit traded
+plus archived funding. The 14 candidates are every nonempty combination of
+funding carry, momentum, and the whitened DRR lead--lag score, each at two
+smoothing rates. Validation on 2023 selected carry plus DRR by net Sharpe ratio
+(0.98, against 0.96 for carry alone). Six amendments were logged after
+registration. Five preceded any result. The sixth filled archive gaps after a
+first selection run, and the selected candidate did not change. The holdout,
+1,065 days from 1 January 2024 to 30 November 2026, was run once.
+
+The selected book returned $-2.3\%$ a year on average net of costs and funding
+($-6.1\%$ at 15 basis points), with a Sharpe ratio of $-0.21$. Its alpha
+against market, size, and momentum factors was $-4.3\%$ a year (95\% CI
+$-16.4\%$ to $+7.8\%$; one-sided $p=0.76$). All three gates failed. Adding the
+DRR score to carry changed mean daily net return by $-2.0$ basis points (95\%
+block-bootstrap CI $-3.8$ to $-0.2$; one-sided $p=0.985$ for improvement), so
+the interval excludes zero on the harmful side. The DRR score alone lost 9.8\%
+to 16.9\% a year, with alpha intervals wholly below zero. Carry alone and carry
+with momentum had positive holdout Sharpe ratios (0.35 to 0.60), but they were
+not selected, and choosing one now would reuse the holdout. The verdict is
+\emph{not supported}, and no forward record was started.
+
+\subsection{Nasdaq queue imbalance (claim not supported)}
+
+DRR-LOB-001 committed its hypothesis, timing, and cost screen on 8 December
+2026, five hours before the commit that published its results. It used the five public LOBSTER Level-1 Nasdaq samples from 21
+June 2012 (AAPL, AMZN, GOOG, INTC, MSFT). A ridge model per stock was fitted on
+1,224 morning decisions and tested on 1,050 afternoon decisions. The candidate
+added one feature: queue imbalance times a trailing DRR rooting score. Pooled
+squared error of the five-second midquote change was 22.6478 squared cents with
+DRR, 22.6414 without, and 22.4205 for a zero-move forecast. No forecast
+exceeded the spread plus fees, so both models made no trades in 5,250
+decisions. The verdict is \emph{not supported}. Zero trades on one afternoon
+say nothing about profitability conditional on trading.
+
+\subsection{Limits on trading-profit claims}\label{sec:profitlimits}
+
+None of these tests supports a claim that DRR earns trading profit. The
+repository now limits such claims in three further ways.
+
+\textit{Power.} From the residual volatility in the historical replay, the
+60-month industry record has about 11\% power if true alpha is 2\% a year. Its
+80\% power over five years needs a net information ratio of about 1.11. A
+null result from that record will be uninformative, and a significant one is
+unlikely.
+
+\textit{Loss bounds.} The perpetual-futures forward test uses a betting
+e-process, which is valid only if every daily net return has a guaranteed lower
+bound. The book's 25\% daily loss limit is assumed, not enforced. On a
+constructed zero-mean law with rare crashes, the original statistic crossed its
+evidence threshold on 870 of 2,000 five-year paths (43.5\%), against a nominal
+bound of 5\%. The grader now reports crossings as diagnostics only and
+withholds significance until a loss bound is justified in advance.
+
+\textit{Backtester correctness.} An audit of the repository's walk-forward
+backtester, outside the sealed studies, found nine defects that each made
+results look better than the data support. They included two kinds of
+lookahead, P\&L that ignored weight drift between rebalances, a drawdown that
+missed a first-day loss, and null models that ignored serial dependence. On
+200 independent persistent pairs, the replaced date-shuffle control rejected
+73.5\% of true nulls at a nominal 5\%. All nine are fixed, each with a
+regression test. A preregistered null-calibration study then measured the
+replacement circular-rotation test at 9.0\% false alarms (95\% CI 8.5\% to
+9.6\%) on 10,000 replicas, and traced the excess to three causes. One cause,
+drawing offsets with replacement when few are admissible, produced 23.1\% false
+alarms with 11 admissible offsets and is now fixed. The only test that held its
+size had 7.4\% mean power. The two sealed market studies in
+Section~\ref{sec:external} were not affected and replay unchanged, and the
+market studies in this section use the corrected ledger.
+
+Every market result in this paper is a simulation on historical or public data
+with modeled costs. Fills, market impact, and capacity were not measured, and
+none of these results is a record of executed trades.
+
 \section{The Evidence Ledger}\label{sec:ledger}
 
 DRR separates three layers: the operator core, a validation substrate, and
@@ -1059,7 +1259,7 @@ tests, and a JavaScript port checked against Python to $10^{-9}$).
 \item \emph{Calibration}: error rates on systems with a known truth
 (Sections~\ref{sec:calroot}--\ref{sec:nulls}).
 \item \emph{External}: preregistered, hash-pinned tests on public data
-(Section~\ref{sec:external}).
+(Sections~\ref{sec:external} and~\ref{sec:holdouts}).
 \end{itemize}
 Each claim carries a machine-readable status. A universal claim concerns
 operators, and a domain claim stays inside its adapter. Table~\ref{tab:ledger}
@@ -1088,12 +1288,18 @@ DRR-Mellin recovery superiority & sim. & partially supported\\
 QBO disruption detection & ext. & not\_supported\\
 Daily crypto-return forecasting & ext. & not supported\\
 Lead--lag breakdown detection & ext. & not supported\\
+Hydraulic valve state, DRR added (one rig) & ext. & supported; holdout since reused\\
+Industry rankings, 2000--2025 replay & ext. & not supported\\
+Industry rankings, 2027--2031 forward record & ext. & pending\\
+Perpetual-futures book with DRR & ext. & not supported\\
+Queue-imbalance execution & ext. & not supported\\
 Earlier financial-stress lead times, AUROC & -- & withdrawn\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The ledger has now recorded three external failures rather than dropping them.
+The ledger has now recorded six external failures rather than dropping them,
+and one external success on a single rig.
 Earlier repository documents had carried lead-time and AUROC figures for
 financial-stress episodes that no code in the repository produced. Those
 figures are recorded as withdrawn, with their history preserved. Two entries
@@ -1148,12 +1354,17 @@ forecast failed because DRR features added almost nothing to a ridge model. The
 breakdown study failed because a simpler signed statistic was faster on the
 changes that matter most. For these targets, the record is consistent with DRR
 features carrying little incremental information beyond conventional baselines.
-It does not show that DRR is uninformative elsewhere, and it does not yet show
-that DRR adds information on real data anywhere. Every positive result in this paper is simulation
-evidence.
+The December market tests point the same way: DRR added nothing to industry
+rankings or to quote-imbalance forecasts, and it lowered the net return of a
+perpetual-futures book. The hydraulic benchmark (Section~\ref{sec:holdouts}) is
+the one registered test on real data in which DRR features added information.
+That gain came from depth, on one rig, and a stronger spectral baseline fitted
+afterwards on the same holdout did at least as well. Every other positive
+result in this paper is simulation evidence.
 
-\textit{Limitations.} There is no confirmatory external evidence for any
-operator. The v3 operators (prewhitened rooting and $\Lambda$) are in the
+\textit{Limitations.} There is no independent confirmatory external evidence
+for any operator. The one supported external test was registered privately,
+used one rig, and its holdout has since been reused. The v3 operators (prewhitened rooting and $\Lambda$) are in the
 package only as the reconstruction module \code{drr\_framework.v3\_reconstruction},
 not yet in the analysis API. The original study scripts and artifacts are lost.
 The public reconstruction shows no statistically significant difference from
@@ -1180,7 +1391,9 @@ lags to the rooting output. (4) Add conditional rooting. (5) Preregister a v3
 external test on a dataset not yet examined. That preregistration should record
 data checksums, event windows from the literature, holdout, tolerance,
 baselines including a red-noise spectral test, Granger, and a signed-correlation
-monitor, ablations, and the decision rule, under a new protocol ID.
+monitor, ablations, and the decision rule, under a new protocol ID. (6) Register
+the written hydraulic protocol before any new acquisition, with a strong
+spectral comparator chosen on development data only.
 
 \section{Conclusion}
 
@@ -1193,8 +1406,10 @@ oscillators, shared trends, and random walks, and we now know why. Its lead--lag
 estimator failed under memory. The reason is derived in closed form, and the fix
 restores power without giving up size. Resonance depth could not separate rhythm
 from memory, and a theorem now explains why. Resonance is redefined so that the
-distinction becomes a test with measured size and power. The framework's three
-preregistered external claims all failed and are reported as such. A method that
+distinction becomes a test with measured size and power. Of the framework's
+seven registered external tests, six failed and are reported as such. The one
+success, on a single hydraulic rig, came from depth and may not be specific to
+DRR. A method that
 publishes where it breaks is a stronger foundation than one that does not.
 The original v3 scripts were lost, so the v3 studies were reconstructed from
 a protocol fixed before any run. Every registered finding held, and readers can
@@ -1256,13 +1471,30 @@ artifact list every row, including those not quoted here. The two market
 studies verify their sealed ledgers by replay with platform-tolerant numerical
 comparison.
 
+\textit{Registered holdouts (Section~\ref{sec:holdouts}).} Values are read
+from artifacts at repository commit \code{eb68fd8}:
+\nolinkurl{experiments/hydraulic_holdout/expected/results.json} (HYD-001),
+\nolinkurl{experiments/hydraulic_stable/expected/results.json} (HYD-002),
+\nolinkurl{experiments/hydraulic_depth_controls/expected/results.json},
+\nolinkurl{experiments/alpha_validation/rehearsal.json} and
+\nolinkurl{forecasts/2027-01.json} beside it,
+\nolinkurl{results/expected/perp_alpha/holdout.json},
+\nolinkurl{experiments/perp_alpha/val001_power.json} and
+\nolinkurl{forward_validity_power.json} beside it,
+\nolinkurl{experiments/quote_imbalance/summary.json},
+\nolinkurl{results/expected/null_calibration_study.json}, and
+\nolinkurl{docs/quant-lab-correctness-audit.md}. The README beside each study gives
+its replay commands. The hydraulic, industry, and quote studies do not
+redistribute raw data; their scripts fetch the public archives and check them
+against pinned SHA-256 digests.
+
 \footnotesize
 \begin{thebibliography}{99}\setlength{\itemsep}{-0.8pt}\setlength{\parsep}{0pt}
 \bibitem{holland} J.~H. Holland, \emph{Adaptation in Natural and Artificial Systems}. Cambridge, MA: MIT Press, 1992.
 \bibitem{mitchell} M.~Mitchell, \emph{Complexity: A Guided Tour}. New York: Oxford Univ. Press, 2009.
 \bibitem{ditlevsen} P.~D. Ditlevsen and S.~J. Johnsen, ``Tipping points: Early warning and wishful thinking,'' \emph{Geophys. Res. Lett.}, vol.~37, L19703, 2010.
 \bibitem{boettiger} C.~Boettiger and A.~Hastings, ``Quantifying limits to detection of early warning for critical transitions,'' \emph{J. R. Soc. Interface}, vol.~9, no.~75, pp.~2527--2539, 2012.
-\bibitem{drr} C.~Woodyard, \emph{Dynamic Resonance Rooting} (software), v4.3.0, commits 862c4f7 (v3 study) and 0f4f5f3 (committed evidence), 2026. [Online]. Available: \url{https://github.com/topherchris420/dynamic-resonance-rooting}
+\bibitem{drr} C.~Woodyard, \emph{Dynamic Resonance Rooting} (software), v4.3.0, commits 862c4f7 (v3 study), 0f4f5f3 (committed evidence), and eb68fd8 (December holdouts), 2026. [Online]. Available: \url{https://github.com/topherchris420/dynamic-resonance-rooting}
 \bibitem{theiler} J.~Theiler, S.~Eubank, A.~Longtin, B.~Galdrikian, and J.~D. Farmer, ``Testing for nonlinearity in time series: The method of surrogate data,'' \emph{Physica D}, vol.~58, pp.~77--94, 1992.
 \bibitem{schreiber} T.~Schreiber and A.~Schmitz, ``Surrogate time series,'' \emph{Physica D}, vol.~142, pp.~346--382, 2000.
 \bibitem{lancaster} G.~Lancaster, D.~Iatsenko, A.~Pidde, V.~Ticcinelli, and A.~Stefanovska, ``Surrogate data for hypothesis testing of physical systems,'' \emph{Phys. Rep.}, vol.~748, pp.~1--60, 2018.
@@ -1297,6 +1529,7 @@ comparison.
 \bibitem{baldwin} M.~P. Baldwin \emph{et al.}, ``The quasi-biennial oscillation,'' \emph{Rev. Geophys.}, vol.~39, no.~2, pp.~179--229, 2001.
 \bibitem{osprey} S.~M. Osprey \emph{et al.}, ``An unexpected disruption of the atmospheric quasi-biennial oscillation,'' \emph{Science}, vol.~353, no.~6306, pp.~1424--1427, 2016.
 \bibitem{newman} P.~A. Newman, L.~Coy, S.~Pawson, and L.~R. Lait, ``The anomalous change in the QBO in 2015--2016,'' \emph{Geophys. Res. Lett.}, vol.~43, pp.~8791--8797, 2016.
+\bibitem{helwig} N.~Helwig, E.~Pignanelli, and A.~Sch\"utze, ``Condition monitoring of hydraulic systems,'' UCI Machine Learning Repository, 2015, doi:10.24432/C5CW21.
 \bibitem{anstey} J.~A. Anstey \emph{et al.}, ``Prospect of increased disruption to the QBO in a changing climate,'' \emph{Geophys. Res. Lett.}, vol.~48, e2021GL093058, 2021.
 \bibitem{page} E.~S. Page, ``Continuous inspection schemes,'' \emph{Biometrika}, vol.~41, no.~1/2, pp.~100--115, 1954.
 \bibitem{adams} R.~P. Adams and D.~J.~C. MacKay, ``Bayesian online changepoint detection,'' arXiv:0710.3742, 2007.
