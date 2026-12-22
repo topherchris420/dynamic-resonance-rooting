@@ -17,7 +17,7 @@ nothing about the running system is classed as Observed.**
 
 | Source | What was used | Identity |
 | --- | --- | --- |
-| [Flex Model article](https://blog.janestreet.com/flex-model-an-event-driven-feature-engineering-system/) | The full text, supplied by the repository owner. The site was blocked from the working environment, so the text **was not compared with the live page** | SHA-256 of the supplied text `7baa169cbda13a3fc3a7bef89467e6491544bb29c56087c362c9dc17fe734c6f` |
+| [Flex Model article](https://blog.janestreet.com/flex-model-an-event-driven-feature-engineering-system/) | The full text, dated Oct 13, 2026. The work used a copy supplied by the repository owner, later compared with the live page: the wording is identical | Page fetched 2026-12-22, SHA-256 `de1f5dde9c3a36bd946fb7e0726f8ccc16523c158319262a31c883a783b333a1` |
 | [Incremental](https://github.com/janestreet/incremental) (MIT) | Source read, not run | commit `371fc83a75dc691e135d36c6d3cf25aadcbf3acc` |
 | OxCaml | **Not examined.** Statements about it come from the article only | |
 | [Reverse Engineer Anything](https://github.com/morluto/rea) (MIT) | npm package `rea-agents` 7.2.0, run as a local MCP server | repository read at commit `a3da1aea1a9efd6a36a3e32bf1662e5321aae74a` |
@@ -32,8 +32,10 @@ nothing about the running system is classed as Observed.**
 | Early engine function with comment | Code in the article | An excerpt "lightly edited", from the engine since replaced |
 | Three-event plan | Text in the article | An example of the planner's output, not code |
 | Incremental | Public repository | No. A separate library Flex Model chose not to use |
-| Page HTML, scripts, styles, images | Website | Would be website code, not Flex Model. **Not inventoried** |
-| Flex Model source or binary | | None found |
+| `/static/js/main.js` (240 KB) and three inline scripts | Website code | No. jQuery, menus, site search, cookie consent and analytics |
+| `main.css`, `grid.css`, fonts, logos | Website code | No |
+| `featimg.png` | Header illustration | No. Pipes linking an order book, a wheel and a column of numbers over Hong Kong; it carries no technical claim |
+| Flex Model source or binary | | None linked from the article or its scripts |
 
 ## Ledger
 
@@ -146,7 +148,7 @@ standard input and output. It reported version 7.2.0 and 288 tools. No
 disassembler backend such as Ghidra was configured, so its GNU `objdump` tool was
 used.
 
-There is no public Flex Model binary to examine, so REA was used on **this**
+No public Flex Model binary was found, so REA was used on **this**
 engine's release build (SHA-256
 `e220a269248243cc72f6a66e6e18d5348d8c0791bd87fd5ec5477cf613e2b78f`):
 
@@ -162,4 +164,12 @@ functions and one library routine, `memset`. None allocates. Calls that only lea
 to a panic were left out, since a panic ends the run. The script used `nm` and
 `readelf` to resolve names, so this result is REA's disassembly plus that step.
 
-REA's website tools were not run because the site was blocked.
+REA's website tools were run on the live article in a local browser:
+
+| Tool | Result | Evidence ID |
+| --- | --- | --- |
+| `inspect_web_page` | Captured the page and its scripts | `ev_a1bfcab0e5d4…` |
+| `analyze_web_bundle` | All 4 scripts parsed: no routes and no confirmed endpoints. REA marks this analysis partial | `ev_7174b3ac676c…` |
+
+Two outside hosts stayed blocked, Google Tag Manager and a web-font service, so
+their files were not examined.

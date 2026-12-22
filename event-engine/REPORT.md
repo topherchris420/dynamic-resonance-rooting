@@ -51,15 +51,15 @@ nothing here independently confirms it.
 
 **About this investigation.**
 
-- **The live page was not seen.** The site was blocked, so the article text is the
-  copy supplied by the repository owner, and the website's scripts and assets were
-  not inventoried.
+- **The website holds no Flex Model code.** Its scripts and assets were
+  inventoried and are ordinary blog code. Two outside files, for analytics and
+  fonts, were blocked and not examined.
 - **OxCaml was not examined.** The article's statements on `[@zero_alloc]`,
   `float#` and runtime metaprogramming are recorded as its claims only.
 - **Incremental was read, not run.** The lost-trade example is reproduced with a
   small model of its rules.
-- **REA was not preinstalled.** It was run temporarily, and only on this engine's
-  binary, because no Flex Model binary is public.
+- **REA was not preinstalled.** It was run temporarily, on the article's web page
+  and on this engine's binary, because no Flex Model binary was found.
 - **Clean-room is a statement of process.** The author of this code had read the
   article, including its short samples, and Incremental's source. No code was
   copied from either. It was not a two-team clean room.

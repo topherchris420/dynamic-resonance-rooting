@@ -7,7 +7,7 @@ to run. After that it only walks those lists.
 It is an independent, clean-room build of ideas from Jane Street's public article
 [Flex Model: an event-driven feature engineering system](https://blog.janestreet.com/flex-model-an-event-driven-feature-engineering-system/).
 **It is not Flex Model, contains no Jane Street code, and is not affiliated with
-or endorsed by Jane Street.** Flex Model's source is not public.
+or endorsed by Jane Street.** No public Flex Model source was found.
 
 ```bash
 cargo test                       # behavior, determinism, zero allocation
