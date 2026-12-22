@@ -61,12 +61,13 @@ rechecks and the largest tolerance.
 | `drr_framework.RootingAnalyzer`, the `DynamicResonanceRooting` pipeline, `drr-analyze` (`csv_analysis`) | `rooting.RootingAnalyzer` | fast path, identical results |
 | DRR-WR-001 (`whitened_rooting`) | `rooting.RootingAnalyzer` | fast path, artifact byte-identical (below) |
 | `finance/quote_signal.py` | `rooting.RootingAnalyzer` | `n_surrogates=0`: frozen path, unchanged |
-| Sealed and calibration studies (`dependent_noise`, `calibration`, `robustness_benchmark`, `v3_reconstruction`, `validation`, `benchmarks_suite`, `resonance_math_benchmark`, `control_engine`) | `modules.RootingAnalyzer` | untouched; no pinned file changed |
+| Sealed and calibration studies (`dependent_noise`, `calibration`, `robustness_benchmark`, `v3_reconstruction`, `validation`, `benchmarks_suite`, `resonance_math_benchmark`) | `modules.RootingAnalyzer` | untouched; no pinned file changed |
 | Browser engine (`DRR.rooting`) | JavaScript | untouched |
 
 A later fix makes one deliberate exception to "identical": channels that do not
 move now score 0 in `rooting.RootingAnalyzer`, where the frozen class can score
-two of them 1.0.
+two of them 1.0. `control_engine` now uses `rooting.RootingAnalyzer` for the same
+reason.
 
 `modules.py`, `_spectral.py`, `whitening.py` and every other file pinned by a
 sealed study's SHA-256 are byte-identical. `rooting.py` is not pinned by any

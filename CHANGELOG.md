@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   surrogate test that also hid every real edge. Flat channels now score 0. All
   other scores keep their exact bits. `modules.RootingAnalyzer` is pinned by
   sealed studies and keeps the old behavior. The browser engine has the same fix.
+- `ResonanceNavigationEngine` could pick a stuck sensor as its control root. It
+  used the pinned scorer, which gave two stuck channels a perfect link, and it
+  read a phase from the rounding noise of a constant channel. The level at which a
+  sensor is stuck no longer affects the control output. Moving channels are
+  observed exactly as before.
 - `RealTimeDRR` reported frequencies at fixed sampling rates (100 Hz for
   resonances, 1 Hz for depth). It now takes `sampling_rate` and uses it for both.
   The default of 100 Hz leaves `dominant_freq` as it was; `target_frequency_hz` is
