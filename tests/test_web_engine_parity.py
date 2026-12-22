@@ -305,3 +305,27 @@ def test_javascript_whitened_test_holds_size_and_finds_memory_edge():
     assert js["nullHits"] <= 8
     assert js["exact"] >= 18
     assert js["reverse"] <= 2
+
+
+def test_flat_channels_have_no_lead_in_the_browser_either():
+    noise = np.random.default_rng(3).standard_normal((258, 2))
+    data = np.column_stack(
+        (
+            noise[2:, 0],
+            0.8 * noise[:-2, 0] + 0.6 * noise[2:, 1],
+            np.full(256, 1000.1),
+            np.full(256, 21.7),
+        )
+    )
+    js = _run_node(
+        "const cols = input.data[0].map((_, v) => Float64Array.from(input.data, r => r[v]));\n"
+        "const s = DRR.laggedCorrelationScores(cols, 5);\n"
+        "process.stdout.write(JSON.stringify({scores: Array.from(s.scores),\n"
+        "  lags: Array.from(s.lags)}));",
+        {"data": data.tolist()},
+    )
+    python = RootingAnalyzer().analyze(data, max_lag=5, n_surrogates=0)
+    np.testing.assert_allclose(
+        np.reshape(js["scores"], (4, 4)), python["score_matrix"], rtol=0, atol=1e-12
+    )
+    np.testing.assert_array_equal(np.reshape(js["lags"], (4, 4)), python["effective_lag"])

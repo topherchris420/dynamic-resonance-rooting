@@ -209,6 +209,7 @@ Two tests from the Quant Lab audit show how an apparently plausible backtest can
 | Area | Entry point |
 | --- | --- |
 | Quantitative research and portfolio monitoring | [Offline Quant Lab](docs/quant-research.md) · [Supervisory monitoring demo](docs/lfbo-workbench.md) |
+| Live streams and event-driven features | [Real-time DRR](docs/api.md#realtimedrr) · [Rust event engine](event-engine/README.md) |
 | Oscillators, sensing and state estimation | [Physics lab](examples/physics_lab.py) · [Sensing examples](docs/examples.md) · [State-space lab](examples/state_space_lab.py) |
 | Competing explanations and measurements at different scales | [Competing Hypothesis Engine](docs/competing-hypotheses.md) · [Scope resolution](docs/scope-resolution.md) |
 | Experimental mathematics | [Phase and harmonic coupling](docs/resonance-math-report.md) · [Mellin hidden-mode recovery](docs/mellin-recovery-benchmark.md) |

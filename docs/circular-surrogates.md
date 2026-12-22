@@ -64,6 +64,10 @@ rechecks and the largest tolerance.
 | Sealed and calibration studies (`dependent_noise`, `calibration`, `robustness_benchmark`, `v3_reconstruction`, `validation`, `benchmarks_suite`, `resonance_math_benchmark`, `control_engine`) | `modules.RootingAnalyzer` | untouched; no pinned file changed |
 | Browser engine (`DRR.rooting`) | JavaScript | untouched |
 
+A later fix makes one deliberate exception to "identical": channels that do not
+move now score 0 in `rooting.RootingAnalyzer`, where the frozen class can score
+two of them 1.0.
+
 `modules.py`, `_spectral.py`, `whitening.py` and every other file pinned by a
 sealed study's SHA-256 are byte-identical. `rooting.py` is not pinned by any
 study.

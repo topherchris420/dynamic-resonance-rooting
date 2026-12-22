@@ -9,7 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `drr_framework.RootingAnalyzer` scored two channels that do not move as
+  perfectly linked (1.0 in both directions) at ordinary non-zero levels. In a
+  surrogate test that also hid every real edge. Flat channels now score 0. All
+  other scores keep their exact bits. `modules.RootingAnalyzer` is pinned by
+  sealed studies and keeps the old behavior. The browser engine has the same fix.
+- `RealTimeDRR` reported frequencies at fixed sampling rates (100 Hz for
+  resonances, 1 Hz for depth). It now takes `sampling_rate` and uses it for both.
+  The default of 100 Hz leaves `dominant_freq` as it was; `target_frequency_hz` is
+  now also in Hz at that rate.
+- `RealTimeDRR` turned a NaN or infinite sample into a full window of depth 0 and
+  "no anomaly". It now raises `ValueError` and leaves the window alone.
+
 ### Added
+- `RealTimeDRR.update`, `analyze` and `lead_lag`: record every sample cheaply, and
+  analyze when a result is wanted. `lead_lag` runs the batch rooting analyzer on
+  the live window.
+- `event-engine/`, a dependency-free Rust feature engine with per-event plans
+  compiled at startup, deterministic replay and an incremental version of the DRR
+  lead–lag score. It is a clean-room build of ideas from Jane Street's public
+  Flex Model article, and contains none of their code. See
+  `event-engine/ARCHITECTURE.md`, `EVIDENCE.md`, `BENCHMARKS.md` and `REPORT.md`.
 - Circular-shift surrogates from one FFT table (`drr_framework.circular_surrogates`,
   used by `drr_framework.RootingAnalyzer` for lagged and whitened correlation). A
   rolled pair's lag-l overlap sum equals one entry of the unrolled series'
