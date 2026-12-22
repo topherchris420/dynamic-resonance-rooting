@@ -5,7 +5,7 @@
 })(typeof self !== 'undefined' ? self : this, function (DRR) {
   'use strict';
   const VERSION = 'browser-csv-1.0.1';
-  const ENGINE = 'add6dd16bf9892bf7cc711c1c146b67c7c96584a';
+  const ENGINE = 'f5dab225bcb10b189949d762de467c66adb3fd20';
   const LIMITS = Object.freeze({ bytes: 2 * 1024 * 1024, rows: 8192, columns: 32,
     channels: 8, field: 4096, window: 1024, lag: 128, surrogates: 999,
     work: 100000000, magnitude: 1e100, minRate: 1e-9, maxRate: 1e9 });

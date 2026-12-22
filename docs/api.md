@@ -180,6 +180,32 @@ inflated (family-wise error 0.27–0.89 at a nominal 0.05 in
 `results/expected/dependent_noise_null_study.json`), so difference or detrend
 such series first.
 
+Channels that do not move score 0 at every level. `modules.RootingAnalyzer`, kept
+unchanged for sealed studies, can score two of them 1.0.
+
+### `RealTimeDRR`
+
+DRR on a live stream of evenly spaced samples. `update` records a sample in
+constant time. `analyze` and `lead_lag` run the batch analyzers on the current
+window and return `None` until it is full.
+
+```python
+from drr_framework import RealTimeDRR
+
+stream = RealTimeDRR(window_size=256, n_variables=2, sampling_rate=200.0)
+for sample in samples:  # each of shape (2,)
+    stream.update(sample)
+
+per_variable = stream.analyze()  # resonances, depth and anomaly flag
+edges = stream.lead_lag(max_lag=5, n_surrogates=199, random_state=0)
+```
+
+`process_data_point` does `update` and then `analyze` on every
+`analysis_interval`-th sample. A sample that is not finite raises `ValueError` and
+is not recorded. DRR counts lags in samples, so after a gap either supply a value
+you can justify or call `reset`. Repeating `lead_lag` on overlapping windows is
+many tests; its correction covers one window only.
+
 ### Calibration
 
 ```python

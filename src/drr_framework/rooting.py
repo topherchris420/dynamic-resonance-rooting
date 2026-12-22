@@ -19,6 +19,9 @@ surrogate. Comparisons that the fast arithmetic cannot settle are recomputed
 with the frozen code, so p-values and edges equal the frozen path's.
 ``RootingAnalyzer(fast_circular_surrogates=False)`` uses the frozen arithmetic
 throughout.
+
+One result differs from the frozen class on purpose: columns that do not move
+score 0 at every level. The frozen class can score two of them 1.0.
 """
 
 from typing import Any, Callable, Dict, Optional, Tuple
@@ -136,6 +139,12 @@ class RootingAnalyzer(modules.RootingAnalyzer):
         self.surrogate_report = run.surrogate_report
         return result
 
+    def _lagged_correlation_scores(
+        self, data: np.ndarray, max_lag: int
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """The frozen scores, with flat columns moved to zero first."""
+        return super()._lagged_correlation_scores(_flat_columns_at_zero(data, max_lag), max_lag)
+
     def _surrogate_statistics(
         self,
         data: np.ndarray,
@@ -154,6 +163,8 @@ class RootingAnalyzer(modules.RootingAnalyzer):
         :func:`~drr_framework.circular_surrogates.fast_path_supported` keeps
         the frozen arithmetic.
         """
+        if method_used == "lagged_correlation":
+            data = _flat_columns_at_zero(data, max_lag)
         fast = (
             self.fast_circular_surrogates
             and n_surrogates > 0
@@ -189,6 +200,30 @@ class RootingAnalyzer(modules.RootingAnalyzer):
         )
         self.surrogate_report = report
         return p_values, adjusted
+
+
+def _flat_columns_at_zero(data: np.ndarray, max_lag: int) -> np.ndarray:
+    """Shift each column that is flat over a whole lag segment, so it is flat at 0.
+
+    The frozen scorer calls a segment flat when its standard deviation is at
+    most machine epsilon. A flat segment at 1000.1 misses that: its rounded mean
+    leaves a deviation near 1e-12, and two such columns then score a perfect
+    1.0. In a surrogate test that 1.0 is also every surrogate's maximum, so no
+    real edge can be significant. At 0 the deviation is exactly 0.
+
+    Correlation ignores a shift, and a column that is not flat over a segment is
+    returned untouched, so every other score keeps its exact bits.
+    """
+    shortest_segment = max(2, data.shape[0] - max_lag)
+    shifted = data
+    for column in range(data.shape[1]):
+        levels, counts = np.unique(data[:, column], return_counts=True)
+        most_common = int(np.argmax(counts))
+        if counts[most_common] >= shortest_segment:
+            if shifted is data:
+                shifted = data.copy()
+            shifted[:, column] -= levels[most_common]
+    return shifted
 
 
 def _frozen_report(n_surrogates: int) -> Dict[str, Any]:

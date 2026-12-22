@@ -313,6 +313,10 @@
     return { next, int, normal };
   }
 
+  // The rounded mean of a flat series can leave std above EPS, and two such
+  // series would then correlate perfectly.
+  const isFlat = (x) => x.every((value) => value === x[0]);
+
   // columns: array of Float64Array channels of equal length.
   function laggedCorrelationScores(columns, maxLag) {
     const k = columns.length;
@@ -333,8 +337,8 @@
         const y = col.subarray(lag);
         const mx = mean(x);
         const my = mean(y);
-        sx[v] = std(x, mx);
-        sy[v] = std(y, my);
+        sx[v] = isFlat(x) ? 0 : std(x, mx);
+        sy[v] = isFlat(y) ? 0 : std(y, my);
         const dx = sx[v] > EPS ? sx[v] : 1;
         const dy = sy[v] > EPS ? sy[v] : 1;
         for (let t = 0; t < pairs; t += 1) { zx[v][t] = (x[t] - mx) / dx; zy[v][t] = (y[t] - my) / dy; }
