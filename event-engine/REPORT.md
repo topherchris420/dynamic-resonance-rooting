@@ -33,9 +33,9 @@ browser engine had the same fault and has the same fix.
 tested.
 
 **Still affected:** `drr_framework.modules.RootingAnalyzer`. Its file is pinned by
-hash in sealed studies, so it was left alone. The studies and `control_engine`
-import that class directly. The public `drr_framework.RootingAnalyzer`, the
-pipeline, `drr-analyze` and `RealTimeDRR` use the fixed one.
+hash in sealed studies, so it was left alone, and those studies import that class
+directly. The public `drr_framework.RootingAnalyzer`, the pipeline,
+`drr-analyze`, `RealTimeDRR` and `control_engine` use the fixed one.
 
 The fix makes DRR compute what it claims to compute. It is not evidence that
 DRR's signals predict anything; the limits in

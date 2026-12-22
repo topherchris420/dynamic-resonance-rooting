@@ -10,6 +10,7 @@ from drr_framework import (
     ResonanceNavigationEngine,
     ResonanceState,
     ResonanceTarget,
+    modules,
 )
 
 
@@ -164,3 +165,59 @@ def test_evidence_card_generation():
     assert len(card.reproducibility_hash) == 64
     assert "detection" in card.detection_vs_interpretation
     assert "interpretation" in card.detection_vs_interpretation
+
+
+def _leader_and_follower(n=256, seed=3):
+    noise = np.random.default_rng(seed).standard_normal((n + 1, 2))
+    return np.column_stack((noise[1:, 0], 0.8 * noise[:-1, 0] + 0.6 * noise[1:, 1]))
+
+
+def _observe_and_push(window):
+    engine = ResonanceNavigationEngine(n_dimensions=window.shape[1], u_max=100.0)
+    state = engine.observe_state(window)
+    target = ResonanceTarget(
+        target_basin_center=window[-1] + 1.0,
+        target_frequencies=np.full(window.shape[1], 10.0),
+    )
+    return state, engine.compute_intervention(state, target, step_idx=3)
+
+
+@pytest.mark.parametrize("levels", [(1000.1, 21.7), (0.1, 0.3), (50000.01, -273.15)])
+@pytest.mark.parametrize("order", [(0, 1, 2, 3), (0, 2, 1, 3), (2, 0, 3, 1), (0, 2, 1)])
+def test_the_level_of_a_stuck_sensor_does_not_steer_the_controller(levels, order):
+    """What a stuck sensor is stuck at says nothing about the other channels."""
+
+    def window(first, second):
+        stuck = np.full((256, 2), (first, second))
+        return np.column_stack((_leader_and_follower(), stuck))[:, order]
+
+    state, push = _observe_and_push(window(*levels))
+    at_zero, push_at_zero = _observe_and_push(window(0.0, 0.0))
+
+    assert push.target_root_idx == order.index(0)  # the channel that really leads
+    np.testing.assert_allclose(push.u, push_at_zero.u, rtol=0, atol=1e-9)
+    for name in ("rooting_adjacency", "root_distribution", "phase_matrix", "coherence_matrix"):
+        np.testing.assert_array_equal(getattr(state, name), getattr(at_zero, name), name)
+    assert state.resonance_depths == at_zero.resonance_depths
+    # The reported position is still the sensor's real reading.
+    np.testing.assert_array_equal(state.state_estimate, window(*levels)[-1])
+
+
+def test_a_sensor_sticking_as_another_comes_loose_is_not_the_control_root():
+    """Neither is stuck for the whole window, but at lag 1 both look flat."""
+    stuck = np.full((256, 2), (1000.1, 21.7))
+    stuck[-1, 0] += 5.0
+    stuck[0, 1] -= 7.0
+    state, push = _observe_and_push(np.column_stack((_leader_and_follower(), stuck)))
+    assert push.target_root_idx == 0
+    assert state.rooting_adjacency[2, 3] < 1e-9
+
+
+def test_moving_channels_are_observed_exactly_as_before():
+    window = 50.0 + np.column_stack((_leader_and_follower(), _leader_and_follower(seed=4)))
+    engine = ResonanceNavigationEngine(n_dimensions=4)
+    state = engine.observe_state(window)
+    engine.rooting_analyzer = modules.RootingAnalyzer()
+    before = engine.observe_state(window)
+    np.testing.assert_array_equal(state.rooting_adjacency, before.rooting_adjacency)
+    np.testing.assert_array_equal(state.root_distribution, before.root_distribution)

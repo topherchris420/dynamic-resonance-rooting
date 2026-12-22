@@ -22,7 +22,8 @@ import numpy as np
 
 from .cross_resonance import CrossResonanceTensor, estimate_cross_resonance
 from .evidence_card import DRREvidenceCard, create_drr_evidence_card
-from .modules import DepthCalculator, ResonanceDetector, RootingAnalyzer
+from .modules import DepthCalculator, ResonanceDetector
+from .rooting import RootingAnalyzer
 from .topology_dynamics import (
     root_distribution,
     root_migration,
@@ -148,13 +149,17 @@ class ResonanceNavigationEngine:
         if dim != self.n_dimensions:
             dim = data.shape[1]
 
+        # A stuck channel carries no signal, but the rounded mean of a constant
+        # leaves noise with a phase of its own. At 0 the mean is exact.
+        signals = np.where(np.ptp(data, axis=0) == 0, 0.0, data)
+
         # 1. Spectral resonance detection per dimension
         dominant_freqs = np.zeros(dim)
         spectral_power = np.zeros(dim)
         depths = {}
 
         for d in range(dim):
-            series = data[:, d]
+            series = signals[:, d]
             det_res = self.detector.detect(series, method="fft", sampling_rate=self.sampling_rate)
             freqs = det_res.get("dominant_freq", np.array([]))
             powers = det_res.get("peak_magnitude", np.array([]))
@@ -174,7 +179,7 @@ class ResonanceNavigationEngine:
         # 2. Cross-resonance tensor (coherence & phase)
         if dim >= 2 and N >= 8:
             try:
-                cross_tensor = estimate_cross_resonance(data, sampling_rate=self.sampling_rate)
+                cross_tensor = estimate_cross_resonance(signals, sampling_rate=self.sampling_rate)
                 # Band coupling or mean across frequency bins
                 coh_matrix = np.mean(cross_tensor.coherence, axis=0)
                 phase_matrix = np.mean(cross_tensor.phase, axis=0)
@@ -189,7 +194,7 @@ class ResonanceNavigationEngine:
         if dim >= 2 and N >= 10:
             try:
                 root_res = self.rooting_analyzer.analyze(
-                    data, max_lag=max(1, self.tau), n_surrogates=0
+                    signals, max_lag=max(1, self.tau), n_surrogates=0
                 )
                 adjacency = root_res.get("score_matrix", np.zeros((dim, dim)))
             except Exception:
