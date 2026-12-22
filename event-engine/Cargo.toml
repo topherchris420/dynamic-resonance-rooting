@@ -1,0 +1,24 @@
+[package]
+name = "event-plan"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Clean-room event-driven feature engine with per-event plans compiled at startup"
+
+# No dependencies on purpose: everything the engine does is in this directory.
+[dependencies]
+
+[[bin]]
+name = "event-plan"
+path = "src/bin/event_plan.rs"
+
+[[bench]]
+name = "engine"
+harness = false
+
+[profile.release]
+debug = 1
+
+[profile.bench]
+debug = 1
