@@ -1,4 +1,5 @@
 """Focused checks; run directly with PYTHONPATH=src."""
+
 import unittest
 
 import numpy as np
