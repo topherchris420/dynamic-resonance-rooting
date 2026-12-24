@@ -41,7 +41,8 @@ jobs:
           python -m pip install -e ".[contingency]"
           python -m pip install "pip-audit>=2.7,<3" "cyclonedx-bom>=4,<8"
       - name: Audit installed Python dependencies
-        run: pip-audit --desc
+        # Dated exceptions live in .github/pip-audit-exceptions.json and expire on review_by.
+        run: python scripts/run_pip_audit.py
       - name: Generate CycloneDX SBOM
         run: cyclonedx-py environment --of JSON -o sbom.cdx.json
       - name: Upload SBOM

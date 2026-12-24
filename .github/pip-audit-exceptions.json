@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "policy": "Each entry silences one advisory until its review_by date. After that date the audit fails again, so the exception must be renewed with fresh evidence or removed.",
+  "exceptions": [
+    {
+      "id": "CVE-2026-137940",
+      "package": "pillow",
+      "affected_version": "13.0.0",
+      "added": "2026-12-24",
+      "review_by": "2027-01-15",
+      "reason": "Pillow's ImageMath integer divide and modulo crash on INT32_MIN / -1 from a crafted mode-I TIFF. No fixed Pillow release exists yet: 13.0.0 is the newest on PyPI on 2026-12-24.",
+      "evidence": "DRR does not use Pillow directly. Pillow arrives through matplotlib and seaborn. A GitHub code search for ImageMath in this repository on 2026-12-24 returned no results, and no tracked Python file imports PIL.",
+      "remove_when": "A Pillow release fixes the advisory. Delete this entry and let the dependency update pull the fixed version."
+    }
+  ]
+}
