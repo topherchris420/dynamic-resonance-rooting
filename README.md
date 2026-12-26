@@ -85,6 +85,8 @@ Full results: results/my-first-analysis/analysis.json
 
 Each run writes `report.md` for reading and `analysis.json` with the input checksum, parameters, seed and dependency versions, so anyone can repeat it. Use a new output directory each time. [CSV guide](docs/user-guide.md#analyze-a-csv) · [Limitations](DRR_LIMITATIONS.md)
 
+**Does the lead change during the recording?** Add `--timeline-step 128` to the example above. DRR advances a 256-sample window by 128 samples and reports the strongest pair, its delay, and how the pattern of scores changes. These [window comparisons](docs/user-guide.md#track-the-lead-over-time) are descriptive. Significance tests still apply to the whole recording only.
+
 ### 4. Use the Python API
 
 <details>

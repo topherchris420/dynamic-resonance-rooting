@@ -211,6 +211,49 @@ minimum p-value of `1 / (n_surrogates + 1)`; a report warns when that cannot rea
 `--alpha`. No significant edge is not proof of independence. Resonance depth is
 descriptive, and statistical direction does not establish causation.
 
+### Track the lead over time
+
+Two signals can take turns leading. A single score for the whole recording can
+hide that switch. To compare successive parts of a recording, run
+
+```bash
+drr-analyze data/raw/coupled_oscillator_sample.csv \
+  --columns dim_0 dim_1 dim_2 --sampling-rate 200 --time-column time_seconds \
+  --window-size 256 --timeline-step 128 --output-dir results/lead-timeline
+```
+
+This sample has a steady delay. In each of five complete windows, `dim_0`
+leads `dim_1` by two samples (0.01 seconds). The last window ends at sample 767.
+The remaining 32 samples still contribute to the whole-record analysis.
+
+Use `timeline_step` with Python's `analyze_csv`. Omitting it leaves the original
+report unchanged. The step can be any integer from 1 through `window_size`.
+Smaller steps give more windows and cost more to compute. The window must
+leave at least three pairs at the largest lag, allowing for the maximum local
+filter order when whitening. DRR refits the chosen statistic in each window.
+
+Read the timeline in `report.md` or inspect `timeline.windows` in `analysis.json`.
+
+- **Samples and time** refer to the first and last analyzed values, inclusive,
+  counting from zero in the original input. Time comes from the timestamp column
+  or from sample number divided by sampling rate. After differencing, the first
+  window starts after the warm-up rows. Its values can use that earlier history.
+- **Strongest pair** ranks all directed pairs by their maximum absolute score.
+  It can miss polarity reversals. Scores within a relative tolerance of
+  `1e-12` of the maximum share the top rank, so the report withholds a direction.
+- **Drift** measures the change in the pattern of directed scores using one
+  minus cosine similarity. **Migration** compares each channel's share of total
+  outgoing score using base-2 Jensen–Shannon divergence. Both range from 0 to 1.
+  Multiplying every score by the same positive factor leaves both unchanged.
+  JSON also records the outgoing shares and any fitted whitening orders.
+- **Gaps in comparisons** occur when any channel is constant in a window or
+  every score is zero. DRR marks that window and resumes comparisons only after
+  two consecutive usable windows.
+
+Even independent noise can produce a highest score. Overlapping windows reuse
+samples. The timeline supplies no p-values, change alarms, or causal conclusions.
+The whole-record surrogate test does not correct for browsing across windows.
+
 ### Common fixes
 
 | Error | Next step |
