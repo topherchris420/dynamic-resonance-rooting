@@ -55,7 +55,7 @@ def rooting_timeline(
         flat = np.flatnonzero(np.all(block == block[0], axis=0))
         if flat.size:
             row["status"] = "constant_channel"
-            row["constant_channels"] = [columns[i] for i in flat]
+            row["constant_channels"] = [columns[int(i)] for i in flat]
             previous = None
             continue
 
@@ -81,7 +81,7 @@ def rooting_timeline(
         if len(pairs) != 1:
             row["status"] = "tied"
             continue
-        source, target = pairs[0]
+        source, target = map(int, pairs[0])
         lag = int(result["effective_lag"][source, target])
         row["status"] = "scored"
         row["strongest_pair"] = {
