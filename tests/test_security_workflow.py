@@ -8,9 +8,7 @@ WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/security.yml
 
 
 def _audit_job():
-    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"][
-        "dependency-audit-and-sbom"
-    ]
+    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["dependency-audit-and-sbom"]
 
 
 def test_audit_is_mandatory():
