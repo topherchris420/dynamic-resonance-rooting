@@ -36,6 +36,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install project and audit tooling
+        id: install
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[contingency]"
@@ -43,9 +44,13 @@ jobs:
       - name: Audit installed Python dependencies
         # Dated exceptions live in .github/pip-audit-exceptions.json and expire on review_by.
         run: python scripts/run_pip_audit.py
+      # Keep inventory after an audit failure; that failure still blocks the job.
       - name: Generate CycloneDX SBOM
+        id: sbom
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: cyclonedx-py environment --of JSON -o sbom.cdx.json
       - name: Upload SBOM
+        if: ${{ !cancelled() && steps.sbom.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: drr-python-sbom

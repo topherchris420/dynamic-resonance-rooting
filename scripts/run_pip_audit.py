@@ -3,7 +3,8 @@
 Every exception in ``.github/pip-audit-exceptions.json`` names one advisory, the
 evidence for silencing it and a ``review_by`` date. An expired or malformed entry
 fails the job before pip-audit runs, so an exception can never outlive its review.
-Any advisory not listed still fails the audit.
+Any advisory not listed still fails the audit. An active exception is
+usable only for the exact installed distribution version recorded in it.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import datetime as dt
 import json
 import subprocess
 import sys
+from importlib import metadata
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
@@ -35,6 +37,8 @@ class ExceptionError(ValueError):
 
 def load_exceptions(path: Path = EXCEPTIONS_FILE) -> List[Dict[str, str]]:
     data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ExceptionError(f"{path.name}: expected an object")
     if data.get("schema") != 1:
         raise ExceptionError(f"{path.name}: unsupported schema {data.get('schema')!r}")
     entries = data.get("exceptions")
@@ -42,7 +46,13 @@ def load_exceptions(path: Path = EXCEPTIONS_FILE) -> List[Dict[str, str]]:
         raise ExceptionError(f"{path.name}: 'exceptions' must be a list")
     seen = set()
     for entry in entries:
-        missing = [field for field in REQUIRED_FIELDS if not str(entry.get(field, "")).strip()]
+        if not isinstance(entry, dict):
+            raise ExceptionError(f"{path.name}: expected an exception object")
+        missing = [
+            field
+            for field in REQUIRED_FIELDS
+            if not isinstance(entry.get(field), str) or not entry[field].strip()
+        ]
         if missing:
             raise ExceptionError(f"{entry.get('id', '?')}: missing {', '.join(missing)}")
         if entry["id"] in seen:
@@ -62,7 +72,7 @@ def expired(entries: Sequence[Dict[str, str]], today: dt.date) -> List[Dict[str,
 
 
 def audit_command(entries: Sequence[Dict[str, str]]) -> List[str]:
-    command = ["pip-audit", "--desc"]
+    command = [sys.executable, "-m", "pip_audit", "--desc"]
     for entry in entries:
         command += ["--ignore-vuln", entry["id"]]
     return command
@@ -72,7 +82,7 @@ def main(argv: Optional[Sequence[str]] = None, today: Optional[dt.date] = None) 
     today = today or dt.datetime.now(dt.timezone.utc).date()
     try:
         entries = load_exceptions()
-    except (ExceptionError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"::error::pip-audit exceptions are invalid: {exc}")
         return 2
     stale = expired(entries, today)
@@ -83,6 +93,29 @@ def main(argv: Optional[Sequence[str]] = None, today: Optional[dt.date] = None) 
                 f"review date {entry['review_by']}. Remove it or renew it with fresh evidence."
             )
         return 1
+    # pip-audit's --ignore-vuln is ID-wide, not a version selector. Never
+    # pass it for a changed/missing distribution. Use the same interpreter
+    # for metadata and audit, and do not infer version from a lockfile.
+    mismatched = False
+    for entry in entries:
+        try:
+            installed = metadata.version(entry["package"])
+        except metadata.PackageNotFoundError:
+            installed = None
+        if installed != entry["affected_version"]:
+            mismatched = True
+            print(
+                f"::error::Exception for {entry['id']} requires {entry['package']} "
+                f"{entry['affected_version']}; installed version is {installed!r}. "
+                "Review or remove the exception; no exceptions will be applied."
+            )
+    if mismatched:
+        command = audit_command([])
+        print("+ " + " ".join(command), flush=True)
+        # Still audit the installed environment, but require explicit review
+        # even when the new version's unfiltered audit is clean.
+        return subprocess.call(command) or 1
+
     for entry in entries:
         print(
             f"Ignoring {entry['id']} in {entry['package']} {entry['affected_version']} "

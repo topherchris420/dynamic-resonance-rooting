@@ -3,6 +3,7 @@
 import datetime as dt
 import importlib.util
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -43,7 +44,9 @@ def test_committed_exceptions_are_valid():
 def test_audit_still_runs_with_descriptions_and_only_listed_ids():
     command = run_pip_audit.audit_command([_entry(), _entry(id="GHSA-xxxx")])
     assert command == [
-        "pip-audit",
+        sys.executable,
+        "-m",
+        "pip_audit",
         "--desc",
         "--ignore-vuln",
         "CVE-0000-0001",
@@ -68,14 +71,44 @@ def test_expired_exception_fails_before_auditing(monkeypatch):
 def test_active_exception_passes_ids_to_pip_audit(monkeypatch):
     calls = []
     monkeypatch.setattr(run_pip_audit.subprocess, "call", lambda cmd: calls.append(cmd) or 0)
-    assert run_pip_audit.main(today=dt.date(2026, 12, 24)) == 0
-    assert calls == [["pip-audit", "--desc", "--ignore-vuln", "CVE-2026-137940"]]
+    monkeypatch.setattr(run_pip_audit.metadata, "version", lambda name: "13.0.0")
+    assert run_pip_audit.main(today=dt.date(2027, 1, 15)) == 0
+    assert calls == [
+        [sys.executable, "-m", "pip_audit", "--desc", "--ignore-vuln", "CVE-2026-137940"]
+    ]
+
+
+@pytest.mark.parametrize("installed", ["12.9.0", "13.0.1", "13.0.0+local", None])
+@pytest.mark.parametrize("audit_status", [0, 1, 2])
+def test_version_mismatch_runs_unfiltered_and_blocks(monkeypatch, installed, audit_status):
+    calls = []
+
+    def version(name):
+        assert name == "pillow"
+        if installed is None:
+            raise run_pip_audit.metadata.PackageNotFoundError(name)
+        return installed
+
+    monkeypatch.setattr(run_pip_audit.metadata, "version", version)
+    monkeypatch.setattr(
+        run_pip_audit.subprocess, "call", lambda cmd: calls.append(cmd) or audit_status
+    )
+    assert run_pip_audit.main(today=dt.date(2026, 12, 25)) == (audit_status or 1)
+    assert calls == [[sys.executable, "-m", "pip_audit", "--desc"]]
+
+
+def test_exact_version_does_not_mask_other_audit_failures(monkeypatch):
+    monkeypatch.setattr(run_pip_audit.metadata, "version", lambda name: "13.0.0")
+    monkeypatch.setattr(run_pip_audit.subprocess, "call", lambda cmd: 1)
+    assert run_pip_audit.main(today=dt.date(2026, 12, 25)) == 1
 
 
 @pytest.mark.parametrize(
     "entries, message",
     [
         ([_entry(evidence="")], "missing evidence"),
+        ([_entry(affected_version=None)], "missing affected_version"),
+        ([_entry(affected_version=13)], "missing affected_version"),
         ([_entry(), _entry()], "listed twice"),
         ([_entry(review_by="2026-12-24")], "after added"),
         ([_entry(review_by="2027-06-01")], "at most 90 days"),
