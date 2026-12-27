@@ -4,10 +4,16 @@
   const make = (tag, value) => { const el = document.createElement(tag); if (value !== undefined) el.textContent = value; return el; };
   const status = value => { $('status').textContent = value; };
   const config = $('configuration');
+  const slider = $('window-index'), chart = $('timeline-plot');
   let worker = null, timer = null, header = [], rows = 0, payload = null, busy = false, exportUrl = null;
   const stopTimer = () => { clearTimeout(timer); timer = null; };
   function clearResults() {
     payload = null; $('results').hidden = true; $('export').disabled = true;
+    $('timeline').hidden = true;
+    chart.getContext('2d')?.clearRect(0, 0, chart.width, chart.height);
+    for (const id of ['timeline-legend', 'window-detail', 'timeline-summary', 'reversal-note']) $(id).replaceChildren();
+    slider.removeAttribute('aria-valuetext');
+    slider.max = '1'; slider.value = '1';
     $('guide-results').hidden = true;
     for (const id of ['guide-observed', 'guide-control']) $(id).textContent = '';
     for (const id of ['warnings', 'waveforms', 'diagnostics', 'edges', 'run-summary', 'edge-summary']) $(id).replaceChildren();
@@ -23,6 +29,8 @@
     $('channels').replaceChildren(); $('time-column').replaceChildren(new Option('None (regularity unchecked)', ''));
     $('file-summary').textContent = 'No file loaded.'; $('budget').textContent = 'Work estimate appears once settings are complete.';
     $('sampling-rate').value = ''; $('window-size').value = '256'; $('max-lag').value = '4';
+    $('timeline-enabled').checked = false; $('timeline-step').disabled = true;
+    $('timeline-step').max = '256'; $('timeline-step').value = '128';
     $('surrogates').value = '0'; $('seed').value = '42'; $('alpha').value = '0.05'; $('difference').value = 'false';
     clearResults(); status(message);
   }
@@ -34,33 +42,54 @@
   function settings() {
     const columns = Array.from($('channels').querySelectorAll('input:checked'), x => header[Number(x.value)]);
     return { columns, time_column: $('time-column').value === '' ? null : header[Number($('time-column').value)],
+      ...($('timeline-enabled').checked ? { timeline_step: number('timeline-step') } : {}),
       sampling_rate: number('sampling-rate'), window_size: Number($('window-size').value), max_lag: number('max-lag'),
       n_surrogates: number('surrogates'), random_state: number('seed'), alpha: number('alpha'), difference: $('difference').value === 'true' };
   }
   function updateBudget() {
     const k = $('channels').querySelectorAll('input:checked').length, n = rows - Number($('difference').value === 'true');
     const lag = $('max-lag').valueAsNumber, sur = $('surrogates').valueAsNumber;
-    const work = (sur + 1) * n * lag * (k * k + 6 * k);
-    $('budget').textContent = k >= 2 && Number.isFinite(work) && work > 0 ? `Estimated rooting work: ${work.toLocaleString('en-US')} / 100,000,000 units. ${work > 100000000 ? 'Reduce settings before running.' : 'Actual runtime depends on your device.'}` : 'Select at least two signals and valid settings.';
+    const size = Number($('window-size').value), step = $('timeline-step').valueAsNumber;
+    $('timeline-step').disabled = !$('timeline-enabled').checked;
+    $('timeline-step').max = String(size);
+    let count = 0, prefix = '';
+    if ($('timeline-enabled').checked) {
+      if (!Number.isInteger(step) || step < 1 || step > size || size > n || lag > size - 3) {
+        $('budget').textContent = `Choose a window that fits, an integer step from 1 to ${size} and a lag up to ${Math.min(128, size - 3)}.`;
+        return;
+      }
+      count = 1 + Math.floor((n - size) / step);
+      prefix = `${count} windows · ${(n - size) % step} trailing samples. `;
+      if (count > 512) prefix += 'Above the 512-window limit. Increase the step. ';
+    }
+    const work = ((sur + 1) * n + count * size) * lag * (k * k + 6 * k);
+    $('budget').textContent = k >= 2 && Number.isFinite(work) && work > 0 ? prefix + `Estimated rooting work: ${work.toLocaleString('en-US')} / 100,000,000 units. ${work > 100000000 ? 'Reduce settings before running.' : 'Actual runtime depends on your device.'}` : 'Select at least two signals and valid settings.';
   }
-  function renderHeader(message, isExample) {
+  function renderHeader(message, exampleType) {
     header = message.header; rows = message.rows;
     const size = `${rows.toLocaleString('en-US')} rows · ${header.length} columns.`;
-    $('file-summary').textContent = isExample ? `Synthetic example · ${size}` : `${size} Select signals explicitly.`;
+    $('file-summary').textContent = exampleType ? `Synthetic example · ${size}` : `${size} Select signals explicitly.`;
     const opts = $('time-column');
     header.forEach((name, i) => {
       const label = make('label'); const box = make('input'); box.type = 'checkbox'; box.value = String(i);
       label.append(box, make('span', name)); $('channels').append(label); opts.add(new Option(name, String(i)));
-      if (isExample) {
+      if (exampleType) {
         box.disabled = name === 'time_seconds';
         box.checked = !box.disabled;
         if (box.disabled) opts.value = box.value;
       }
     });
-    const defaultWindow = Math.min(256, 2 ** Math.floor(Math.log2(rows)));
+    const reversal = exampleType === 'reversal';
+    const defaultWindow = reversal ? 128 : Math.min(256, 2 ** Math.floor(Math.log2(rows)));
     $('window-size').value = String(defaultWindow);
+    $('timeline-enabled').checked = reversal;
+    $('timeline-step').value = String(reversal ? 32 : defaultWindow / 2);
     config.disabled = false; $('csv-file').disabled = false; busy = false;
-    if (isExample) {
+    if (reversal) {
+      $('sampling-rate').value = '100';
+      status('Direction reversal ready. Run local analysis to inspect the timeline.');
+      $('run').focus();
+    } else if (exampleType) {
       $('sampling-rate').value = '100';
       $('surrogates').value = '99';
       $('load-example').textContent = 'Reload example CSV';
@@ -104,9 +133,78 @@
     $('short-lag').hidden = !hasPair || parameters.max_lag <= 1;
     $('guide-results').hidden = false;
   }
-  function render(message, isExample) {
+  function showTimeline(p) {
+    const { windows, trailing_samples } = payload.timeline;
+    $('timeline-summary').textContent = `${windows.length} complete windows · ${p.window_size} samples each · step ${p.timeline_step} · ${trailing_samples} trailing samples outside the timeline`;
+    const example = payload.synthetic_example;
+    $('reversal-note').hidden = !example;
+    if (example) {
+      $('reversal-note').textContent = `Planted direction changes at sample ${example.switch_sample}. A leads B by 2 samples before the switch, then B leads A by 3. Windows across the boundary mix both patterns.` +
+        (p.max_lag < 3 ? ' Your lag limit excludes at least one planted delay.' : '');
+    }
+    const legend = $('timeline-legend');
+    p.columns.forEach((name, i) => {
+      const label = make('span', name + ' leads');
+      label.className = 'signal-' + i;
+      legend.append(label);
+    });
+    if (windows.some(w => !w.strongest_pair)) legend.append(make('span', 'Dash = no unique pair'));
+    $('timeline').hidden = false;
+    slider.max = String(windows.length);
+    slider.disabled = windows.length === 1;
+    selectWindow(1);
+  }
+
+  function selectWindow(number) {
+    if (!payload?.timeline) return;
+    const { windows } = payload.timeline, { columns } = payload.provenance.parameters;
+    slider.value = String(number);
+    const selected = slider.valueAsNumber - 1;
+    const row = windows[selected], pair = row.strongest_pair;
+    $('previous-window').disabled = selected === 0;
+    $('next-window').disabled = selected === windows.length - 1;
+    const interval = `Window ${selected + 1} of ${windows.length} · samples ${row.first_sample}–${row.last_sample} · ${row.first_time_seconds}–${row.last_time_seconds} s`;
+    const result = pair ? `${pair.source} → ${pair.target} · ${pair.lag} ${pair.lag === 1 ? 'sample' : 'samples'} (${Number((pair.lag_seconds * 1000).toPrecision(5))} ms) · score ${fmt(pair.score)}`
+      : row.status === 'constant_channel' ? 'Constant signal · ' + row.constant_channels.join(', ')
+      : row.status === 'tied' ? 'Tied scores · direction withheld' : 'No score · direction unavailable';
+    const shares = row.root_share ? columns.map(c => `${c} ${(100 * row.root_share[c]).toFixed(1)}%`).join(' · ') : 'n/a';
+    slider.setAttribute('aria-valuetext', interval + '. ' + result);
+    $('window-detail').replaceChildren(make('span', interval), make('strong', result),
+      make('span', 'Outgoing shares · ' + shares),
+      make('span', `Topology drift ${fmt(row.topology_drift)} · Root migration ${fmt(row.root_migration)}`));
+
+    const ctx = chart.getContext('2d');
+    if (!ctx) return;
+    const colors = Array.from($('timeline-legend').children, el => getComputedStyle(el).color);
+    const width = chart.width / windows.length, base = chart.height - 14;
+    ctx.clearRect(0, 0, chart.width, chart.height);
+    for (const level of [0, 0.5, 1]) {
+      ctx.fillStyle = '#344557';
+      ctx.fillRect(0, base - level * (base - 26), chart.width, 2);
+    }
+    windows.forEach(({ strongest_pair: best }, i) => {
+      const gap = Math.min(10, width * 0.15), height = best ? (base - 26) * best.score : 5;
+      ctx.fillStyle = best ? colors[columns.indexOf(best.source)] : '#b3c3d2';
+      ctx.globalAlpha = selected === i ? 1 : 0.72;
+      ctx.fillRect(i * width + gap, base - height, width - 2 * gap, height);
+    });
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#fff';
+    const x = (selected + 0.5) * width;
+    ctx.fillRect(x - 2, 0, 4, chart.height);
+    ctx.beginPath(); ctx.moveTo(x - 16, 0); ctx.lineTo(x + 16, 0); ctx.lineTo(x, 22); ctx.fill();
+  }
+  slider.addEventListener('input', () => selectWindow(slider.valueAsNumber));
+  $('previous-window').addEventListener('click', () => selectWindow(slider.valueAsNumber - 1));
+  $('next-window').addEventListener('click', () => selectWindow(slider.valueAsNumber + 1));
+  chart.addEventListener('click', event => {
+    const fraction = event.offsetX / chart.getBoundingClientRect().width;
+    selectWindow(1 + Math.floor(fraction * Number(slider.max)));
+  });
+
+  function render(message, exampleType) {
     clearResults(); payload = message.payload; const p = payload.provenance.parameters, r = payload.rooting;
-    $('run-summary').textContent = `${payload.provenance.analyzed_rows} observations · ${p.columns.length} channels · ${p.sampling_rate} Hz · ${r.inference_available ? 'Exploratory browser surrogate screening' : 'Descriptive only, inference disabled'}`;
+    $('run-summary').textContent = `${payload.provenance.analyzed_rows} observations · ${p.columns.length} channels · ${p.sampling_rate} Hz · ${r.inference_available ? 'Whole-record exploratory browser surrogate screening' : 'Descriptive only, inference disabled'}`;
     payload.warnings.forEach(w => $('warnings').append(make('p', w)));
     payload.channels.forEach((c, i) => {
       const d = c.depth.components, plot = message.plots[i];
@@ -123,16 +221,16 @@
     $('edge-summary').textContent = !r.inference_available ? 'Inference disabled. Candidate edges are descriptive.' : `${r.significant_edges.length} candidate edge(s) passed the exploratory screen. Minimum attainable p = ${fmt(r.minimum_attainable_p_value)}. No passing edge does not establish absence of a relationship.`;
     r.candidate_edges.forEach(e => tableRow($('edges'), [e.source, e.target, fmt(e.weight), e.lag, fmt(e.lag_seconds), fmt(e.adjusted_p_value), !r.inference_available ? 'Not tested' : e.adjusted_p_value <= r.alpha ? 'Pass' : 'No pass']));
     $('results').hidden = false; $('export').disabled = false; status('Local analysis complete. Results are not saved unless you export them.');
-    if (isExample) {
+    if (payload.timeline) showTimeline(p);
+    if (exampleType === 'delay') {
       payload.synthetic_example = {
         id: 'drive-echo-v1', source: 'drive', target: 'echo', planted_lag_samples: 3, independent_channel: 'control'
       };
       showExampleResult(p, r);
-      $('results-title').focus();
     }
+    if (exampleType || payload.timeline) $('results-title').focus();
   }
-  function loadSource(file) {
-    const isExample = file === null;
+  function loadSource(file, exampleType = null) {
     reset('Reading file locally…');
     if (file && file.size > 2 * 1024 * 1024) { reset('File exceeds 2 MiB; no data was read.'); return; }
     if (!window.isSecureContext || !window.Worker || !window.crypto?.subtle) { reset('Use HTTPS or localhost with Web Workers and Web Crypto.'); return; }
@@ -141,16 +239,20 @@
     current.onmessage = ({ data }) => {
       if (worker !== current) return;
       stopTimer(); busy = false; $('csv-file').disabled = false;
-      if (data.type === 'loaded') { renderHeader(data, isExample); }
-      else if (data.type === 'result') { config.disabled = false; render(data, isExample); }
+      if (data.type === 'loaded') { renderHeader(data, exampleType); }
+      else if (data.type === 'result') { config.disabled = false; render(data, exampleType); }
       else if (data.type === 'error' && rows) { config.disabled = false; clearResults(); status(data.message); }
       else reset(data.message || 'Local worker failed.');
     };
     current.onerror = () => { if (worker === current) reset('Local worker failed. No result was retained.'); };
     current.onmessageerror = () => { if (worker === current) reset('Could not read the worker response.'); };
-    current.postMessage(isExample ? { type: 'load-example' } : { type: 'load', file });
+    current.postMessage(exampleType ? { type: 'load-example', example: exampleType } : { type: 'load', file });
   }
-  $('load-example').addEventListener('click', () => loadSource(null));
+  $('load-example').addEventListener('click', () => loadSource(null, 'delay'));
+  $('load-reversal').addEventListener('click', () => loadSource(null, 'reversal'));
+  $('window-size').addEventListener('input', () => {
+    if (!$('timeline-enabled').checked) $('timeline-step').value = String(Number($('window-size').value) / 2);
+  });
   $('csv-file').addEventListener('change', () => {
     const file = $('csv-file').files[0];
     if (file) loadSource(file);
