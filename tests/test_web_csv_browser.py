@@ -380,3 +380,118 @@ def test_synthetic_lab_still_exports_a_replayable_window(server, browser, playwr
         playwright.expect(page.locator("#status")).to_have_text("Choose a CSV to begin.")
     finally:
         context.close()
+
+
+@pytest.mark.parametrize("width", [1100, 390], ids=["desktop", "mobile"])
+def test_direction_reversal_offline(server, browser, playwright, width):
+    origin, requests = server
+    context = browser.new_context(accept_downloads=True, viewport={"width": width, "height": 880})
+    try:
+        page = context.new_page()
+        expect = playwright.expect
+        errors, network = [], []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        context.on("request", lambda request: network.append(request.url))
+        page.goto(origin + CSV_PATH)
+        page.click("#load-reversal")
+        expect(page.locator("#status")).to_contain_text("Direction reversal ready")
+        expect(page.locator("#timeline-enabled")).to_be_checked()
+        expect(page.locator("#budget")).to_contain_text("303,104")
+        before = list(requests), list(network)
+        context.set_offline(True)
+        page.click("#run")
+        detail = page.locator("#window-detail")
+        expect(detail).to_contain_text("A → B · 2 samples (20 ms)")
+        expect(page.locator("#timeline")).to_contain_text("No window-level significance")
+        expect(page.locator("#guide-results")).to_be_hidden()
+        assert page.evaluate("document.scrollingElement.scrollWidth <= innerWidth")
+
+        def export_bytes():
+            with page.expect_download() as event:
+                page.click("#export")
+            return Path(event.value.path()).read_bytes()
+
+        first = export_bytes()
+        report = json.loads(first)
+        assert report["synthetic_example"]["switch_sample"] == 512
+        assert report["provenance"]["work_estimate"] == 303104
+        assert not report["timeline"]["inference_available"]
+        assert len(report["timeline"]["windows"]) == 29
+        assert "plots" not in report and "raw_samples" not in report
+        page.click("#timeline-plot")
+        expect(detail).to_contain_text("Window 15 of 29")
+        page.click("#previous-window")
+        expect(detail).to_contain_text("Window 14 of 29")
+        page.click("#next-window")
+        page.locator("#window-index").press("End")
+        expect(detail).to_contain_text("B → A · 3 samples (30 ms)")
+        expect(page.locator("#next-window")).to_be_disabled()
+        assert export_bytes() == first
+        page.click("#run")
+        expect(detail).to_contain_text("Window 1 of 29")
+        assert export_bytes() == first
+        page.fill("#timeline-step", "1")
+        expect(page.locator("#export")).to_be_disabled()
+        expect(page.locator("#timeline")).to_be_hidden()
+        page.click("#run")
+        expect(page.locator("#status")).to_contain_text("512 windows")
+        page.fill("#timeline-step", "64")
+        page.click("#run")
+        expect(detail).to_contain_text("Window 1 of 15")
+        assert json.loads(export_bytes())["run_id"] != report["run_id"]
+        page.click("#reset")
+        expect(detail).to_be_empty()
+        expect(page.locator("#timeline-step")).to_be_disabled()
+        assert before == (requests, network)
+        assert page.evaluate("localStorage.length + sessionStorage.length") == 0
+        assert page.evaluate("indexedDB.databases().then(x=>x.length)") == 0
+        assert page.evaluate("caches.keys().then(x=>x.length)") == 0
+        assert not errors
+    finally:
+        context.close()
+
+
+def test_timeline_on_local_file_and_replacement(server, browser, playwright):
+    origin, requests = server
+    context = browser.new_context(accept_downloads=True)
+    try:
+        page = context.new_page()
+        expect = playwright.expect
+        page.goto(origin + CSV_PATH)
+        page.click("#load-reversal")
+        expect(page.locator("#timeline-enabled")).to_be_checked()
+        raw = csv_bytes()
+        upload_csv(page, raw)
+        expect(page.locator("#timeline-enabled")).not_to_be_checked()
+        select_signals(page)
+        page.locator('#channels input[value="3"]').check()
+        page.check("#timeline-enabled")
+        page.fill("#timeline-step", "64")
+        page.select_option("#difference", "true")
+        page.fill("#surrogates", "19")
+        before = list(requests)
+        context.set_offline(True)
+        page.click("#run")
+        expect(page.locator("#window-detail")).to_contain_text("samples 1–128")
+        expect(page.locator("#timeline-summary")).to_contain_text("44 trailing samples")
+        expect(page.locator("#timeline-legend")).to_contain_text("<img")
+        expect(page.locator("#timeline img")).to_have_count(0)
+        expect(page.locator("#reversal-note")).to_be_hidden()
+        with page.expect_download() as event:
+            page.click("#export")
+        artifact = Path(event.value.path()).read_bytes()
+        result = json.loads(artifact)
+        assert result["provenance"]["input_sha256"] == hashlib.sha256(raw).hexdigest()
+        assert "synthetic_example" not in result and b"PRIVATE_FILENAME" not in artifact
+        assert (
+            result["rooting"]["inference_available"]
+            and not result["timeline"]["inference_available"]
+        )
+        page.uncheck("#timeline-enabled")
+        expect(page.locator("#export")).to_be_disabled()
+        page.click("#run")
+        expect(page.locator("#export")).to_be_enabled()
+        expect(page.locator("#timeline")).to_be_hidden()
+        assert requests == before
+    finally:
+        context.close()

@@ -84,6 +84,35 @@ synthetic lab keeps its existing controls, engine, and window export format.
    result. **Clear file / cancel analysis** terminates the worker and discards the
    application's references; it is not a forensic memory wipe.
 
+**Follow a change in direction.** Choose **Load direction reversal**, then
+**Run local analysis**. At 100 Hz, A leads B by two samples (20 ms) before sample
+512. B leads A by three samples (30 ms) afterward. The 29 complete windows each
+contain 128 samples and advance by 32. Inspect a bar, use the arrow buttons, or
+focus the slider and press the arrow keys. Windows spanning the switch mix both
+patterns. A change in the strongest pair does not locate an exact change point.
+
+For your own CSV, enable **Show lead-lag timeline**. Choose an integer step
+between 1 and the depth window length. The maximum lag must leave at least
+three pairs per window. The worker counts every window against the shared
+100,000,000-unit budget and limits the timeline to 512 windows. Increase the step
+to reduce overlap. Sample indices are zero-based and inclusive. First differences
+start at original sample 1. Times use the selected timestamps or the original
+sample index divided by the rate. Trailing samples outside the final complete
+window still contribute to the whole-record analysis.
+
+The optional JSON `timeline` follows the Python lagged-correlation method. Each
+window compares absolute correlations for all directed pairs. A tie within
+relative tolerance `1e-12` withholds direction. Outgoing shares normalize the
+row sums of the score matrix. Topology drift is one minus cosine similarity
+between consecutive matrices. Root migration is base-2 Jensen-Shannon
+divergence between consecutive shares. A constant channel or an all-zero
+matrix leaves shares unavailable and breaks adjacent comparisons.
+
+**These windows are descriptive only.** Overlapping windows share observations.
+Even noise can have a strongest pair. Absolute scores can miss a reversal of
+polarity. Whole-record surrogate testing does not adjust for searching across
+windows. Use Python to explore its separately fitted whitened timeline.
+
 The browser accepts 32 to 8,192 data rows, up to 32 CSV columns, and files no larger
 than 2 MiB. Depth windows range from 8 to 1,024 samples, maximum lag is 128, and
 surrogate draws are capped at 999. A work estimate can reject combinations within

@@ -8,7 +8,7 @@
   const ENGINE = 'f5dab225bcb10b189949d762de467c66adb3fd20';
   const LIMITS = Object.freeze({ bytes: 2 * 1024 * 1024, rows: 8192, columns: 32,
     channels: 8, field: 4096, window: 1024, lag: 128, surrogates: 999,
-    work: 100000000, magnitude: 1e100, minRate: 1e-9, maxRate: 1e9 });
+    work: 100000000, windows: 512, magnitude: 1e100, minRate: 1e-9, maxRate: 1e9 });
   const fail = (message) => { throw new Error(message); };
   const power2 = (n) => n > 0 && (n & (n - 1)) === 0;
   const finiteNumber = (s, label) => {
@@ -106,7 +106,15 @@
     if (!Number.isFinite(p.alpha) || p.alpha <= 0 || p.alpha >= 1) fail('Alpha must be strictly between 0 and 1.');
     if (p.n_surrogates && n < k * (p.max_lag + 1)) fail('Circular-shift assignment is impossible; reduce lag or channels.');
     // The engine standardizes each channel and evaluates every directed pair at each lag.
-    const work = (p.n_surrogates + 1) * n * p.max_lag * (k * k + 6 * k);
+    let samples = (p.n_surrogates + 1) * n;
+    if (p.timeline_step !== undefined) {
+      integer(p.timeline_step, 1, p.window_size, 'Timeline step');
+      integer(p.max_lag, 1, p.window_size - 3, 'Maximum lag for this timeline');
+      const count = 1 + Math.floor((n - p.window_size) / p.timeline_step);
+      if (count > LIMITS.windows) fail(`Timeline exceeds ${LIMITS.windows} windows. Increase the step or window size.`);
+      samples += count * p.window_size; // No surrogate draws in a window.
+    }
+    const work = samples * p.max_lag * (k * k + 6 * k);
     if (work > LIMITS.work) fail(`Work estimate ${work.toLocaleString('en-US')} exceeds ${LIMITS.work.toLocaleString('en-US')}; explicitly reduce channels, lag or surrogates. No settings were changed.`);
     return { n, k, work };
   }
@@ -189,10 +197,7 @@
       if (!Number.isFinite(sd) || sd <= Number.EPSILON) fail(`Signal ${i + 1} has numerically negligible variation; rescale before analysis.`);
       // A large outlier can hide an ill-conditioned prefix, suffix or depth
       // window. Check the exact slices the unchanged engine will center.
-      for (let lag = 1; lag <= p.max_lag; lag++) {
-        checkConditioning(a.subarray(0, a.length - lag), i);
-        checkConditioning(a.subarray(lag), i);
-      }
+      checkLagSlices(a, i, p.max_lag);
       if (p.n_surrogates) checkCircularConditioning(a, p.max_lag, i);
       checkConditioning(a.subarray(a.length - p.window_size), i);
       const segment = Math.min(p.window_size, Math.max(32, Math.floor(a.length / 4)));
@@ -200,6 +205,12 @@
         checkConditioning(a.subarray(start, start + segment), i);
     });
     return channels;
+  }
+  function checkLagSlices(a, index, maxLag) {
+    for (let lag = 1; lag <= maxLag; lag++) {
+      checkConditioning(a.subarray(0, a.length - lag), index);
+      checkConditioning(a.subarray(lag), index);
+    }
   }
   function conditioningError(index) {
     fail(`Signal ${index + 1} has an offset too large relative to its variation. Center columns before analysis (subtract an appropriate reference in your source data); no values were changed.`);
@@ -258,6 +269,72 @@
       }
     }
   }
+  // Match topology_dynamics.py for nonempty, nonnegative score matrices.
+  function compareGraphs(row, previous, scores, shares) {
+    let dot = 0, a = 0, b = 0;
+    scores.forEach((x, i) => {
+      const y = previous.scores[i];
+      dot += x * y; a += x * x; b += y * y;
+    });
+    const unit = x => Math.max(0, Math.min(1, x));
+    row.topology_drift = unit(1 - dot / Math.sqrt(a * b));
+    const term = (x, mid) => x > 0 ? x * Math.log2(x / mid) : 0;
+    row.root_migration = unit(shares.reduce((sum, x, i) => {
+      const y = previous.shares[i], mid = (x + y) / 2;
+      return sum + (term(x, mid) + term(y, mid)) / 2;
+    }, 0));
+  }
+
+  function rootingTimeline(data, cols, p) {
+    const size = p.window_size, k = cols.length, n = cols[0].length;
+    const timeIndex = data.header.indexOf(p.time_column);
+    const time = i => timeIndex < 0 ? i / p.sampling_rate : Number(data.records[i].values[timeIndex]);
+    const windows = [];
+    let previous = null;
+    for (let start = 0; start + size <= n; start += p.timeline_step) {
+      const block = cols.map(a => a.subarray(start, start + size));
+      const first = start + Number(p.difference), last = first + size - 1;
+      const row = { first_sample: first, last_sample: last,
+        first_time_seconds: time(first), last_time_seconds: time(last),
+        strongest_pair: null, root_share: null, topology_drift: null, root_migration: null };
+      windows.push(row);
+      const flat = p.columns.filter((_, i) => block[i].every(x => x === block[i][0]));
+      if (flat.length) {
+        row.status = 'constant_channel'; row.constant_channels = flat;
+        previous = null;
+        continue;
+      }
+      block.forEach((a, i) => {
+        checkConditioning(a, i);
+        checkLagSlices(a, i, p.max_lag);
+      });
+      // All directed pairs, including scores below the whole-record candidate gate.
+      const { scores, lags } = DRR.laggedCorrelationScores(block, p.max_lag);
+      const peak = Math.max(...scores);
+      if (peak === 0) {
+        row.status = 'no_score';
+        previous = null;
+        continue;
+      }
+      const shares = p.columns.map((_, i) =>
+        scores.subarray(i * k, (i + 1) * k).reduce((sum, x) => sum + x, 0));
+      const total = shares.reduce((sum, x) => sum + x, 0);
+      shares.forEach((x, i) => { shares[i] = x / total; });
+      row.root_share = Object.fromEntries(p.columns.map((name, i) => [name, shares[i]]));
+      if (previous) compareGraphs(row, previous, scores, shares);
+      previous = { scores, shares };
+      if (scores.filter(x => peak - x <= 1e-12 * peak).length !== 1) {
+        row.status = 'tied';
+        continue;
+      }
+      const index = scores.indexOf(peak), lag = lags[index];
+      row.status = 'scored';
+      row.strongest_pair = { source: p.columns[Math.floor(index / k)], target: p.columns[index % k],
+        score: peak, lag, lag_seconds: lag / p.sampling_rate };
+    }
+    return { inference_available: false, trailing_samples: (n - size) % p.timeline_step, windows };
+  }
+
   function envelope(a) {
     const count = Math.min(a.length, 320), bins = [];
     let min = Infinity, max = -Infinity;
@@ -281,6 +358,7 @@
       n_surrogates: settings.n_surrogates, random_state: settings.random_state, alpha: settings.alpha,
       difference: settings.difference, spectral_method: 'fft', rooting_method: 'lagged_correlation',
       surrogate_method: 'circular_shift', correction: 'max_statistic' };
+    if (settings.timeline_step !== undefined) p.timeline_step = settings.timeline_step;
     const cols = readColumns(data, p);
     const channels = cols.map((a, i) => {
       const s = spectrum(a, p.sampling_rate);
@@ -307,6 +385,7 @@
     const provenance = { input_sha256: data.sha, input_rows: data.records.length, analyzed_rows: n,
       versions: { adapter: VERSION, engine_git_blob: ENGINE, depth: DRR.DEPTH_METHOD_VERSION, rng: 'mulberry32' },
       parameters: p, work_estimate: work, sampling_regularity: p.time_column === null ? 'unchecked' : 'validated' };
+    if (p.timeline_step !== undefined) provenance.versions.timeline = 'lagged-correlation-v1';
     const run_id = await sha256(new TextEncoder().encode(JSON.stringify(provenance)));
     const payload = { schema_version: 'browser-csv-1.0', run_id, provenance, warnings, channels,
       rooting: { method: r.method, matrix_columns: p.columns, score_matrix: matrix(r.scores), effective_lag: matrix(r.lags),
@@ -316,6 +395,10 @@
         minimum_attainable_p_value: p.n_surrogates ? r.minimum_attainable_p_value : null,
         null_assumption: 'Stationarity; circular shift preserves within-channel dependence except at the seam.',
         surrogate_sampling: 'independent uniform admissible configurations; with replacement between draws', correction: 'max_statistic' } };
+    if (p.timeline_step !== undefined) {
+      warnings.push('Descriptive timeline only. No window-level significance tests. Overlapping windows reuse samples. The whole-record screen does not correct for searching across windows. Noise also has a maximum. Absolute scores can miss polarity reversals.');
+      payload.timeline = rootingTimeline(data, cols, p);
+    }
     assertFinite(payload);
     return { payload, plots: cols.map(envelope) };
   }

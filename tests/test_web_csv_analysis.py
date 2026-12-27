@@ -399,3 +399,146 @@ def test_page_and_worker_response_policies():
     assert set(policies) == {"/assets/web-demo/csv-lab.html", "/assets/web-demo/csv-worker.js"}
     assert all("connect-src 'none'" in value for value in policies.values())
     assert "frame-ancestors 'none'" in policies["/assets/web-demo/csv-lab.html"]
+
+
+def assert_timeline_matches(actual, expected):
+    assert actual.keys() == expected.keys()
+    assert actual["inference_available"] is expected["inference_available"] is False
+    assert actual["trailing_samples"] == expected["trailing_samples"]
+    assert len(actual["windows"]) == len(expected["windows"])
+    for row, reference in zip(actual["windows"], expected["windows"]):
+        assert row.keys() == reference.keys()
+        for key, value in reference.items():
+            if key == "strongest_pair" and value:
+                assert row[key].keys() == value.keys()
+                for field in ("source", "target", "lag"):
+                    assert row[key][field] == value[field]
+                for field in ("score", "lag_seconds"):
+                    assert row[key][field] == pytest.approx(value[field], abs=1e-12)
+            elif isinstance(value, (dict, float)):
+                assert row[key] == pytest.approx(value, abs=1e-12)
+            else:
+                assert row[key] == value
+
+
+@pytest.mark.parametrize("difference,time_column", [(False, "t"), (True, "t"), (True, None)])
+def test_timeline_matches_descriptive_python(tmp_path, difference, time_column):
+    from drr_framework.csv_analysis import analyze_csv
+
+    _, values, p = fixture()
+    path = tmp_path / "signals.csv"
+    times = 10 + np.arange(len(values)) / 100
+    np.savetxt(path, np.column_stack([times, values]), delimiter=",", header="t,a,b,c", comments="")
+    p.update(
+        difference=difference, time_column=time_column, timeline_step=37, columns=["c", "b", "a"]
+    )
+    actual = node(RUN, {"text": path.read_text(), "settings": p})["payload"]
+    assert_timeline_matches(actual["timeline"], analyze_csv(path, **p)["timeline"])
+
+
+def test_timeline_gaps_ties_and_future_independence(tmp_path):
+    from drr_framework.csv_analysis import analyze_csv
+
+    a, b = np.random.default_rng(91).normal(size=(2, 64))
+    left = np.column_stack([a, np.r_[0, 0, a[:-2]]])
+    right = np.column_stack([np.r_[0, 0, 0, b[:-3]], b])
+    zero = np.zeros_like(left)
+    zero[10:12, 0] = zero[40:42, 1] = [1, -1]
+    data = np.vstack(
+        [left, np.column_stack([a, a]), right, np.column_stack([a, np.ones(64)]), left, zero, right]
+    )
+    p = dict(
+        columns=["a", "b"],
+        time_column=None,
+        sampling_rate=100,
+        window_size=64,
+        timeline_step=64,
+        max_lag=4,
+        n_surrogates=0,
+        random_state=42,
+        alpha=0.05,
+        difference=False,
+    )
+    path = tmp_path / "switch.csv"
+    path.write_text(csv_pair(data))
+    actual = node(RUN, {"text": csv_pair(data), "settings": p})["payload"]["timeline"]
+    assert_timeline_matches(actual, analyze_csv(path, **p)["timeline"])
+    rows = actual["windows"]
+    assert [row["status"] for row in rows] == [
+        "scored",
+        "tied",
+        "scored",
+        "constant_channel",
+        "scored",
+        "no_score",
+        "scored",
+    ]
+    assert rows[1]["strongest_pair"] is None and rows[2]["topology_drift"] is not None
+    assert all(rows[i]["root_migration"] is None for i in (3, 4, 5, 6))
+    data[-64:] = left
+    after = node(RUN, {"text": csv_pair(data), "settings": p})["payload"]["timeline"]["windows"]
+    assert rows[:-1] == after[:-1] and rows[-1] != after[-1]
+
+
+def test_timeline_replay_and_whole_record_isolation():
+    text, _, p = fixture()
+    p.update(n_surrogates=19)
+    default = node(RUN, {"text": text, "settings": p})["payload"]
+    assert "timeline" not in default and "timeline_step" not in default["provenance"]["parameters"]
+    p.update(timeline_step=32)
+    run = node(RUN, {"text": text, "settings": p})["payload"]
+    assert run == node(RUN, {"text": text, "settings": p})["payload"]
+    assert run["rooting"] == default["rooting"] and run["channels"] == default["channels"]
+    assert run["rooting"]["inference_available"] and not run["timeline"]["inference_available"]
+    assert any("No window-level significance" in w for w in run["warnings"])
+    assert run["provenance"]["parameters"]["timeline_step"] == 32
+    assert run["provenance"]["work_estimate"] == (301 * 20 + 6 * 128) * 5 * 27
+    p.update(timeline_step=33)
+    other = node(RUN, {"text": text, "settings": p})["payload"]
+    assert len({default["run_id"], run["run_id"], other["run_id"]}) == 3
+
+
+@pytest.mark.parametrize("step", [0, -1, True, 1.5, 129, None, "32"])
+def test_timeline_rejects_invalid_step(step):
+    text, _, p = fixture()
+    p.update(timeline_step=step)
+    assert "Timeline step" in node(REJECT_OR_RUN, {"text": text, "settings": p})
+
+
+def test_timeline_limits_are_enforced_before_scoring():
+    text, _, p = fixture(1014)
+    p.update(timeline_step=1)
+    assert "512 windows" in node(REJECT_OR_RUN, {"text": text, "settings": p})
+    p.update(timeline_step=2, max_lag=126)
+    assert "Maximum lag" in node(REJECT_OR_RUN, {"text": text, "settings": p})
+    # Each operation fits separately, but the combined work exceeds 100M.
+    p.update(max_lag=64, n_surrogates=1)
+    assert "Work estimate" in node(REJECT_OR_RUN, {"text": text, "settings": p})
+    p.update(n_surrogates=0)
+    assert node(REJECT_OR_RUN, {"text": text, "settings": p}) == "accepted"
+
+
+def test_timeline_checks_local_lag_slices_masked_by_outliers():
+    values, p = offset_fixture(256)
+    # One far-away point per 64-sample block keeps each depth segment conditioned.
+    # At lag 1 the prefix of the first 64-sample window loses its only outlier.
+    values[63::64] = 0
+    p.update(window_size=64)
+    text = csv_pair(values)
+    assert node(REJECT_OR_RUN, {"text": text, "settings": p}) == "accepted"
+    p.update(timeline_step=64)
+    assert "Center columns" in node(REJECT_OR_RUN, {"text": text, "settings": p})
+
+
+def test_single_window_near_tie_withholds_direction():
+    a = np.random.default_rng(37).normal(size=64)
+    b = a.copy()
+    b[2] += 1e-13
+    _, _, p = fixture(64)
+    p.update(columns=["a", "b"], time_column=None, timeline_step=1, window_size=64)
+    result = node(RUN, {"text": csv_pair(np.column_stack([a, b])), "settings": p})["payload"]
+    scores = result["rooting"]["score_matrix"]
+    assert 0 < abs(scores[0][1] - scores[1][0]) < scores[0][1] * 1e-12
+    (row,) = result["timeline"]["windows"]
+    assert row["status"] == "tied" and row["strongest_pair"] is None
+    assert row["root_share"] is not None and row["topology_drift"] is None
