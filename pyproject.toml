@@ -88,6 +88,7 @@ judgment = [
 
 [project.scripts]
 drr-analyze = "drr_framework.csv_analysis:main"
+drr-delay = "drr_framework.delay_review:main"
 drr-reproduce = "drr_framework.experiments:main"
 drr-monitor = "drr_framework.supervisory.cli:main"
 
@@ -98,6 +99,7 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
+"drr_framework" = ["delay_report.html"]
 "drr_framework.supervisory" = ["data/*.json"]
 "drr_framework.external_benchmark" = ["data/*"]
 
