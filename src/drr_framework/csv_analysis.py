@@ -19,6 +19,7 @@ import numpy as np
 from .modules import DepthCalculator, ResonanceDetector
 from .rooting import RootingAnalyzer
 from .preprocessing import fractional_difference
+from ._rooting_timeline import rooting_timeline
 
 NULL_ASSUMPTIONS = {
     "circular_shift": "Stationarity; circular shifts preserve within-channel dependence except at the seam.",
@@ -75,6 +76,7 @@ def analyze_csv(
     mathematical_features: bool = False,
     fractional_order: Optional[float] = None,
     fractional_width: Optional[int] = None,
+    timeline_step: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Analyze explicit signal columns without dropping, imputing, or sorting rows.
 
@@ -88,6 +90,8 @@ def analyze_csv(
     it the output is unchanged. ``rooting_method="whitened_correlation"`` scores
     lead-lag after filtering each target and its sources by the target's
     autoregressive whitening filter; the default is ``"lagged_correlation"``.
+    Set ``timeline_step`` to advance by that many samples between complete
+    windows of length ``window_size``. The timeline is descriptive only.
     """
     if fractional_width is not None and fractional_order is None:
         raise ValueError("fractional_width requires fractional_order.")
@@ -208,6 +212,20 @@ def analyze_csv(
         if np.all(data[:, index] == data[0, index]):
             raise ValueError(f"Signal column {name!r} is constant after preprocessing.")
 
+    timeline = None
+    if timeline_step is not None:
+        timeline = rooting_timeline(
+            data,
+            columns=columns,
+            sampling_rate=sampling_rate,
+            times=values_array[:, -1] if time_column else None,
+            offset=len(rows) - len(data),
+            window_size=window_size,
+            step=timeline_step,
+            max_lag=max_lag,
+            method=rooting_method,
+        )
+
     channels = {}
     for index, name in enumerate(columns):
         series = data[:, index]
@@ -280,6 +298,12 @@ def analyze_csv(
             f"The first {fractional_width - 1} rows supply warm-up history. "
             "The truncated filter can retain a stochastic trend."
         )
+    if timeline_step is not None:
+        parameters["timeline_step"] = timeline_step
+        warnings.append(
+            "The timeline is descriptive. There are no window-level significance tests. "
+            "Overlapping windows share samples and even noise can have a strongest pair."
+        )
     features = None
     if mathematical_features:
         from .math_features import analyze_mathematical_features
@@ -317,6 +341,8 @@ def analyze_csv(
     }
     if features is not None:
         payload["mathematical_features"] = features
+    if timeline is not None:
+        payload["timeline"] = timeline
     return _json_safe(payload)
 
 
@@ -364,6 +390,39 @@ def _feature_lines(features: Dict[str, Any], cell: Callable[[Any], str]) -> List
             "Phase synchronization is undirected. An inconclusive pair is not evidence of no "
             "relationship.",
         ]
+    return lines
+
+
+def _timeline_lines(timeline: Dict[str, Any], cell: Callable[[Any], str]) -> List[str]:
+    windows = timeline["windows"]
+    lines = [
+        "",
+        "## Lead-lag timeline (descriptive)",
+        "",
+        f"{len(windows)} complete windows. Samples are zero-based and inclusive. "
+        f"Trailing samples outside the last window: {timeline['trailing_samples']}.",
+        "",
+        "Each row ranks absolute scores. Drift compares the full directed score matrix "
+        "with the preceding window. Migration compares the outgoing shares. "
+        "Both range from 0 to 1. A constant channel or zero scores break the comparison.",
+        "",
+        "| Samples | End (s) | Strongest pair or status | Lag (samples) | Score | Drift | Migration |",
+        "| --- | ---: | --- | ---: | ---: | ---: | ---: |",
+    ]
+    for row in windows:
+        pair = row["strongest_pair"]
+        label = (
+            f"{cell(pair['source'])} → {cell(pair['target'])}"
+            if pair
+            else row["status"].replace("_", " ")
+        )
+        lag = pair["lag"] if pair else "n/a"
+        score = _number(pair["score"]) if pair else "n/a"
+        lines.append(
+            f"| {row['first_sample']}–{row['last_sample']} | {row['last_time_seconds']:.10g} | "
+            f"{label} | {lag} | {score} | {_number(row['topology_drift'])} | "
+            f"{_number(row['root_migration'])} |"
+        )
     return lines
 
 
@@ -447,6 +506,8 @@ def render_report(payload: Dict[str, Any]) -> str:
                 f"| {cell(edge['source'])} | {cell(edge['target'])} | {edge['lag']} | "
                 f"{edge['lag_seconds']:.6g} | {edge['adjusted_p_value']:.6g} |"
             )
+    if "timeline" in payload:
+        lines.extend(_timeline_lines(payload["timeline"], cell))
     if "mathematical_features" in payload:
         lines.extend(_feature_lines(payload["mathematical_features"], cell))
     lines.extend(
@@ -515,6 +576,12 @@ def summarize(payload: Dict[str, Any], destination: Path) -> List[str]:
                 f"  {edge['source']} -> {edge['target']}  lag {edge['lag']} samples "
                 f"({edge['lag_seconds']:.6g} s), adjusted p = {edge['adjusted_p_value']:.4g}"
             )
+    if "timeline" in payload:
+        timeline = payload["timeline"]
+        lines.append(
+            f"Descriptive timeline: {len(timeline['windows'])} windows, "
+            f"{timeline['trailing_samples']} trailing samples outside the last window."
+        )
     lines += [
         "",
         f"Report:       {destination / 'report.md'}",
@@ -560,6 +627,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         type=int,
         default=256,
         help="Samples per window for resonance depth (default 256; at least 8).",
+    )
+    parser.add_argument(
+        "--timeline-step",
+        type=int,
+        help="Add a descriptive lead-lag timeline. Advance 1 to --window-size samples per window.",
     )
     parser.add_argument(
         "--max-lag",

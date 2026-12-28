@@ -35,7 +35,47 @@ jobs:
         run: python -m compileall src examples scripts tests
 
       - name: Run tests
-        run: python -m pytest -ra --cov=drr_framework --cov-report=term-missing
+        id: pytest
+        run: |
+          python -m pytest -ra --junitxml=pytest-results.xml \
+            --cov=drr_framework --cov-report=term-missing --cov-report=xml:coverage.xml
+
+      - name: Keep test results for each Python version
+        if: ${{ !cancelled() && (steps.pytest.outcome == 'success' || steps.pytest.outcome == 'failure') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-results-${{ matrix.python-version }}
+          path: |
+            pytest-results.xml
+            coverage.xml
+          if-no-files-found: error
+          retention-days: 14
+
+      # pytest.ini puts src on the import path. Exercise the actual wheel and
+      # console script outside the checkout, using the already resolved dependencies.
+      - name: Check installed CSV timeline outside the checkout
+        if: matrix.python-version == '3.12'
+        run: |
+          python -m pip install --no-deps --force-reinstall .
+          unset PYTHONPATH
+          cd "$(mktemp -d)"
+          drr-analyze "$GITHUB_WORKSPACE/data/raw/coupled_oscillator_sample.csv" \
+            --columns dim_0 dim_1 dim_2 --sampling-rate 200 --time-column time_seconds \
+            --window-size 256 --timeline-step 128 --output-dir run
+          python -I - <<'PY'
+          import json
+          from pathlib import Path
+
+          result = json.loads(Path("run/analysis.json").read_text(encoding="utf-8"))
+          timeline = result["timeline"]
+          assert timeline["inference_available"] is False
+          assert timeline["trailing_samples"] == 32
+          assert len(timeline["windows"]) == 5
+          for window in timeline["windows"]:
+              pair = window["strongest_pair"]
+              assert (pair["source"], pair["target"], pair["lag"]) == ("dim_0", "dim_1", 2), window
+          assert "Lead-lag timeline" in Path("run/report.md").read_text(encoding="utf-8")
+          PY
 
   lint:
     runs-on: ubuntu-latest
@@ -94,7 +134,8 @@ jobs:
           python -c "import playwright.sync_api; import drr_framework.csv_analysis"
           python -m pytest -ra --junitxml=browser-results.xml \
             tests/test_web_csv_analysis.py tests/test_web_csv_browser.py \
-            tests/test_web_engine_parity.py tests/test_web_window_replay.py
+            tests/test_web_engine_parity.py tests/test_web_window_replay.py \
+            tests/test_web_lab_browser.py
           python - <<'PY'
           import xml.etree.ElementTree as ET
 

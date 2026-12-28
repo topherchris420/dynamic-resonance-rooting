@@ -47,6 +47,8 @@ drr-reproduce --no-artifacts
 
 Look for `detected_frequency_hz: 12.5`, `expected_edge_detected: true` and `expected_lag_samples: 2`. The generator injects that lag from `dim_0` to `dim_1` alongside an independent distractor. Run `drr-reproduce --output-dir results/reproduction` to save the summary. [Reproduction guide](docs/reproducibility.md)
 
+**Checking a timing regression?** Run `drr-delay --demo steady --subject bench-02 --max-delay-us 3000 --out drr-reviews/steady` after installation. Open `drr-reviews/steady/index.html` to inspect waveforms and align each response by its measured lag. [Try a delayed response or use your own paired capture](docs/delay-review.md).
+
 ### 3. Analyze your own data
 
 Point `drr-analyze` at a CSV and name the signal columns. This example uses a sample file from the repository:
@@ -84,6 +86,8 @@ Full results: results/my-first-analysis/analysis.json
 - **An edge in both directions**, or a missing edge you expected, can come from each signal's own memory or rhythm. Add `--rooting-method whitened_correlation`, which filters each target's own memory out of both series before testing. [How it works and how it was tested](docs/whitened-rooting.md)
 
 Each run writes `report.md` for reading and `analysis.json` with the input checksum, parameters, seed and dependency versions, so anyone can repeat it. Use a new output directory each time. [CSV guide](docs/user-guide.md#analyze-a-csv) · [Limitations](DRR_LIMITATIONS.md)
+
+**Does the lead change during the recording?** Add `--timeline-step 128` to the example above. DRR advances a 256-sample window by 128 samples and reports the strongest pair, its delay, and how the pattern of scores changes. These [window comparisons](docs/user-guide.md#track-the-lead-over-time) are descriptive. Significance tests still apply to the whole recording only.
 
 ### 4. Use the Python API
 
