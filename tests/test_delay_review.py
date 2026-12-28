@@ -1,5 +1,6 @@
 """Use planted delays, unrelated channels and censored windows to test the gate."""
 
+import base64
 import hashlib
 import json
 
@@ -93,10 +94,33 @@ def test_replay_recomputes_without_overwriting_or_losing_the_budget(tmp_path):
     assert main(replay) == 0
     assert main([*replay, "--max-delay-us", "3000"]) == 1
     assert main(["--demo", "steady", *replay[2:]]) == 2
-    for name in ["input.csv", "details.json", "receipt.json"]:
+    for name in ["input.csv", "details.json", "receipt.json", "index.html"]:
         path = out / name
         data = path.read_bytes()
         path.write_bytes(data + b" ")
         assert main(replay) == 2
         assert path.read_bytes() == data + b" "
         path.write_bytes(data)
+
+
+def test_standalone_report_includes_normalized_waveforms_and_partial_window(tmp_path):
+    trace = tmp_path / "partial.csv"
+    trace.write_bytes(b"\n".join(sample_trace("steady").splitlines()[:130]))
+    out = tmp_path / "report"
+    assert main(["--input", str(trace), "--subject", "build-1", "--out", str(out)]) == 1
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert "default-src 'none'" in page and "connect-src 'none'" in page
+    for name in ("style", "script"):
+        block = page.split(f"<{name}>", 1)[1].split(f"</{name}>", 1)[0]
+        digest = base64.b64encode(hashlib.sha256(block.encode()).digest()).decode()
+        assert f"{name}-src 'sha256-{digest}'" in page
+    payload = page.split("const { receipt, windows, traces } = ", 1)[1].split(";", 1)[0]
+    data = json.loads(payload)
+    assert data["receipt"] == json.loads((out / "receipt.json").read_bytes())
+    assert data["windows"] == json.loads((out / "details.json").read_bytes())["windows"]
+    assert data["windows"][-1]["status"] == "incomplete"
+    assert data["traces"][-1] == [[0.0], [0.0]]
+    for channel in data["traces"][0]:
+        assert len(channel) == 128
+        assert min(channel) == -1 and max(channel) == 1
+    assert 'id="align"' in page and 'id="csv"' in page

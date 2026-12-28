@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from .delay_report import render
 from .rooting import RootingAnalyzer
 
 WINDOW = 128
@@ -212,7 +213,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             "settings": result["settings"],
             "metrics": metrics,
         }
-        files = (("input.csv", raw), ("details.json", details), ("receipt.json", _dump(receipt)))
+        report = render(_parse(raw)[1], result["windows"], receipt)
+        files = (
+            ("input.csv", raw),
+            ("details.json", details),
+            ("index.html", report),
+            ("receipt.json", _dump(receipt)),
+        )
         if args.verify is not None:
             for name, expected in files:
                 path = args.verify / name
@@ -221,12 +228,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 with path.open("rb") as handle:
                     if handle.read(len(expected) + 1) != expected:
                         raise ValueError(f"{name} differs from recomputed evidence")
-            print("Replay matched input, diagnostics and receipt.")
+            print("Replay matched input, diagnostics, receipt and interactive report.")
         else:
             args.out.mkdir(mode=0o700, parents=True, exist_ok=False)
             for name, data in files:
                 with (args.out / name).open("xb") as handle:
                     handle.write(data)
+            print(f"Private timing explorer: {args.out / 'index.html'}")
         peak = metrics["peak_delay_us"]
         print(
             f"{args.subject} ({receipt['origin']}) | {metrics['windows']} windows | "

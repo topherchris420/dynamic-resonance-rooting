@@ -22,6 +22,17 @@ command should exit 1. Open `details.json` and locate the first window over
 budget by its zero-based `first_sample`. Check against the planted delays
 with `python -m pytest tests/test_delay_review.py`.
 
+Open `drr-reviews/slip/index.html` in a browser. Select **Show flagged**
+to locate both windows over the example limit. Select one and toggle
+**Align by measured lag**. The display shifts the response left six
+samples and leaves the unsupported edge blank. Each channel is scaled
+independently for display. Alignment is disabled on unresolved windows.
+**Save windows CSV** includes all windows even when the filter is on.
+
+The interactive limit starts at 3,000 µs for demos and stays blank for
+supplied captures. Changing it only previews a different budget. It
+cannot edit the original command result or receipt.
+
 ## Use a capture
 
 ```sh
@@ -79,9 +90,11 @@ or an output error. Use a fresh directory and check the exit status.
 Interrupted writes can leave an incomplete directory.
 
 The output includes **the private original** `input.csv`, diagnostics in
-`details.json` and a `vers3dynamics.measurements/v1` receipt in
+`details.json`, offline `index.html` and a `vers3dynamics.measurements/v1` receipt in
 `receipt.json` for R.A.I.N. ATLAS. It names the build, settings, metrics and
-SHA-256 digests of both files. An input supplied by a caller is labeled
+SHA-256 digests of the input and diagnostics. The HTML includes derived
+waveform samples. Protect it and exports like the original input.
+An input supplied by a caller is labeled
 `provided` even if it was simulated. Keep raw captures on the testing machine.
 A digest lets a reviewer check bytes against a trusted copy. It does not
 identify the device or operator.
@@ -97,7 +110,7 @@ drr-delay --demo slip --subject bench-01 --max-delay-us 3000 --verify drr-review
 ```
 
 This reads the existing directory without modifying it. It regenerates
-all windows and compares all three files byte for byte. Any mismatch
+all windows and compares all four files byte for byte. Any mismatch
 returns 2, including a numerical change after a dependency update. An
 exactly reproduced failure still returns 1. Save the acceptance budget
 separately with your test plan. It does not affect the measured delay.

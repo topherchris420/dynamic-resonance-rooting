@@ -47,7 +47,7 @@ drr-reproduce --no-artifacts
 
 Look for `detected_frequency_hz: 12.5`, `expected_edge_detected: true` and `expected_lag_samples: 2`. The generator injects that lag from `dim_0` to `dim_1` alongside an independent distractor. Run `drr-reproduce --output-dir results/reproduction` to save the summary. [Reproduction guide](docs/reproducibility.md)
 
-**Checking a timing regression?** Run `drr-delay --demo steady --subject bench-02 --max-delay-us 3000 --out drr-reviews/steady` after installation. [Try a delayed response or use your own paired capture](docs/delay-review.md). The command keeps a per-window record for independent review.
+**Checking a timing regression?** Run `drr-delay --demo steady --subject bench-02 --max-delay-us 3000 --out drr-reviews/steady` after installation. Open `drr-reviews/steady/index.html` to inspect waveforms and align each response by its measured lag. [Try a delayed response or use your own paired capture](docs/delay-review.md).
 
 ### 3. Analyze your own data
 
