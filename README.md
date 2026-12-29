@@ -1,17 +1,28 @@
-# Dynamic Resonance Rooting
+<h1 align="center">Dynamic Resonance Rooting</h1>
+
+<p align="center"><strong>See the rhythm. Inspect which signal moves first.</strong></p>
+
+<p align="center">
+  <a href="https://dynamic-resonance-rooting.vercel.app/#lab"><strong>Try the live lab</strong></a> ·
+  <a href="#quick-start">Analyze your own CSV</a> ·
+  <a href="#what-the-evidence-says">What the evidence says</a> ·
+  <a href="paper/drr-v3/main.pdf">Read the paper</a>
+</p>
 
 Dynamic Resonance Rooting (DRR) finds the rhythms in a set of time series and checks which signals tend to move first. Give it two or more regularly sampled signals, such as sensor channels or prices, and it reports each signal's dominant frequency, how strong and steady that rhythm is (*resonance depth*), and which signal leads which, by how many samples, with a significance test against chance.
 
 The project also asks a harder question in public: **when does that structure improve predictions on data a model hasn’t seen?** Some tests say yes and some say no; both are reported below.
-
-[Try it in your browser](https://dynamic-resonance-rooting.vercel.app/#lab) · [Analyze your own CSV](#quick-start) · [What the evidence says](#what-the-evidence-says) · [Read the paper](paper/drr-v3/main.pdf)
 
 <a id="film"></a>
 <a id="film-the-mathematics-of-where"></a>
 
 **The Alpha Audition · Discovery Cut** · A one-minute film from Vers3Dynamics
 
-[![Watch The Alpha Audition, Discovery Cut. A bowler-hatted clay dancer hops and his partner answers a beat later.](assets/film/the-alpha-audition-preview.webp)](https://dynamic-resonance-rooting.vercel.app/assets/film/the-alpha-audition.html)
+<p align="center">
+  <a href="https://dynamic-resonance-rooting.vercel.app/assets/film/the-alpha-audition.html">
+    <img src="assets/film/the-alpha-audition-preview.webp" alt="Watch The Alpha Audition, Discovery Cut. A bowler-hatted clay dancer hops and his partner answers a beat later." width="900">
+  </a>
+</p>
 
 Two dancers know the same step. Which one leads? Watch their feet as the researchers untangle a hidden delay, then [try the experiment with a signal of your own](https://dynamic-resonance-rooting.vercel.app/assets/web-demo/csv-lab.html#first-experiment).
 
