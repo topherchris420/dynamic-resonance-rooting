@@ -48,3 +48,14 @@ The maths, the browser engine, the locked studies and every published result sta
 - The home page links to the CSV lab instead of accepting a file itself. Passing a file between pages would need browser storage, which the lab promises not to use.
 - Fonts are served from the site. The lab's policy blocks outside hosts, and no page needs to call Google.
 - Publishing a new PyPI release stays with the maintainer.
+
+## Added while building
+
+**A leader has to beat "no delay".** The engine searches delays of one sample or
+more. In simulations, two slowly changing signals that moved at the same moment
+passed its test almost every time, with either one ahead about equally often. A page
+that says "a moves first" would mislead people there. The CSV lab now names a leader
+only when the delayed match beats both the match with no delay and the best reverse
+match by more than it varies between eight parts of the recording. Otherwise it says
+that it cannot tell. The engine, scores, p-values and exports are unchanged, and
+`tests/test_web_csv_answer.py` measures the rule. `drr-analyze` prints a reminder.

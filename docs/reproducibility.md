@@ -154,16 +154,17 @@ trial reruns alone. It takes about fourteen minutes on four workers.
 recomputes every rate and outcome from the per-trial codes and reruns a prefix of
 committed rows exactly.
 
-## Landing page evidence
+## Website evidence
 
-`index.html` embeds the calibration, null-study, and QBO numbers it charts.
-After regenerating any artifact, run:
+`evidence.html` embeds the calibration, null-study and whitened-correlation numbers
+it charts. `index.html` embeds the few that the live lab quotes, and the scoreboard
+of every test on data DRR did not generate. After regenerating any artifact, run:
 
 ```bash
 python scripts/sync_site_evidence.py
 ```
 
-`tests/test_site_evidence.py` fails when the page and the artifacts disagree.
+`tests/test_site_evidence.py` fails when a page and the artifacts disagree.
 
 ## Reviewer Checklist
 

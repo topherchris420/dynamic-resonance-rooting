@@ -1,6 +1,6 @@
 # Signal Owner Path Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Let a stranger understand DRR, trust it, and run it on their own recording, on the site and at the command line.
 
@@ -37,9 +37,9 @@
 
 **Produces:** `suggest_settings(path: Path, time_column: Optional[str] = None) -> Dict[str, Any]` with keys `columns: List[str]`, `time_column: Optional[str]`, `sampling_rate: Optional[float]`, `skipped: Dict[str, str]`, `rate_note: Optional[str]`, `rows: int`; `default_output_dir(path: Path) -> Path`.
 
-- [ ] Write failing tests: the sample file gives columns `dim_0..dim_2`, `time_seconds`, `200.0`; millisecond, counter, text, constant and irregular columns follow the spec; `main([file])` writes `drr-results/<stem>` and a second run writes `drr-results/<stem>-2`; the one-argument run and the fully specified run have equal `run_id`; a file with no clock exits 2 and names `--sampling-rate`; a 100-row file picks a 64-sample window; `--sampling-rate` alone never attaches a time column.
-- [ ] Implement, then run `pytest tests/test_csv_suggestions.py tests/test_csv_analysis.py tests/test_csv_timeline.py`. Expected: all pass.
-- [ ] Move `seaborn`, `jupyter` and `notebook` to a `notebooks` extra; run the examples' import tests. Commit.
+- [x] Write failing tests: the sample file gives columns `dim_0..dim_2`, `time_seconds`, `200.0`; millisecond, counter, text, constant and irregular columns follow the spec; `main([file])` writes `drr-results/<stem>` and a second run writes `drr-results/<stem>-2`; the one-argument run and the fully specified run have equal `run_id`; a file with no clock exits 2 and names `--sampling-rate`; a 100-row file picks a 64-sample window; `--sampling-rate` alone never attaches a time column.
+- [x] Implement, then run `pytest tests/test_csv_suggestions.py tests/test_csv_analysis.py tests/test_csv_timeline.py`. Expected: all pass.
+- [x] Move `seaborn`, `jupyter` and `notebook` to a `notebooks` extra; run the examples' import tests. Commit.
 
 ### Task 2: CSV lab that reads the file for you
 
@@ -47,16 +47,16 @@
 
 **Produces:** `DRRCSV.suggest(data) -> {columns, time_column, sampling_rate, skipped: [{name, reason}], rate_note, left_out: [name]}`; `DRRCSV.fitSurrogates(rows, channels, maxLag) -> integer` from 19 to 99.
 
-- [ ] Write failing Node tests, including parity with `suggest_settings` over shared fixtures and `fitSurrogates(8192, 8, 4) >= 19` with `validate` accepting the result.
-- [ ] Write failing browser tests: a dropped file has signals ticked, the rate filled and 99 copies; `#answer` states the leader and delay; a lag beyond the range offers a longer search that then finds it; a millisecond clock asks for the rate.
-- [ ] Implement. Put signals, rate and longest delay in view and the rest in `<details id="expert">`. Commit.
+- [x] Write failing Node tests, including parity with `suggest_settings` over shared fixtures and `fitSurrogates(8192, 8, 4) >= 19` with `validate` accepting the result.
+- [x] Write failing browser tests: a dropped file has signals ticked, the rate filled and 99 copies; `#answer` states the leader and delay; a lag beyond the range offers a longer search that then finds it; a millisecond clock asks for the rate.
+- [x] Implement. Put signals, rate and longest delay in view and the rest in `<details id="expert">`. Commit.
 
 ### Task 3: Shared look
 
 **Files:** Create `assets/web-demo/theme.css`, `assets/fonts/*`; Modify `style.css`, `csv-lab.css`, `two-signals.css`, `scripts/templates/two-signals.html`; regenerate `two-signals.html`
 
-- [ ] Self-host Latin subsets of the three families with their OFL licences. Header markup is the same on each page; on phones the nav is a native popover, so it works without scripts.
-- [ ] Test in `tests/test_site_pages.py`: no page requests another origin, each page has one `h1`, a header, a description, `og:` tags and an existing preview image, and the phone menu opens and reaches the CSV lab. Commit.
+- [x] Self-host Latin subsets of the three families with their OFL licences. Header markup is the same on each page; on phones the nav is a native popover, so it works without scripts.
+- [x] Test in `tests/test_site_pages.py`: no page requests another origin, each page has one `h1`, a header, a description, `og:` tags and an existing preview image, and the phone menu opens and reaches the CSV lab. Commit.
 
 ### Task 4: Home page and evidence page
 
@@ -64,12 +64,12 @@
 
 **Produces:** `DRRFirstMove.generate(seed) -> {columns, truth}` and `DRRFirstMove.analyze(columns, seed)`; `sync_site_evidence.build_home_evidence()` including `outside_tests: [{id, status, ...numbers}]`.
 
-- [ ] Write failing tests: over fixed seeds the planted leader and exact delay are recovered in at least 95% of linked recordings; every scoreboard status equals its artifact's verdict; the hydraulic row carries the 0.9892 against 0.9713 caveat; choosing an answer shows the delay and slides the trace.
-- [ ] Implement. Page order: experiment, your data, live lab, scoreboard, method, closing. Replace the "every number is computed live" claim. Commit.
+- [x] Write failing tests: over fixed seeds the planted leader and exact delay are recovered in at least 95% of linked recordings; every scoreboard status equals its artifact's verdict; the hydraulic row carries the 0.9892 against 0.9713 caveat; choosing an answer shows the delay and slides the trace.
+- [x] Implement. Page order: experiment, your data, live lab, scoreboard, method, closing. Replace the "every number is computed live" claim. Commit.
 
 ### Task 5: Words and proof
 
 **Files:** Modify `README.md`, `docs/user-guide.md`, `docs/reproducibility.md`, `docs/developer-guide.md`, `CHANGELOG.md`
 
-- [ ] Update the quick start, run every documented command, run the full suite, Ruff, Black, mypy and `check_browser_lab.py` against this checkout and production, and look at each page at desktop and phone width.
-- [ ] Commit, push, open a draft pull request.
+- [x] Update the quick start, run every documented command, run the full suite, Ruff, Black, mypy and `check_browser_lab.py` against this checkout and production, and look at each page at desktop and phone width.
+- [x] Commit, push, open a draft pull request.

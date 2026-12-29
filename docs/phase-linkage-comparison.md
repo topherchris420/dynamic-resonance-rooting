@@ -67,7 +67,7 @@ All 16 transfer-entropy recoveries were also cross-correlation recoveries. The r
 From the patched project root, install the project and run:
 
 ```bash
-python -m pip install -e '.[dev]'
+python -m pip install -e '.[dev,notebooks]'
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m drr_framework.phase_comparison \
   --workers 4 --output results/phase_comparison
 python -m drr_framework.phase_comparison_analysis results/phase_comparison

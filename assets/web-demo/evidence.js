@@ -204,7 +204,7 @@
       if (row.process === 'random_walk') return W < 600 ? 'walk' : 'random walk';
       if (row.process.startsWith('garch')) return 'GARCH';
       const h = row.process.split('_')[1];
-      return h === '0.50' ? 'white' : (W < 600 ? `H ${h}` : `fGn H ${h}`);
+      return h === '0.50' ? 'white' : (W < 600 ? h : `fGn H ${h}`);
     };
     groups.forEach((row, g) => {
       const cx = m.left + band * (g + 0.5);
@@ -232,7 +232,7 @@
         svg.append(el('text', { class: 'value', x: cx, y: H - 18, 'text-anchor': 'middle' }, 'not stationary'));
       }
     });
-    svg.append(el('text', { x: m.left + (W - m.left - m.right) / 2, y: H - 2, 'text-anchor': 'middle' }, 'longer memory →'));
+    svg.append(el('text', { x: m.left + (W - m.left - m.right) / 2, y: H - 2, 'text-anchor': 'middle' }, W < 600 ? 'Hurst exponent: longer memory →' : 'longer memory →'));
     svg.append(el('line', { class: 'ref', x1: m.left, x2: W - m.right, y1: y(data.alpha), y2: y(data.alpha) }));
     svg.append(el('text', { class: 'value', x: W - m.right + 8, y: y(data.alpha) + 4, 'text-anchor': 'start' }, `α ${pct(data.alpha, 0)}`));
     bindTips(svg);

@@ -8,6 +8,12 @@ cd dynamic-resonance-rooting
 python -m pip install -e .
 ```
 
+To open the notebooks, or run the scripts that draw with seaborn, add their tools:
+
+```bash
+python -m pip install -e ".[notebooks]"
+```
+
 For development tools:
 
 ```bash
@@ -64,25 +70,48 @@ validation, calibration, and review.
 
 ### Private browser laboratory
 
-Open the [local CSV laboratory](https://dynamic-resonance-rooting.vercel.app/assets/web-demo/csv-lab.html)
-from the synthetic lab. The page reads the selected file in a local Web Worker.
+Open the [local CSV laboratory](https://dynamic-resonance-rooting.vercel.app/assets/web-demo/csv-lab.html).
+The page reads the selected file in a local Web Worker.
 CSV contents are not uploaded, and this page does not use analytics or persistent
-browser storage. Its page and worker policies block network connections. The
-synthetic lab keeps its existing controls, engine, and window export format.
+browser storage. Its page and worker policies block network connections.
 
-1. Choose a UTF-8, comma-separated file with unique, nonempty column headers.
-2. Select 2 to 8 signal columns explicitly. Unselected columns may contain text.
-3. Enter the sampling rate in Hz. Select a numeric time column in seconds to
-   validate that every interval matches the rate; without it, regular sampling
-   remains an unchecked assumption recorded in the result.
-4. Choose a power-of-two depth window that fits the analyzed record, maximum lag,
-   and optional first differences. Surrogate draws default to zero, which gives
-   descriptive results without inference. Positive draws enable the exploratory
-   browser screen; its smallest attainable p-value is `1 / (draws + 1)`.
-5. Run the analysis, inspect the waveform envelopes and diagnostics, and export
-   JSON if you want to retain the result. Changing settings invalidates the old
-   result. **Clear file / cancel analysis** terminates the worker and discards the
-   application's references; it is not a forensic memory wipe.
+1. Choose a UTF-8, comma-separated file with unique, nonempty column headers, or
+   drop it anywhere on the page.
+2. Check what the page read. It ticks up to 8 columns that hold changing numbers,
+   and names the ones it skipped and why. If a column is an evenly spaced clock in
+   seconds, the page takes the sampling rate from it and checks every interval
+   against that rate. Otherwise it asks for the rate, and regular sampling remains
+   an unchecked assumption recorded in the result.
+3. Set the longest delay to check, in samples. The page shows the same delay in
+   time units.
+4. Choose **Run local analysis**. The first line says which signal moves first and
+   by how much. Below it are the evidence against luck, any other pairs that
+   passed, and the waveforms. **All the numbers** holds the diagnostics, scores and
+   p-values.
+5. Export JSON if you want to keep the result. Changing settings invalidates the
+   old result. **Clear file / cancel analysis** terminates the worker and discards
+   the application's references; it is not a forensic memory wipe.
+
+**What the first line means.** The engine compares delays of one sample or more, so
+two slowly changing signals that move at the same moment can pass its test with
+either one ahead. Before the page names a leader, the delayed match must also beat
+the match with no delay, and the best match in the other order, by more than it
+varies between eight equal parts of the recording. If it does not, the page says
+that it cannot tell which moves first. This rule only decides the wording. The
+scores, p-values and export are the engine's own. The Python command does not apply
+the rule, and prints a reminder instead.
+[`tests/test_web_csv_answer.py`](../tests/test_web_csv_answer.py) measures the rule
+on simulated pairs.
+
+**If DRR finds no clear lead,** the page states the range it searched and offers a
+longer one. Each extra search gives luck another chance, so confirm what it finds on
+a new recording.
+
+**Expert settings** hold the time column, the number of randomly shifted copies, the
+alpha level, the seed, a power-of-two depth window, first differences and the
+timeline. The page compares 99 shifted copies, or fewer (at least 19) when a large
+file would exceed the work limit. Zero turns the test off. The smallest attainable
+p-value is `1 / (copies + 1)`.
 
 **Follow a change in direction.** Choose **Load direction reversal**, then
 **Run local analysis**. At 100 Hz, A leads B by two samples (20 ms) before sample
@@ -91,7 +120,7 @@ contain 128 samples and advance by 32. Inspect a bar, use the arrow buttons, or
 focus the slider and press the arrow keys. Windows spanning the switch mix both
 patterns. A change in the strongest pair does not locate an exact change point.
 
-For your own CSV, enable **Show lead-lag timeline**. Choose an integer step
+For your own CSV, open **Expert settings** and enable **Show lead-lag timeline**. Choose an integer step
 between 1 and the depth window length. The maximum lag must leave at least
 three pairs per window. The worker counts every window against the shared
 100,000,000-unit budget and limits the timeline to 512 windows. Increase the step
@@ -145,8 +174,18 @@ establish causation or a calibrated domain prediction.
 
 After installing the package, run `drr-analyze --help` (or
 `python -m drr_framework.csv_analysis --help`). The command works locally without
-an account or external data service. Use explicit signal columns so a numeric
-identifier or timestamp is not accidentally treated as a signal.
+an account or external data service.
+
+```bash
+drr-analyze data/raw/coupled_oscillator_sample.csv
+```
+
+With only a file name, DRR compares every column that holds changing numbers. It
+leaves out clocks and counters, takes the sampling rate from an evenly spaced clock
+in seconds, writes to `drr-results/<file name>`, and prints what it chose. If it
+cannot read a rate, it stops and asks for `--sampling-rate`. A numeric identifier
+that varies can still look like a signal, so check the printed list. For work you
+will repeat or publish, name everything:
 
 ```bash
 drr-analyze data/raw/coupled_oscillator_sample.csv \
@@ -162,7 +201,7 @@ interpretation notes. If the input can't be analyzed, the error names the
 problem and how to fix it, for example the available column names, the first
 irregular timestamp and the sample rate it implies, or a window size that fits.
 
-The destination must not already exist. A successful run writes:
+A destination that you name must not already exist. A successful run writes:
 
 | File | Contents |
 | --- | --- |

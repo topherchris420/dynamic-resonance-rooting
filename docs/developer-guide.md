@@ -9,7 +9,7 @@ tests/                 Unit and workflow tests
 docs/                  Research, API, and reviewer documentation
 data/                  Small checked-in example data
 results/expected/      Compact expected outputs
-assets/                README and web-demo assets
+assets/                README and website assets (shared look: web-demo/theme.css)
 paper/                 Paper and supplement scaffolding
 ```
 

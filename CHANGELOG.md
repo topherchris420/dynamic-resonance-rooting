@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The home page opens with an experiment: two traces, one question, and DRR's
+  answer beside the planted truth. A scoreboard shows all seven tests on outside
+  data, one supported and six not. The calibration charts moved to `evidence.html`.
+- The CSV lab reads the signals and sampling rate from the file, accepts a dropped
+  file, runs its significance test by default and starts with a plain-English
+  answer. It names a leader only when the delayed match clearly beats both no delay
+  and the reverse order. Scores, p-values and exports are unchanged.
+- `drr-analyze recording.csv` works without other options. It prints the columns,
+  rate and window it chose. Fully specified commands keep their run IDs.
+- Every page shares one look, a phone menu, link previews and self-hosted fonts. No
+  page requests anything from another host.
+- **Install:** `jupyter`, `notebook` and `seaborn` moved from the core dependencies
+  to a `notebooks` extra. Use `pip install "drr-framework[notebooks]"` for them.
+
 ### Fixed
 - `drr_framework.RootingAnalyzer` scored two channels that do not move as
   perfectly linked (1.0 in both directions) at ordinary non-zero levels. In a
