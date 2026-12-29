@@ -48,7 +48,7 @@ self.onmessage = async ({ data: message }) => {
       if (!(file instanceof Blob) || file.size > DRRCSV.LIMITS.bytes)
         throw new Error('Choose a UTF-8 CSV no larger than 2 MiB.');
       data = await DRRCSV.loadBytes(await file.arrayBuffer());
-      self.postMessage({ type: 'loaded', header: data.header, rows: data.records.length });
+      self.postMessage({ type: 'loaded', header: data.header, rows: data.records.length, suggested: DRRCSV.suggest(data) });
     } else if (message.type === 'run' && data) {
       const result = await DRRCSV.analyze(data, message.settings);
       if (reversal) result.payload.synthetic_example = reversal;

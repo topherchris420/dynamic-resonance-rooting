@@ -86,6 +86,79 @@
     const data = parseCSV(text);
     return { ...data, sha: await sha256(bytes) };
   }
+  // Clock names that state seconds ("time_s", "Time (s)"), and names that leave the unit open.
+  const SECONDS_CLOCK = /^(?:(?:t|times?|timestamps?|elapsed(?: time)?)(?:[ _.\-]*[([]|[ _.\-]+)(?:s|secs?|seconds?)[)\]]?|secs?|seconds?)$/i;
+  const PLAIN_CLOCK = /^(?:t|times?|timestamps?|elapsed(?: time)?)$/i;
+  const short = v => String(Number(v.toPrecision(6)));
+  // Undo the rounding a clock picks up in text: 199.99999998 Hz is 200 Hz.
+  function cleanRate(step) {
+    const rate = 1 / step, rounded = Number(rate.toPrecision(6));
+    return Math.abs(rounded - rate) <= 1e-6 * rate ? rounded : Number(rate.toPrecision(10));
+  }
+  function readClock({ name, stated, values, problem }, records) {
+    if (!values) return { reason: `'${name}' looks like a clock, but it is ${problem}.` };
+    const intervals = Array.from({ length: values.length - 1 }, (_, i) => values[i + 1] - values[i]);
+    const sorted = [...intervals].sort((a, b) => a - b), middle = sorted.length >> 1;
+    const typical = sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+    const bad = intervals.findIndex(v => !(v > 0) || Math.abs(v - typical) > 1e-9 + 1e-4 * Math.abs(typical));
+    if (bad >= 0) return { reason: `'${name}' is not evenly spaced (first at line ${records[bad].line} to ${records[bad + 1].line}). DRR needs regular sampling.` };
+    const step = (values[values.length - 1] - values[0]) / intervals.length;
+    if (!stated && step >= 1) return { reason: `'${name}' goes up by ${short(step)} each row, and its name does not say in which unit. ` +
+      `If it counts milliseconds, the rate is ${short(1000 / step)} Hz; if it counts seconds, ${short(1 / step)} Hz.` };
+    return { rate: cleanRate(step) };
+  }
+  // Read which columns are signals, and the rate when the file states it. The rules
+  // are those of suggest_settings in src/drr_framework/csv_analysis.py, and the tests
+  // hold the two together. Nothing in the file is changed.
+  function suggest(data) {
+    const { header, records } = data, columns = [], skipped = [], clocks = [];
+    header.forEach((name, j) => {
+      let problem = '', values = new Float64Array(records.length);
+      for (let i = 0; i < records.length && !problem; i++) {
+        const { values: cells, line } = records[i];
+        try { values[i] = finiteNumber(cells[j], name); }
+        catch (_) { problem = (cells[j].trim() ? 'not a finite number' : 'empty') + ` at line ${line}`; }
+      }
+      if (problem) values = null;
+      const label = name.trim(), stated = SECONDS_CLOCK.test(label);
+      let clock = stated || PLAIN_CLOCK.test(label);
+      // A bare "t" is as likely to be a temperature unless it only ever goes up.
+      if (label.toLowerCase() === 't' && (!values || values.some((v, i) => i && v < values[i - 1]))) clock = false;
+      if (clock) {
+        clocks.push({ name, stated, values, problem });
+        skipped.push({ name, reason: problem || 'a clock, not a signal' });
+      } else if (!values) skipped.push({ name, reason: problem });
+      else if (values.every(v => v === values[0])) skipped.push({ name, reason: 'never changes' });
+      else {
+        const first = values[0], span = values[values.length - 1] - first;
+        const straight = values.every((v, i) => Math.abs(v - (first + span * i / (values.length - 1))) <= 1e-5 * Math.abs(span));
+        if (straight) skipped.push({ name, reason: 'changes in equal steps, like a counter' });
+        else columns.push(name);
+      }
+    });
+    let time_column = null, sampling_rate = null, rate_note = null;
+    clocks.sort((a, b) => Number(b.stated) - Number(a.stated));
+    for (const clock of clocks) {
+      const { rate, reason } = readClock(clock, records);
+      if (rate !== undefined) { time_column = clock.name; sampling_rate = rate; rate_note = null; break; }
+      rate_note = rate_note || reason;
+    }
+    if (sampling_rate === null && rate_note === null) rate_note = 'No clock column in seconds was found.';
+    return { columns: columns.slice(0, LIMITS.channels), left_out: columns.slice(LIMITS.channels),
+      time_column, sampling_rate, skipped, rate_note };
+  }
+  // Fewer than 19 shifted copies cannot reach p = 0.05, so 19 is the floor.
+  const MIN_COPIES = 19, USUAL_COPIES = 99;
+  const perDraw = (samples, channels) => samples * (channels * channels + 6 * channels);
+  function fitSurrogates(samples, channels, maxLag, timelineSamples = 0) {
+    const draws = (LIMITS.work / (perDraw(1, channels) * maxLag) - timelineSamples) / samples;
+    return Math.max(MIN_COPIES, Math.min(USUAL_COPIES, Math.floor(draws) - 1));
+  }
+  // The longest delay that can be searched with the test still on.
+  function longestLag(samples, channels) {
+    return Math.min(LIMITS.lag, samples - 3, Math.floor(samples / channels) - 1,
+      Math.floor(LIMITS.work / ((MIN_COPIES + 1) * perDraw(samples, channels))));
+  }
   function validate(data, p) {
     const columns = p.columns;
     if (!Array.isArray(columns) || columns.length < 2 || columns.length > LIMITS.channels ||
@@ -402,5 +475,5 @@
     assertFinite(payload);
     return { payload, plots: cols.map(envelope) };
   }
-  return { VERSION, ENGINE, LIMITS, finiteNumber, parseCSV, loadBytes, validate, fftExact, spectrum, analyze };
+  return { VERSION, ENGINE, LIMITS, finiteNumber, parseCSV, loadBytes, suggest, fitSurrogates, longestLag, validate, fftExact, spectrum, analyze };
 });
