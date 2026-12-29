@@ -28,9 +28,6 @@ dependencies = [
   "scikit-learn",
   "networkx",
   "pandas",
-  "seaborn",
-  "jupyter",
-  "notebook",
   "pyinform",
   "PyYAML"
 ]
@@ -62,6 +59,12 @@ dev = [
   "black>=24.8,<27",
   "mypy>=1.10,<2.5",
   "pre-commit>=3.5,<5",
+]
+notebooks = [
+  # For notebooks/ and scripts/prepare_uci_har_data.py. The package imports none of these.
+  "jupyter",
+  "notebook",
+  "seaborn",
 ]
 quant-data = [
   "openbb",

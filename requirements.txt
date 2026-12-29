@@ -4,9 +4,6 @@ matplotlib
 scikit-learn
 networkx
 pandas
-seaborn
-jupyter
-notebook
 pyinform
 PyYAML
 pytest
