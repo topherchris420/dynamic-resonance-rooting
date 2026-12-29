@@ -1,28 +1,32 @@
 #!/usr/bin/env python3
-"""Copy the landing page's evidence numbers out of the committed artifacts.
+"""Copy the site's evidence numbers out of the committed artifacts.
 
-    python scripts/sync_site_evidence.py          # rewrite index.html in place
-    python scripts/sync_site_evidence.py --check  # exit 1 if the page is stale
+    python scripts/sync_site_evidence.py          # rewrite both pages in place
+    python scripts/sync_site_evidence.py --check  # exit 1 if either page is stale
 
-``index.html`` carries a ``<script type="application/json" id="evidence-data">``
-block. Every number the page shows about calibration, the dependent-noise null
-study, or external evidence is read from that block, and that block is
-generated here from ``results/expected``, as are the paired comparison of
-whitened and lagged correlation (DRR-WR-001). ``tests/test_site_evidence.py``
-fails when they drift.
+``evidence.html`` charts the calibration study, the dependent-noise null study and
+the paired comparison of whitened and lagged correlation (DRR-WR-001) from a
+``<script type="application/json" id="evidence-data">`` block. ``index.html`` holds
+the smaller block that the live lab quotes, and the scoreboard of every test on
+data DRR did not generate, wins and losses alike. All of it is generated here from
+``results/expected`` and ``experiments``. ``tests/test_site_evidence.py`` fails when
+they drift.
 """
 
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict, Sequence
+from typing import Any, Dict, List, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGE = ROOT / "index.html"
+HOME = ROOT / "index.html"
+CHARTS = ROOT / "evidence.html"
+REPOSITORY = "https://github.com/topherchris420/dynamic-resonance-rooting/blob/main/"
 CALIBRATION = ROOT / "results" / "expected" / "rooting_calibration_study.json"
 QBO = ROOT / "results" / "expected" / "qbo_structural_change_benchmark.json"
 DEPENDENT = ROOT / "results" / "expected" / "dependent_noise_null_study.json"
@@ -31,6 +35,21 @@ STATISTICS = (("lagged_correlation", "lagged"), ("whitened_correlation", "whiten
 BLOCK = re.compile(
     r'(<script type="application/json" id="evidence-data">)(.*?)(</script>)', re.DOTALL
 )
+SCOREBOARD = re.compile(
+    r"(<!-- outside-tests:start -->)(.*?)(<!-- outside-tests:end -->)", re.DOTALL
+)
+#: Where each outside test keeps its verdict and numbers.
+OUTSIDE = {
+    "hydraulic": "experiments/hydraulic_holdout/expected/results.json",
+    "hydraulic_controls": "experiments/hydraulic_depth_controls/expected/results.json",
+    "wind": "results/expected/qbo_structural_change_benchmark.json",
+    "daily_forecast": "results/expected/financial_holdout/summary.json",
+    "breakdown": "results/expected/lead_lag_breakdown/summary.json",
+    "industries": "experiments/alpha_validation/rehearsal.json",
+    "perpetuals": "results/expected/perp_alpha/holdout.json",
+    "quotes": "experiments/quote_imbalance/summary.json",
+}
+WORDS = ("No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten")
 
 
 def _round(value: float) -> float:
@@ -237,6 +256,178 @@ def build_evidence() -> Dict[str, Any]:
     }
 
 
+def build_home_evidence() -> Dict[str, Any]:
+    """Only what the live lab quotes, so the home page stays light."""
+    evidence = build_evidence()
+    calibration, whitened = evidence["calibration"], evidence["whitened"]
+    return {
+        "calibration": {
+            "source": calibration["source"],
+            "alpha": calibration["alpha"],
+            "size": calibration["size"][:1],
+        },
+        "whitened": {key: whitened[key] for key in ("source", "study_id", "lab_trials", "lab")},
+    }
+
+
+def _status(verdict: str) -> str:
+    """One spelling for the verdicts the studies record."""
+    status = verdict.lower().replace(" ", "_")
+    if status not in {"supported", "not_supported"}:
+        raise ValueError(f"Unexpected verdict: {verdict}")
+    return status
+
+
+def _percent(value: float, digits: int = 1) -> str:
+    return f"{abs(100 * value):.{digits}f}%"
+
+
+def _signed(value: float) -> str:
+    return ("+" if value > 0 else "\N{MINUS SIGN}") + _percent(value)
+
+
+def outside_tests() -> List[Dict[str, str]]:
+    """Every test on data DRR did not generate, with the verdict its study recorded."""
+    data = {k: json.loads((ROOT / v).read_text(encoding="utf-8")) for k, v in OUTSIDE.items()}
+
+    hydraulic = data["hydraulic"]["primary"]
+    cycles = sum(map(sum, hydraulic["arms"]["drr"]["confusion_true_by_predicted"]))
+    controls = data["hydraulic_controls"]["primary"]["cycle"]["arms"]
+    wind = data["wind"]
+    wind_drr = next(model for model in wind["models"] if model["role"] == "drr")
+    daily = data["daily_forecast"]
+    breakdown = data["breakdown"]
+    warned = next(e for e in breakdown["market"]["effects"] if e["method"] == "drr")
+    industries = data["industries"]
+    adaptive = industries["models"]["adaptive"]
+    perpetuals = data["perpetuals"]
+    primary = perpetuals["primary"]
+    quotes = data["quotes"]["pooled"]
+    if quotes["drr"]["trades"] or quotes["baseline"]["trades"]:
+        raise ValueError("The quote study now has trades; rewrite its sentence.")
+    if perpetuals["h2_drr_contribution"]["ci95_high"] >= 0:
+        raise ValueError("DRR no longer significantly lowers the futures result; rewrite it.")
+    if any(breakdown["simulation"]["gates"].values()):
+        raise ValueError("A breakdown gate now passes; rewrite its sentence.")
+
+    return [
+        {
+            "id": "hydraulic",
+            "status": _status(hydraulic["comparison"]["classification"]),
+            "title": "Reading the state of a hydraulic valve",
+            "text": (
+                f"Adding DRR to standard features raised the macro-F1 score from "
+                f"{hydraulic['arms']['combined']['macro_f1']:.2f} to "
+                f"{hydraulic['arms']['augmented']['macro_f1']:.2f} (1 is perfect) on {cycles} held-out "
+                f"cycles from one test rig. The catch: in a later check on the same data, a "
+                f"stronger frequency-based method scored "
+                f"{controls['spectral70/trees/8']['macro_f1']:.2f} and DRR\u2019s depth score "
+                f"{controls['depth/trees/8']['macro_f1']:.2f}. It has not been repeated on new "
+                f"recordings."
+            ),
+            "report": "experiments/hydraulic_holdout/README.md",
+        },
+        {
+            "id": "wind",
+            "status": _status(wind["claim"]["status"]),
+            "title": "Spotting disruptions in high-altitude winds",
+            "text": (
+                f"On {wind['dataset']['finite_months']} months of NOAA records, DRR raised a "
+                f"false alarm in {_percent(wind_drr['holdout_false_alarm_rate'])} of the held-out "
+                f"months with no known disruption. The limit was "
+                f"{_percent(wind['analysis']['false_alarm_tolerance'], 0)}."
+            ),
+            "report": "docs/external-evidence.md",
+        },
+        {
+            "id": "daily_forecast",
+            "status": _status(daily["verdict"]),
+            "title": "Forecasting daily Bitcoin and Ether returns",
+            "text": (
+                f"DRR cut the forecast error by "
+                f"{_percent(daily['relative_mse_improvements']['ridge'], 2)} over "
+                f"{daily['test_days']:,} held-out days. The bar was 1%."
+            ),
+            "report": "docs/financial-holdout.md",
+        },
+        {
+            "id": "breakdown",
+            "status": _status(breakdown["simulation"]["verdict"]),
+            "title": "Warning when Bitcoin and Ether stop leading each other",
+            "text": (
+                f"DRR failed all {WORDS[len(breakdown['simulation']['gates'])].lower()} of its "
+                f"simulated checks. On real prices it warned at {warned['warnings']} of "
+                f"{warned['eligible_timestamps']} moments, too few to judge."
+            ),
+            "report": "docs/lead-lag-breakdown.md",
+        },
+        {
+            "id": "industries",
+            "status": _status(industries["screen"]),
+            "title": "Rotating between 30 U.S. industries",
+            "text": (
+                f"Over {industries['months']} months the portfolio grew "
+                f"{_percent(adaptive['net_cagr'])} a year after costs. Once standard market "
+                f"factors are accounted for, that is {_percent(adaptive['annual_alpha'])} a year "
+                f"below par (95% interval {_signed(adaptive['ci95'][0])} to "
+                f"{_signed(adaptive['ci95'][1])})."
+            ),
+            "report": "experiments/alpha_validation/README.md",
+        },
+        {
+            "id": "perpetuals",
+            "status": _status(perpetuals["screen"]),
+            "title": "Trading perpetual futures",
+            "text": (
+                f"The chosen strategy lost {_percent(primary['annual_mean_net'])} a year after "
+                f"costs over {primary['days']:,} held-out days. Adding DRR made it significantly "
+                f"worse."
+            ),
+            "report": "experiments/perp_alpha/README.md",
+        },
+        {
+            "id": "quotes",
+            "status": _status(data["quotes"]["screen"]),
+            "title": "Trading five Nasdaq stocks from their quotes",
+            "text": (
+                f"Across {quotes['drr']['opportunities']:,} held-out decisions from one day in "
+                f"{data['quotes']['session'][:4]}, neither DRR nor "
+                f"the standard model saw a move big enough to cover its costs, so neither traded."
+            ),
+            "report": "experiments/quote_imbalance/README.md",
+        },
+    ]
+
+
+def render_scoreboard(tests: Sequence[Dict[str, str]]) -> str:
+    passed = sum(test["status"] == "supported" for test in tests)
+    failed = len(tests) - passed
+    rows = []
+    for test in tests:
+        good = test["status"] == "supported"
+        mark, label = (
+            ("\N{CHECK MARK}", "Supported") if good else ("\N{MULTIPLICATION X}", "Not supported")
+        )
+        rows.append(f"""          <li id="test-{test['id']}" data-status="{test['status']}">
+            <p class="outcome-mark"><i aria-hidden="true">{mark}</i>{label}</p>
+            <div>
+              <h3>{html.escape(test['title'])}</h3>
+              <p>{html.escape(test['text'], quote=False)}</p>
+            </div>
+            <a href="{REPOSITORY}{test['report']}" aria-label="Report: {html.escape(test['title'])}">Report</a>
+          </li>""")
+    listed = "\n".join(rows)
+    return f"""
+        <div class="section-heading">
+          <h2 id="evidence-title">{WORDS[passed]} outside test{'' if passed == 1 else 's'} passed. {WORDS[failed]} did not.</h2>
+          <p class="lede">Every test of DRR on data it did not generate that set its pass mark in advance. Each report says how to rerun it.</p>
+        </div>
+        <ul class="outcomes">
+{listed}
+        </ul>
+"""
+
+
 def render_block(evidence: Dict[str, Any]) -> str:
     return "\n" + json.dumps(evidence, indent=2, sort_keys=True) + "\n    "
 
@@ -246,21 +437,37 @@ def main(argv=None) -> int:
     parser.add_argument("--check", action="store_true", help="fail instead of rewriting")
     args = parser.parse_args(argv)
 
-    page = PAGE.read_text(encoding="utf-8")
-    match = BLOCK.search(page)
-    if match is None:
-        print("index.html has no evidence block", file=sys.stderr)
-        return 1
-    fresh = render_block(build_evidence())
-    if match.group(2) == fresh:
-        print("index.html evidence is current")
-        return 0
-    if args.check:
-        print("index.html evidence is stale; run scripts/sync_site_evidence.py", file=sys.stderr)
-        return 1
-    PAGE.write_text(page[: match.start(2)] + fresh + page[match.end(2) :], encoding="utf-8")
-    print("index.html evidence updated")
-    return 0
+    wanted = [
+        (CHARTS, [(BLOCK, render_block(build_evidence()))]),
+        (
+            HOME,
+            [
+                (BLOCK, render_block(build_home_evidence())),
+                (SCOREBOARD, render_scoreboard(outside_tests())),
+            ],
+        ),
+    ]
+    stale = False
+    for page, parts in wanted:
+        current = fresh = page.read_text(encoding="utf-8")
+        for pattern, content in parts:
+            match = pattern.search(fresh)
+            if match is None:
+                print(f"{page.name} has lost a generated block", file=sys.stderr)
+                return 1
+            fresh = fresh[: match.start(2)] + content + fresh[match.end(2) :]
+        if fresh == current:
+            print(f"{page.name} evidence is current")
+        elif args.check:
+            stale = True
+            print(
+                f"{page.name} evidence is stale; run scripts/sync_site_evidence.py",
+                file=sys.stderr,
+            )
+        else:
+            page.write_text(fresh, encoding="utf-8")
+            print(f"{page.name} evidence updated")
+    return int(stale)
 
 
 if __name__ == "__main__":

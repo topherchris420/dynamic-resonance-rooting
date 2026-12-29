@@ -95,9 +95,8 @@ class BrowserLab(unittest.TestCase):
         self.assertIsNotNone(response)
         self.assertTrue(response.ok, str(response.status))
         self.ready()
-        # Ensure the embedded evidence really rendered, not merely that the
-        # export button was enabled before a subsequent startup exception.
-        expect(self.page.locator("#size-table tr").first).to_be_attached()
+        # Ensure the page really rendered, not merely that the export button was
+        # enabled before a subsequent startup exception.
         expect(self.page.locator("#edge-graph > *").first).to_be_attached()
         self.assertEqual(urlsplit(self.page.url).fragment, "lab")
 
@@ -281,6 +280,16 @@ class BrowserLab(unittest.TestCase):
                 self.open_lab(query)
                 self.check_controls(expected, preset)
                 self.download(expected, index=1, tamper=(query == "?coupling=0"))
+
+    def test_calibration_charts_render(self):
+        # The charts have their own page. A deployment from before that move still
+        # shows them on the home page, and this check has to pass against both.
+        response = self.page.goto(self.base + "evidence.html", wait_until="domcontentloaded")
+        self.assertIsNotNone(response)
+        if response.status == 404:
+            self.page.goto(self.base, wait_until="domcontentloaded")
+        for table in ("size", "power", "depth", "memory", "whitened"):
+            expect(self.page.locator("#{}-table tr".format(table)).first).to_be_attached()
 
     def test_presets_reset_and_new_window(self):
         self.open_lab()

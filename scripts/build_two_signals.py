@@ -45,7 +45,7 @@ def render():
         cards.append(
             f"<article><h2>Example {letter}</h2><figure>"
             f'<svg viewBox="0 0 320 100" role="img" aria-label="The first 48 samples in example {letter}">'
-            f'{"".join(traces)}</svg><figcaption><b class="x">X: solid</b> · <b class="y">Y: dashed</b>'
+            f'{"".join(traces)}</svg><figcaption><b class="x">X: solid</b> <b class="y">Y: dashed</b>'
             f'</figcaption></figure><p class="gain">Prediction gain from X: '
             f'<strong>{row["source_gain_bits"]:+.3f} bits</strong></p></article>'
         )

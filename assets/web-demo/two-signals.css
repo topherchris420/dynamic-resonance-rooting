@@ -1,30 +1,26 @@
-:root { color-scheme: dark; background: #0b110e; color: #f0f3eb; font: 100%/1.55 system-ui, sans-serif; }
-* { box-sizing: border-box; }
-body { margin: 0; }
-main { max-width: 66rem; margin: auto; padding: clamp(1.1rem, 4vw, 3.5rem); }
-header { margin-bottom: 2rem; }
-h1 { font: 600 clamp(2rem, 5.8vw, 3.9rem)/1.08 Georgia, serif; margin: .4em 0; }
-h1 em { color: #d4f67f; }
-h2 { font-size: 1.12rem; margin: 0 0 .45rem; }
-.lede { max-width: 62ch; }
-.eyebrow { margin-top: 2rem; text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; color: #c7d3c4; }
-.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-article, details { border: 1px solid #4b5c4d; border-radius: .75rem; background: #111b15; padding: 1rem; }
-details { margin-top: 1rem; }
-summary { cursor: pointer; font-weight: 680; min-height: 2.75rem; padding-block: .5rem; }
-figure { margin: 0; }
-svg { width: 100%; height: auto; display: block; background: #0b110e; border-radius: .25rem; }
-.x { color: #d4f67f; }
-.y { color: #9fdcff; }
+/* Two Signals. Shared type, colour and header are in theme.css. X, the earlier signal, is lime. */
+main { max-width: 1180px; margin: auto; padding: clamp(32px, 5vw, 72px) clamp(18px, 4vw, 48px) 80px; }
+h1 { max-width: 14ch; font-size: clamp(38px, 5.6vw, 78px); }
+main h2 { font-size: 22px; letter-spacing: -0.02em; }
+.intro { margin-bottom: clamp(32px, 4vw, 56px); }
+.intro .lede { margin-top: 20px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(24px, 4vw, 56px); }
+figure { margin: 14px 0 0; }
+svg[role='img'] { display: block; width: 100%; height: auto; border-radius: var(--radius); background: var(--surface); }
 polyline { fill: none; stroke: currentColor; stroke-width: 1.7; }
-figcaption, footer { color: #c7d3c4; }
-figcaption { margin-top: .65rem; font-size: .9rem; }
-.gain { margin: .6rem 0 0; }
-.gain strong { font-variant-numeric: tabular-nums; }
-a { color: #d4f67f; text-underline-offset: .2em; }
-a:focus-visible, summary:focus-visible { outline: 2px solid #d4f67f; outline-offset: 4px; }
-footer { margin-top: 2rem; font-size: .92rem; }
-nav { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; }
-@media (max-width: 42rem) { .grid { grid-template-columns: minmax(0, 1fr); } }
-
+.x { color: var(--acid); }
+.y { color: var(--paper); }
 polyline.y { stroke-dasharray: 4 2; }
+figcaption { display: flex; gap: 22px; margin-top: 10px; font-size: 15px; }
+.gain { margin: 8px 0 0; color: var(--paper-2); }
+.gain strong, .grid div strong { font-variant-numeric: tabular-nums; }
+details { padding: 6px 0; border-bottom: 1px solid var(--line); }
+section + details { margin-top: 48px; border-top: 1px solid var(--line); }
+summary { padding: 14px 0; cursor: pointer; font-size: 18px; font-weight: 650; }
+details p { color: var(--paper-2); }
+details .grid { margin: 18px 0 20px; }
+details h2 { font-size: 19px; }
+.notes { margin-top: 64px; }
+.notes p { color: var(--paper-2); }
+.notes nav { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; margin-top: 28px; }
+@media (max-width: 700px) { .grid { grid-template-columns: minmax(0, 1fr); } }
