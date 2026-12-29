@@ -1,0 +1,85 @@
+/*
+ * The look shared by every DRR page: type, colour, header, buttons, footer.
+ *
+ * Lime has one meaning: what DRR found, above all the signal that moves first.
+ * Buttons and links stay neutral so that a finding is the brightest thing on screen.
+ * Fonts are served from this site because the CSV lab blocks every other host.
+ */
+@font-face { font-family: Syne; src: url('../fonts/syne-latin-wght-normal.woff2') format('woff2'); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: Manrope; src: url('../fonts/manrope-latin-wght-normal.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: 'DM Mono'; src: url('../fonts/dm-mono-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+  --ink: #050807;
+  --surface: #0b100e;
+  --surface-2: #141b18;
+  --paper: #e8e9e4;
+  --paper-2: #b9bfb8;
+  --muted: #929a92;
+  --neutral: #7d877f;
+  --line: rgba(232, 233, 228, 0.13);
+  --line-strong: rgba(232, 233, 228, 0.3);
+  --acid: #c9ff45;
+  --warn: #ff9a6b;
+  --pad: clamp(18px, 4.6vw, 76px);
+  --radius: 10px;
+  --mono: 'DM Mono', ui-monospace, monospace;
+  --display: Syne, Manrope, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--ink); scroll-behavior: smooth; scroll-padding-top: 16px; }
+body { margin: 0; background: var(--ink); color: var(--paper); font: 400 17px/1.6 Manrope, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration-color: var(--neutral); text-underline-offset: 0.22em; }
+a:hover { text-decoration-color: currentColor; }
+b, strong { font-weight: 650; color: var(--paper); }
+code { font-family: var(--mono); font-size: 0.92em; overflow-wrap: anywhere; }
+h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 600; font-variant-numeric: lining-nums; letter-spacing: -0.03em; text-wrap: balance; }
+h1 { font-size: clamp(42px, 7.4vw, 108px); line-height: 0.98; letter-spacing: -0.045em; }
+h2 { font-size: clamp(30px, 4vw, 56px); line-height: 1.04; }
+h3 { font-size: clamp(20px, 1.7vw, 24px); line-height: 1.2; letter-spacing: -0.02em; }
+p { max-width: 68ch; }
+:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; border-radius: 4px; }
+.lede { max-width: 58ch; margin: 0; font-size: clamp(17px, 1.4vw, 20px); color: var(--paper-2); }
+.skip-link { position: absolute; left: 16px; top: -80px; z-index: 50; padding: 10px 16px; border-radius: 999px; background: var(--paper); color: var(--ink); font-weight: 650; text-decoration: none; }
+.skip-link:focus { top: 16px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 11px 24px; border: 1px solid var(--paper); border-radius: 999px; background: var(--paper); color: var(--ink); font-weight: 650; line-height: 1.25; text-align: center; text-decoration: none; }
+.button:hover { background: #fff; border-color: #fff; }
+.button.secondary { border-color: var(--line-strong); background: transparent; color: var(--paper); }
+.button.secondary:hover { border-color: var(--paper); }
+.button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* The menu is a native popover, so it opens and closes without a script. */
+.site-header { display: flex; align-items: center; gap: 24px; min-height: 72px; padding: 0 var(--pad); border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 11px; min-height: 44px; font: 700 18px var(--display); letter-spacing: 0.1em; text-decoration: none; }
+.brand svg { width: 29px; fill: none; stroke: var(--acid); stroke-width: 1.4; }
+.brand svg circle { fill: var(--acid); stroke: none; }
+.menu-button { display: none; }
+.site-nav { position: static; inset: auto; display: flex; gap: clamp(18px, 2.4vw, 34px); width: auto; height: auto; margin: 0 0 0 auto; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+.site-nav a { padding: 10px 0; font-size: 15px; font-weight: 550; color: var(--paper-2); text-decoration: none; }
+.site-nav a:hover, .site-nav a[aria-current] { color: var(--paper); }
+.site-nav a[aria-current] { box-shadow: inset 0 -2px var(--paper); }
+@media (max-width: 820px) {
+  .site-header { min-height: 60px; }
+  .menu-button { display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; padding: 0 18px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--paper); font-size: 15px; font-weight: 600; }
+  .site-nav { position: fixed; inset: 60px 0 auto; display: none; margin: 0; padding: 8px var(--pad) 20px; border-block: 1px solid var(--line); background: var(--surface); box-shadow: 0 24px 60px #000; }
+  .site-nav:popover-open { display: grid; gap: 0; }
+  .site-nav a { padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 18px; color: var(--paper); }
+  .site-nav a:last-child { border: 0; }
+  .site-nav a[aria-current] { box-shadow: none; color: var(--muted); }
+  @supports not selector(:popover-open) {
+    .menu-button { display: none; }
+    .site-header { flex-wrap: wrap; }
+    .site-nav { position: static; display: flex; flex-wrap: wrap; padding: 0 0 8px; border: 0; box-shadow: none; }
+  }
+}
+
+.site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 48px; padding: 36px var(--pad) 48px; border-top: 1px solid var(--line); font-size: 15px; color: var(--paper-2); }
+.site-footer p { margin: 0; }
+.site-footer nav { display: flex; flex-wrap: wrap; gap: 6px 24px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

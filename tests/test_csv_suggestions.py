@@ -144,3 +144,11 @@ def test_semicolon_files_name_the_delimiter(tmp_path, monkeypatch, capsys):
     with pytest.raises(SystemExit):
         main([str(path)])
     assert "separated by ';'" in capsys.readouterr().err
+
+
+def test_a_lag_at_the_end_of_the_range_warns_that_it_may_be_longer(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    assert main([str(SAMPLE), "--max-lag", "2"]) == 0
+    assert "may really be longer" in capsys.readouterr().out
+    assert main([str(SAMPLE), "--max-lag", "5"]) == 0
+    assert "may really be longer" not in capsys.readouterr().out

@@ -85,10 +85,10 @@ def _delimiter_hint(header: Sequence[str]) -> str:
 
 
 def _read_header(reader: Any) -> List[str]:
-    header = next(reader, [])
+    header: List[str] = next(reader, [])
     if not header or any(not name.strip() for name in header) or len(set(header)) != len(header):
         raise ValueError("CSV must have nonempty, unique column headers.")
-    return list(header)
+    return header
 
 
 def _clean_rate(step: float) -> float:
@@ -709,6 +709,7 @@ def write_bundle(payload: Dict[str, Any], output_dir: Path) -> None:
 def summarize(payload: Dict[str, Any], destination: Path) -> List[str]:
     """Short terminal summary of the findings, so a run is useful without opening files."""
     rooting = payload["rooting"]
+    parameters = payload["provenance"]["parameters"]
     lines = [f"Analyzed {payload['provenance']['analyzed_rows']} rows.", "", "Dominant frequency:"]
     width = max(len(name) for name in payload["channels"])
     for name, result in payload["channels"].items():
@@ -728,7 +729,6 @@ def summarize(payload: Dict[str, Any], destination: Path) -> List[str]:
             f"Lead-lag: no edge passed the test at alpha = {rooting['alpha']} "
             "(this does not show that no relationship exists)."
         )
-        parameters = payload["provenance"]["parameters"]
         lag = parameters["max_lag"]
         lines.append(
             f"  Searched delays up to {lag} sample{'' if lag == 1 else 's'} "
@@ -740,6 +740,15 @@ def summarize(payload: Dict[str, Any], destination: Path) -> List[str]:
             lines.append(
                 f"  {edge['source']} -> {edge['target']}  lag {edge['lag']} samples "
                 f"({edge['lag_seconds']:.6g} s), adjusted p = {edge['adjusted_p_value']:.4g}"
+            )
+        lines.append(
+            "  DRR searches delays of one sample or more, so slow signals that move at the same "
+            "moment can also pass with a short lag."
+        )
+        if any(edge["lag"] == parameters["max_lag"] for edge in rooting["significant_edges"]):
+            lines.append(
+                "  A lag at the end of the search range may really be longer. "
+                "Use --max-lag to look further."
             )
     if "timeline" in payload:
         timeline = payload["timeline"]
@@ -918,9 +927,10 @@ def _fill_from_file(path: Path, options: Dict[str, Any]) -> List[str]:
         rows = found["rows"] - int(options["difference"])
         if options["fractional_order"] is not None:
             rows -= (options["fractional_width"] or 64) - 1
-        options["window_size"] = min(256, 2 ** int(np.log2(max(rows, 8))))
-        if options["window_size"] < 256:
-            notes.append(f"  Window:  {options['window_size']} samples, to fit the recording")
+        window = min(256, 2 ** int(np.log2(max(rows, 8))))
+        options["window_size"] = window
+        if window < 256:
+            notes.append(f"  Window:  {window} samples, to fit the recording")
     return ["Read from the file:", *notes, ""] if notes else []
 
 

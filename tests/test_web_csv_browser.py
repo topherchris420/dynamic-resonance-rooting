@@ -7,6 +7,7 @@ import hashlib
 import importlib
 import json
 import os
+import random
 import shutil
 import subprocess
 import threading
@@ -100,10 +101,9 @@ def csv_bytes(header="t,a,b,<img src=x onerror=alert(1)>"):
 
 
 def select_signals(page):
-    page.locator('#channels input[value="1"]').check()
-    page.locator('#channels input[value="2"]').check()
-    page.locator("#time-column").select_option("0")
-    page.locator("#sampling-rate").fill("100")
+    """Compare a and b only. The page has already found the clock, the rate and all three."""
+    page.locator("#expert").evaluate("details => { details.open = true; }")
+    page.locator('#channels input[value="3"]').uncheck()
     page.locator("#window-size").select_option("128")
 
 
@@ -133,6 +133,10 @@ def test_local_csv_browser(server, browser, playwright, width):
         playwright.expect(page.locator("#channels input")).to_have_count(4)
         playwright.expect(page.locator("#channels img")).to_have_count(0)
         assert page.evaluate("document.scrollingElement.scrollWidth <= innerWidth")
+        playwright.expect(page.locator("#channels input:checked")).to_have_count(3)
+        playwright.expect(page.locator("#time-column")).to_have_value("0")
+        playwright.expect(page.locator("#sampling-rate")).to_have_value("100")
+        playwright.expect(page.locator("#surrogates")).to_have_value("99")
         select_signals(page)
         playwright.expect(page.locator('#channels input[value="0"]')).to_be_disabled()
         page.locator("#surrogates").fill("49")
@@ -200,8 +204,14 @@ def test_local_csv_browser(server, browser, playwright, width):
                 "csv-worker.js",
                 "csv-analysis.js",
                 "drr-engine.js",
+                "theme.css",
             ]
-        } | {"/favicon.ico"}
+        } | {
+            "/favicon.ico",
+            "/assets/fonts/syne-latin-wght-normal.woff2",
+            "/assets/fonts/manrope-latin-wght-normal.woff2",
+            "/assets/fonts/dm-mono-latin-400-normal.woff2",
+        }
         assert set(requests) <= allowed
         assert all(
             method == "GET" and url.startswith(origin) and "PRIVATE_FILENAME" not in url
@@ -233,6 +243,10 @@ def test_guided_first_experiment(server, browser, playwright):
         expect(page.locator("#guide-observed")).to_contain_text("3 samples (30 ms)")
         expect(page.locator("#guide-observed")).to_contain_text("passed")
         expect(page.locator("#guide-control")).to_contain_text("No edge involving control passed")
+        title = page.locator("#results-title")
+        expect(title).to_have_text("drive moves first. echo follows 3 samples later (30 ms).")
+        expect(title.locator(".leader")).to_have_text("drive")
+        expect(page.locator("#answer")).to_contain_text("None of those copies")
         assert page.evaluate("document.scrollingElement.scrollWidth <= innerWidth")
 
         def export_record():
@@ -253,6 +267,7 @@ def test_guided_first_experiment(server, browser, playwright):
         assert constrained["provenance"]["input_sha256"] == baseline["provenance"]["input_sha256"]
         assert constrained["run_id"] != baseline["run_id"]
         assert all(e["lag"] == 1 for e in constrained["rooting"]["candidate_edges"])
+        page.locator("#expert summary").click()
         page.locator("#surrogates").fill("0")
         expect(page.locator("#guide-results")).to_be_hidden()
         run.click()
@@ -267,13 +282,19 @@ def test_guided_first_experiment(server, browser, playwright):
         run.click()
         expect(page.locator("#guide-results")).to_be_visible()
         assert export_record() == baseline
-        # Even a private CSV with identical headers must start with a clean form.
-        upload_csv(page, csv_bytes("time_seconds,drive,echo,control"))
+        # Even a private CSV with identical headers must be read afresh, not as the example.
+        upload_csv(page, csv_bytes("sample_id,drive,echo,control"))
         expect(page.locator("#status")).to_contain_text("File loaded locally")
-        expect(page.locator("#channels input:checked")).to_have_count(0)
+        expect(page.locator("#file-summary")).not_to_contain_text("Example")
+        expect(page.locator("#channels input:checked")).to_have_count(3)
         expect(page.locator("#sampling-rate")).to_have_value("")
-        expect(page.locator("#surrogates")).to_have_value("0")
+        expect(page.locator("#sampling-rate")).to_be_focused()
+        expect(page.locator("#surrogates")).to_have_value("99")
+        expect(page.locator("#guide-prompt")).to_be_hidden()
         expect(page.locator("#export")).to_be_disabled()
+        run.click()
+        expect(page.locator("#status")).to_contain_text("Enter the sampling rate")
+        page.locator("#sampling-rate").fill("100")
         select_signals(page)
         run.click()
         expect(page.locator("#results")).to_be_visible()
@@ -314,8 +335,7 @@ self.onmessage = event => {
         )
         playwright.expect(page.locator("#status")).to_contain_text("File loaded locally")
         playwright.expect(page.locator("#channels")).to_contain_text("new_source")
-        playwright.expect(page.locator("#channels input:checked")).to_have_count(0)
-        playwright.expect(page.locator("#sampling-rate")).to_have_value("")
+        playwright.expect(page.locator("#channels input:checked")).to_have_count(3)
         playwright.expect(page.locator("#results")).to_be_hidden()
         playwright.expect(page.locator("#export")).to_be_disabled()
         select_signals(page)
@@ -401,7 +421,7 @@ def test_direction_reversal_offline(server, browser, playwright, width):
         context.set_offline(True)
         page.click("#run")
         detail = page.locator("#window-detail")
-        expect(detail).to_contain_text("A → B · 2 samples (20 ms)")
+        expect(detail).to_contain_text("A leads B by 2 samples (20 ms)")
         expect(page.locator("#timeline")).to_contain_text("No window-level significance")
         expect(page.locator("#guide-results")).to_be_hidden()
         assert page.evaluate("document.scrollingElement.scrollWidth <= innerWidth")
@@ -424,7 +444,7 @@ def test_direction_reversal_offline(server, browser, playwright, width):
         expect(detail).to_contain_text("Window 14 of 29")
         page.click("#next-window")
         page.locator("#window-index").press("End")
-        expect(detail).to_contain_text("B → A · 3 samples (30 ms)")
+        expect(detail).to_contain_text("B leads A by 3 samples (30 ms)")
         expect(page.locator("#next-window")).to_be_disabled()
         assert export_bytes() == first
         page.click("#run")
@@ -493,5 +513,105 @@ def test_timeline_on_local_file_and_replacement(server, browser, playwright):
         expect(page.locator("#export")).to_be_enabled()
         expect(page.locator("#timeline")).to_be_hidden()
         assert requests == before
+    finally:
+        context.close()
+
+
+def delayed_csv(header, lag=9, step=0.01, rows=600):
+    """b repeats a after ``lag`` samples."""
+    rng = random.Random(7)
+    source = [rng.gauss(0, 1) for _ in range(rows + lag)]
+    lines = [header]
+    for i in range(rows):
+        echo = 0.8 * source[i] + 0.2 * rng.gauss(0, 1)
+        lines.append(f"{i * step:.6g},{source[i + lag]:.6f},{echo:.6f},site-1")
+    return "\n".join(lines) + "\n"
+
+
+def drop_file(page, text, name="recording.csv", count=1):
+    transfer = page.evaluate_handle(
+        """([text, name, count]) => {
+          const transfer = new DataTransfer();
+          for (let i = 0; i < count; i += 1)
+            transfer.items.add(new File([text], i + name, { type: 'text/csv' }));
+          return transfer;
+        }""",
+        [text, name, count],
+    )
+    # Anywhere on the page will do, not only the outlined area.
+    page.dispatch_event("footer", "dragover", {"dataTransfer": transfer})
+    page.dispatch_event("footer", "drop", {"dataTransfer": transfer})
+
+
+def test_a_dropped_file_needs_only_one_click_and_can_search_further(server, browser, playwright):
+    origin, _ = server
+    expect = playwright.expect
+    context = browser.new_context(viewport={"width": 390, "height": 844})
+    try:
+        page = context.new_page()
+        page.goto(origin + CSV_PATH)
+        text = delayed_csv("time_s,pump,valve,site")
+        drop_file(page, text, count=2)
+        expect(page.locator("#status")).to_have_text("Drop one CSV file at a time.")
+        drop_file(page, text)
+        expect(page.locator("#read-note")).to_contain_text("Found 2 signals.")
+        expect(page.locator("#read-note")).to_contain_text("site (not a finite number at line 2)")
+        expect(page.locator("#rate-note")).to_have_text("Read from time_s.")
+        expect(page.locator("#lag-note")).to_contain_text("4 samples at this rate is 40 ms")
+        expect(page.locator("#expert")).not_to_have_attribute("open", "")
+        expect(page.locator("#run")).to_be_focused()
+        page.keyboard.press("Enter")
+        title = page.locator("#results-title")
+        expect(title).to_have_text("DRR found no clear lead.")
+        expect(title).to_be_focused()
+        page.get_by_role("button", name="Check delays up to 16 samples (160 ms)").click()
+        expect(title).to_have_text("pump moves first. valve follows 9 samples later (90 ms).")
+        expect(page.locator("#max-lag")).to_have_value("16")
+        expect(page.locator("#longer-lag")).to_be_hidden()
+        assert page.url == origin + CSV_PATH
+        assert page.evaluate("document.scrollingElement.scrollWidth <= innerWidth")
+    finally:
+        context.close()
+
+
+def test_an_unlabelled_clock_is_never_guessed(server, browser, playwright):
+    origin, _ = server
+    expect = playwright.expect
+    context = browser.new_context()
+    try:
+        page = context.new_page()
+        page.goto(origin + CSV_PATH)
+        # The heading says milliseconds, so reading it as seconds would be 1000 times out.
+        upload_csv(page, delayed_csv("time_ms,pump,valve,site", step=10).encode())
+        expect(page.locator("#rate-note")).to_contain_text("Enter the rate here.")
+        expect(page.locator("#sampling-rate")).to_have_value("")
+        expect(page.locator("#sampling-rate")).to_be_focused()
+        expect(page.locator("#results")).to_be_hidden()
+        # One signal is not enough, and the page says so before anything runs.
+        upload_csv(
+            page, b"time_s,pump\n" + b"".join(b"%d,%d\n" % (i, i * 7 % 5) for i in range(64))
+        )
+        expect(page.locator("#read-note")).to_contain_text("found only pump")
+        expect(page.locator("#status")).to_contain_text("Tick at least two signals")
+    finally:
+        context.close()
+
+
+def test_copies_follow_the_settings_until_someone_chooses_them(server, browser, playwright):
+    origin, _ = server
+    expect = playwright.expect
+    context = browser.new_context()
+    try:
+        page = context.new_page()
+        page.goto(origin + CSV_PATH)
+        upload_csv(page, delayed_csv("time_s,pump,valve,site", rows=8000).encode())
+        copies = page.locator("#surrogates")
+        expect(copies).to_have_value("99")
+        page.fill("#max-lag", "20")
+        expect(copies).to_have_value("38")
+        page.locator("#expert summary").click()
+        copies.fill("25")
+        page.fill("#max-lag", "4")
+        expect(copies).to_have_value("25")
     finally:
         context.close()
