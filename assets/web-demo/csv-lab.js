@@ -2,10 +2,10 @@
 (() => {
   const $ = id => document.getElementById(id);
   const make = (tag, value) => { const el = document.createElement(tag); if (value !== undefined) el.textContent = value; return el; };
-  const status = value => { $('status').textContent = value; };
+  const status = (value, problem = false) => { $('status').textContent = value; $('status').classList.toggle('problem', problem); };
   const config = $('configuration');
   const slider = $('window-index'), chart = $('timeline-plot');
-  let worker = null, timer = null, header = [], rows = 0, payload = null, busy = false, exportUrl = null;
+  let worker = null, timer = null, header = [], rows = 0, payload = null, busy = false, copiesEdited = false, exportUrl = null;
   const stopTimer = () => { clearTimeout(timer); timer = null; };
   function clearResults() {
     payload = null; $('results').hidden = true; $('export').disabled = true;
@@ -16,27 +16,34 @@
     slider.max = '1'; slider.value = '1';
     $('guide-results').hidden = true;
     for (const id of ['guide-observed', 'guide-control']) $(id).textContent = '';
-    for (const id of ['warnings', 'waveforms', 'diagnostics', 'edges', 'run-summary', 'edge-summary']) $(id).replaceChildren();
+    $('longer-lag').hidden = $('further-note').hidden = true;
+    for (const id of ['results-title', 'answer', 'warnings', 'caveats', 'waveforms', 'diagnostics', 'edges', 'run-summary', 'edge-summary']) $(id).replaceChildren();
     if (exportUrl) { URL.revokeObjectURL(exportUrl); exportUrl = null; }
   }
-  function reset(message = 'Choose a CSV to begin.') {
+  function reset(message = 'Choose a CSV to begin.', problem = false) {
     stopTimer(); if (worker) worker.terminate(); worker = null; header = []; rows = 0; busy = false;
     $('csv-file').value = '';
     $('load-example').textContent = 'Load example CSV';
     $('guide-prompt').hidden = true;
     $('run').removeAttribute('aria-describedby');
-    $('csv-file').disabled = false; config.disabled = true;
+    $('csv-file').disabled = false; config.disabled = true; document.body.classList.remove('computing');
+    $('read-note').textContent = $('rate-note').textContent = $('lag-note').textContent = '';
+    $('expert').open = $('numbers').open = false; copiesEdited = false;
     $('channels').replaceChildren(); $('time-column').replaceChildren(new Option('None (regularity unchecked)', ''));
     $('file-summary').textContent = 'No file loaded.'; $('budget').textContent = 'Work estimate appears once settings are complete.';
     $('sampling-rate').value = ''; $('window-size').value = '256'; $('max-lag').value = '4';
     $('timeline-enabled').checked = false; $('timeline-step').disabled = true;
     $('timeline-step').max = '256'; $('timeline-step').value = '128';
-    $('surrogates').value = '0'; $('seed').value = '42'; $('alpha').value = '0.05'; $('difference').value = 'false';
-    clearResults(); status(message);
+    $('surrogates').value = '99'; $('seed').value = '42'; $('alpha').value = '0.05'; $('difference').value = 'false';
+    clearResults(); status(message, problem);
   }
-  function armTimeout() { stopTimer(); timer = setTimeout(() => reset('Local operation exceeded the 30-second limit. No result was retained; select the file again with smaller settings.'), 30000); }
+  function armTimeout() { stopTimer(); timer = setTimeout(() => reset('Local operation exceeded the 30-second limit. No result was retained; select the file again with smaller settings.', true), 30000); }
   function number(id) {
-    const input = $(id); if (input.value.trim() === '' || !Number.isFinite(input.valueAsNumber)) throw new Error('Enter a valid number for every numeric setting.');
+    const input = $(id); if (input.value.trim() === '' || !Number.isFinite(input.valueAsNumber)) {
+      if (input.closest('#expert')) $('expert').open = true;
+      input.focus();
+      throw new Error(id === 'sampling-rate' ? 'Enter the sampling rate, in samples per second.' : 'Enter a valid number for every numeric setting.');
+    }
     return input.valueAsNumber;
   }
   function settings() {
@@ -45,6 +52,29 @@
       ...($('timeline-enabled').checked ? { timeline_step: number('timeline-step') } : {}),
       sampling_rate: number('sampling-rate'), window_size: Number($('window-size').value), max_lag: number('max-lag'),
       n_surrogates: number('surrogates'), random_state: number('seed'), alpha: number('alpha'), difference: $('difference').value === 'true' };
+  }
+  // Until someone sets the number of copies, use as many as this recording allows.
+  function fitCopies() {
+    const { samples, signals, lag, timeline } = shape();
+    if (!copiesEdited && signals >= 2 && Number.isInteger(lag) && lag > 0)
+      $('surrogates').value = String(DRRCSV.fitSurrogates(samples, signals, lag, timeline));
+  }
+  function shape() {
+    const samples = rows - Number($('difference').value === 'true');
+    const size = Number($('window-size').value), step = $('timeline-step').valueAsNumber;
+    const windows = $('timeline-enabled').checked && step >= 1 ? 1 + Math.floor((samples - size) / step) : 0;
+    return { samples, signals: $('channels').querySelectorAll('input:checked').length,
+      lag: $('max-lag').valueAsNumber, timeline: Math.max(0, windows) * size };
+  }
+  function longestDelay() {
+    const { samples, signals } = shape();
+    const longest = DRRCSV.longestLag(samples, Math.max(2, signals));
+    return $('timeline-enabled').checked ? Math.min(longest, Number($('window-size').value) - 3) : longest;
+  }
+  function describeTiming() {
+    const rate = $('sampling-rate').valueAsNumber, lag = $('max-lag').valueAsNumber;
+    $('lag-note').textContent = rate > 0 && lag > 0
+      ? `${lag} sample${lag === 1 ? '' : 's'} at this rate is ${DRRCSV.duration(lag / rate)}. This file allows up to ${longestDelay()}.` : '';
   }
   function updateBudget() {
     const k = $('channels').querySelectorAll('input:checked').length, n = rows - Number($('difference').value === 'true');
@@ -59,49 +89,61 @@
         return;
       }
       count = 1 + Math.floor((n - size) / step);
-      prefix = `${count} windows · ${(n - size) % step} trailing samples. `;
+      prefix = `${count} windows, ${(n - size) % step} trailing samples. `;
       if (count > 512) prefix += 'Above the 512-window limit. Increase the step. ';
     }
     const work = ((sur + 1) * n + count * size) * lag * (k * k + 6 * k);
     $('budget').textContent = k >= 2 && Number.isFinite(work) && work > 0 ? prefix + `Estimated rooting work: ${work.toLocaleString('en-US')} / 100,000,000 units. ${work > 100000000 ? 'Reduce settings before running.' : 'Actual runtime depends on your device.'}` : 'Select at least two signals and valid settings.';
   }
+  function describeFile({ columns, left_out, skipped, time_column, sampling_rate }) {
+    const quote = names => names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join('');
+    const said = [];
+    if (columns.length >= 2) said.push(`Found ${columns.length} signals.`);
+    else said.push(`DRR needs two signals to compare, and found ${columns.length ? 'only ' + columns[0] : 'none'}.`);
+    if (left_out.length) said.push(`Only ${columns.length} fit at once, so ${quote(left_out)} ${left_out.length === 1 ? 'is' : 'are'} not ticked.`);
+    const rest = skipped.filter(s => s.name !== time_column);
+    if (rest.length) said.push('Skipped ' + rest.map(s => `${s.name} (${s.reason})`).join(', ') + '.');
+    $('read-note').textContent = said.join(' ');
+    if (sampling_rate !== null) $('rate-note').textContent = `Read from ${time_column}.`;
+  }
   function renderHeader(message, exampleType) {
     header = message.header; rows = message.rows;
-    const size = `${rows.toLocaleString('en-US')} rows · ${header.length} columns.`;
-    $('file-summary').textContent = exampleType ? `Synthetic example · ${size}` : `${size} Select signals explicitly.`;
-    const opts = $('time-column');
+    const found = message.suggested, reversal = exampleType === 'reversal';
+    $('file-summary').textContent = `${exampleType ? 'Example recording: ' : ''}${rows.toLocaleString('en-US')} rows, ${header.length} columns`;
     header.forEach((name, i) => {
-      const label = make('label'); const box = make('input'); box.type = 'checkbox'; box.value = String(i);
-      label.append(box, make('span', name)); $('channels').append(label); opts.add(new Option(name, String(i)));
-      if (exampleType) {
-        box.disabled = name === 'time_seconds';
-        box.checked = !box.disabled;
-        if (box.disabled) opts.value = box.value;
-      }
+      const label = make('label'), box = make('input');
+      box.type = 'checkbox'; box.value = String(i);
+      box.disabled = name === found.time_column;
+      box.checked = found.columns.includes(name);
+      label.append(box, make('span', name)); $('channels').append(label);
+      $('time-column').add(new Option(name, String(i), false, box.disabled));
     });
-    const reversal = exampleType === 'reversal';
+    if (found.sampling_rate !== null) $('sampling-rate').value = String(found.sampling_rate);
+    describeFile(found);
     const defaultWindow = reversal ? 128 : Math.min(256, 2 ** Math.floor(Math.log2(rows)));
     $('window-size').value = String(defaultWindow);
-    $('timeline-enabled').checked = reversal;
+    $('timeline-enabled').checked = $('expert').open = reversal;
     $('timeline-step').value = String(reversal ? 32 : defaultWindow / 2);
     config.disabled = false; $('csv-file').disabled = false; busy = false;
     if (reversal) {
-      $('sampling-rate').value = '100';
+      // This example is about the timeline, which has no test.
+      $('surrogates').value = '0'; copiesEdited = true;
       status('Direction reversal ready. Run local analysis to inspect the timeline.');
-      $('run').focus();
     } else if (exampleType) {
-      $('sampling-rate').value = '100';
-      $('surrogates').value = '99';
       $('load-example').textContent = 'Reload example CSV';
       $('guide-prompt').hidden = false;
       $('run').setAttribute('aria-describedby', 'guide-prompt');
       status('Example ready. Run local analysis to measure the delay.');
-      $('run').focus();
     } else {
       $('load-example').textContent = 'Replace with example CSV';
-      status('File loaded locally. Select signals and enter the sampling rate.');
+      if (found.columns.length < 2) status('File loaded locally. Tick at least two signals to compare.', true);
+      else if (found.sampling_rate === null) {
+        $('rate-note').textContent = `${found.rate_note} Enter the rate here.`;
+        status('File loaded locally. Enter the sampling rate, then run the analysis.');
+      } else status('File loaded locally. Run the analysis when the settings look right.');
     }
-    updateBudget();
+    fitCopies(); describeTiming(); updateBudget();
+    (found.sampling_rate === null ? $('sampling-rate') : $('run')).focus();
   }
   function fmt(value) { return value === null || value === undefined ? 'n/a' : Number(value).toPrecision(5); }
   function tableRow(parent, cells) { const tr = make('tr'); cells.forEach(v => tr.append(make('td', String(v)))); parent.append(tr); }
@@ -135,7 +177,7 @@
   }
   function showTimeline(p) {
     const { windows, trailing_samples } = payload.timeline;
-    $('timeline-summary').textContent = `${windows.length} complete windows · ${p.window_size} samples each · step ${p.timeline_step} · ${trailing_samples} trailing samples outside the timeline`;
+    $('timeline-summary').textContent = `${windows.length} complete windows of ${p.window_size} samples, one every ${p.timeline_step}. ${trailing_samples} trailing samples fall outside the timeline.`;
     const example = payload.synthetic_example;
     $('reversal-note').hidden = !example;
     if (example) {
@@ -163,15 +205,15 @@
     const row = windows[selected], pair = row.strongest_pair;
     $('previous-window').disabled = selected === 0;
     $('next-window').disabled = selected === windows.length - 1;
-    const interval = `Window ${selected + 1} of ${windows.length} · samples ${row.first_sample}–${row.last_sample} · ${row.first_time_seconds}–${row.last_time_seconds} s`;
-    const result = pair ? `${pair.source} → ${pair.target} · ${pair.lag} ${pair.lag === 1 ? 'sample' : 'samples'} (${Number((pair.lag_seconds * 1000).toPrecision(5))} ms) · score ${fmt(pair.score)}`
-      : row.status === 'constant_channel' ? 'Constant signal · ' + row.constant_channels.join(', ')
-      : row.status === 'tied' ? 'Tied scores · direction withheld' : 'No score · direction unavailable';
-    const shares = row.root_share ? columns.map(c => `${c} ${(100 * row.root_share[c]).toFixed(1)}%`).join(' · ') : 'n/a';
+    const interval = `Window ${selected + 1} of ${windows.length}: samples ${row.first_sample}–${row.last_sample}, ${row.first_time_seconds}–${row.last_time_seconds} s`;
+    const result = pair ? `${pair.source} leads ${pair.target} by ${pair.lag} ${pair.lag === 1 ? 'sample' : 'samples'} (${DRRCSV.duration(pair.lag_seconds)}), score ${fmt(pair.score)}`
+      : row.status === 'constant_channel' ? 'Constant signal: ' + row.constant_channels.join(', ')
+      : row.status === 'tied' ? 'Tied scores, direction withheld' : 'No score, direction unavailable';
+    const shares = row.root_share ? columns.map(c => `${c} ${(100 * row.root_share[c]).toFixed(1)}%`).join(', ') : 'n/a';
     slider.setAttribute('aria-valuetext', interval + '. ' + result);
     $('window-detail').replaceChildren(make('span', interval), make('strong', result),
-      make('span', 'Outgoing shares · ' + shares),
-      make('span', `Topology drift ${fmt(row.topology_drift)} · Root migration ${fmt(row.root_migration)}`));
+      make('span', 'Outgoing shares: ' + shares),
+      make('span', `Topology drift ${fmt(row.topology_drift)}, root migration ${fmt(row.root_migration)}`));
 
     const ctx = chart.getContext('2d');
     if (!ctx) return;
@@ -179,12 +221,12 @@
     const width = chart.width / windows.length, base = chart.height - 14;
     ctx.clearRect(0, 0, chart.width, chart.height);
     for (const level of [0, 0.5, 1]) {
-      ctx.fillStyle = '#344557';
+      ctx.fillStyle = 'rgba(232,233,228,0.16)';
       ctx.fillRect(0, base - level * (base - 26), chart.width, 2);
     }
     windows.forEach(({ strongest_pair: best }, i) => {
       const gap = Math.min(10, width * 0.15), height = best ? (base - 26) * best.score : 5;
-      ctx.fillStyle = best ? colors[columns.indexOf(best.source)] : '#b3c3d2';
+      ctx.fillStyle = best ? colors[columns.indexOf(best.source)] : '#929a92';
       ctx.globalAlpha = selected === i ? 1 : 0.72;
       ctx.fillRect(i * width + gap, base - height, width - 2 * gap, height);
     });
@@ -202,19 +244,45 @@
     selectWindow(1 + Math.floor(fraction * Number(slider.max)));
   });
 
+  function showAnswer(clear) {
+    const answer = DRRCSV.explain(payload, clear, longestDelay());
+    const title = $('results-title');
+    if (answer.leader === null) title.textContent = answer.title;
+    else {
+      const leader = make('span', answer.leader);
+      leader.className = 'leader';
+      title.replaceChildren(leader, answer.title.slice(answer.leader.length));
+    }
+    $('answer').replaceChildren(...answer.notes.map(note => make('p', note)));
+    $('warnings').replaceChildren(...answer.cautions.map(caution => make('p', caution)));
+    if (answer.others.length) {
+      const list = make('ul');
+      answer.others.forEach(line => list.append(make('li', line)));
+      $('answer').append(make('p', 'Also in this recording:'), list);
+    }
+    $('further-note').hidden = $('longer-lag').hidden = !answer.longer;
+    if (answer.longer) {
+      $('further-note').textContent = answer.longer.note;
+      $('longer-lag').textContent = answer.longer.label;
+      $('longer-lag').value = String(answer.longer.lag);
+    }
+    return answer.leader;
+  }
+
   function render(message, exampleType) {
     clearResults(); payload = message.payload; const p = payload.provenance.parameters, r = payload.rooting;
-    $('run-summary').textContent = `${payload.provenance.analyzed_rows} observations · ${p.columns.length} channels · ${p.sampling_rate} Hz · ${r.inference_available ? 'Whole-record exploratory browser surrogate screening' : 'Descriptive only, inference disabled'}`;
-    payload.warnings.forEach(w => $('warnings').append(make('p', w)));
+    const leader = showAnswer(message.clear);
+    $('run-summary').textContent = `${payload.provenance.analyzed_rows} observations, ${p.columns.length} channels, ${p.sampling_rate} Hz. ${r.inference_available ? 'Whole-record exploratory browser surrogate screening' : 'Descriptive only, inference disabled'}.`;
+    payload.warnings.forEach(w => $('caveats').append(make('li', w)));
     payload.channels.forEach((c, i) => {
       const d = c.depth.components, plot = message.plots[i];
       tableRow($('diagnostics'), [c.name, fmt(c.dominant_frequency_hz), fmt(c.depth.resonance_depth), fmt(d.spectral_concentration), fmt(d.temporal_persistence), fmt(d.phase_coherence), fmt(d.amplitude_stability)]);
-      const figure = make('figure'); const caption = make('figcaption', `${c.name} · range ${fmt(plot.min)} to ${fmt(plot.max)} · 0 to ${fmt((payload.provenance.analyzed_rows - 1) / p.sampling_rate)} s`);
+      const figure = make('figure'); const caption = make('figcaption', `${c.name}, from ${fmt(plot.min)} to ${fmt(plot.max)}, over ${DRRCSV.duration((payload.provenance.analyzed_rows - 1) / p.sampling_rate)}`);
       const canvas = make('canvas'); canvas.width = 960; canvas.height = 120; canvas.setAttribute('role','img'); canvas.setAttribute('aria-label', caption.textContent + ', min-max waveform envelope'); figure.append(caption, canvas); $('waveforms').append(figure);
       const ctx = canvas.getContext('2d'); if (!ctx) return;
       const w = canvas.width, h = canvas.height, range = plot.max - plot.min;
       const y = v => h - 8 - (v - plot.min) / range * (h - 16);
-      ctx.strokeStyle = '#8be6d9'; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.strokeStyle = c.name === leader ? '#c9ff45' : '#b9bfb8'; ctx.lineWidth = 2; ctx.beginPath();
       plot.bins.forEach(([lo, hi], j) => { const x = 3 + (w - 6) * j / Math.max(1, plot.bins.length - 1); const a = y(hi), b = y(lo); ctx.moveTo(x, a); ctx.lineTo(x, Math.max(a + 1, b)); }); ctx.stroke();
       ctx.beginPath(); plot.bins.forEach(([lo, hi], j) => { const x = 3 + (w - 6) * j / Math.max(1, plot.bins.length - 1); const mid = y((lo + hi) / 2); if (j) ctx.lineTo(x, mid); else ctx.moveTo(x, mid); }); ctx.stroke();
     });
@@ -228,24 +296,24 @@
       };
       showExampleResult(p, r);
     }
-    if (exampleType || payload.timeline) $('results-title').focus();
+    $('results-title').focus();
   }
   function loadSource(file, exampleType = null) {
     reset('Reading file locally…');
-    if (file && file.size > 2 * 1024 * 1024) { reset('File exceeds 2 MiB; no data was read.'); return; }
-    if (!window.isSecureContext || !window.Worker || !window.crypto?.subtle) { reset('Use HTTPS or localhost with Web Workers and Web Crypto.'); return; }
-    try { worker = new Worker('csv-worker.js'); } catch (_) { reset('Could not start a local worker. Use HTTPS or localhost.'); return; }
+    if (file && file.size > 2 * 1024 * 1024) { reset('File exceeds 2 MiB; no data was read.', true); return; }
+    if (!window.isSecureContext || !window.Worker || !window.crypto?.subtle) { reset('Use HTTPS or localhost with Web Workers and Web Crypto.', true); return; }
+    try { worker = new Worker('csv-worker.js'); } catch (_) { reset('Could not start a local worker. Use HTTPS or localhost.', true); return; }
     const current = worker; busy = true; $('csv-file').disabled = true; status('Reading file locally…'); armTimeout();
     current.onmessage = ({ data }) => {
       if (worker !== current) return;
-      stopTimer(); busy = false; $('csv-file').disabled = false;
+      stopTimer(); busy = false; $('csv-file').disabled = false; document.body.classList.remove('computing');
       if (data.type === 'loaded') { renderHeader(data, exampleType); }
       else if (data.type === 'result') { config.disabled = false; render(data, exampleType); }
-      else if (data.type === 'error' && rows) { config.disabled = false; clearResults(); status(data.message); }
-      else reset(data.message || 'Local worker failed.');
+      else if (data.type === 'error' && rows) { config.disabled = false; clearResults(); status(data.message, true); $('run').focus(); }
+      else reset(data.message || 'Local worker failed.', true);
     };
-    current.onerror = () => { if (worker === current) reset('Local worker failed. No result was retained.'); };
-    current.onmessageerror = () => { if (worker === current) reset('Could not read the worker response.'); };
+    current.onerror = () => { if (worker === current) reset('Local worker failed. No result was retained.', true); };
+    current.onmessageerror = () => { if (worker === current) reset('Could not read the worker response.', true); };
     current.postMessage(exampleType ? { type: 'load-example', example: exampleType } : { type: 'load', file });
   }
   $('load-example').addEventListener('click', () => loadSource(null, 'delay'));
@@ -257,24 +325,41 @@
     const file = $('csv-file').files[0];
     if (file) loadSource(file);
   });
+  // A file can be dropped anywhere, and a missed drop must not make the browser open it.
+  const hasFiles = event => Array.from(event.dataTransfer?.types || []).includes('Files');
+  const dragging = on => document.body.classList.toggle('dragging', on);
+  document.addEventListener('dragover', event => { if (hasFiles(event)) { event.preventDefault(); dragging(!busy); } });
+  document.addEventListener('dragleave', event => { if (!event.relatedTarget) dragging(false); });
+  document.addEventListener('drop', event => {
+    if (!hasFiles(event)) return;
+    event.preventDefault(); dragging(false);
+    if (busy) return;
+    const { files } = event.dataTransfer;
+    if (files.length === 1) loadSource(files[0]);
+    else status('Drop one CSV file at a time.', true);
+  });
+  $('surrogates').addEventListener('input', () => { copiesEdited = true; });
   config.addEventListener('input', () => {
     if (busy) return;
     const time = $('time-column').value;
     for (const box of $('channels').querySelectorAll('input')) { box.disabled = time !== '' && box.value === time; if (box.disabled) box.checked = false; }
-    clearResults(); updateBudget(); status('Settings changed. Run analysis to update results.');
+    clearResults(); fitCopies(); describeTiming(); updateBudget(); status('Settings changed. Run analysis to update results.');
   });
   function runAnalysis() {
     if (!worker || busy || !rows) return;
     clearResults(); let p;
-    try { p = settings(); } catch (error) { status(error.message); return; }
+    try { p = settings(); } catch (error) { status(error.message, true); return; }
+    document.body.classList.add('computing');
     busy = true; config.disabled = true; $('csv-file').disabled = true; status('Computing in a local worker…'); armTimeout(); worker.postMessage({ type: 'run', settings: p });
   }
   $('run').addEventListener('click', runAnalysis);
-  $('short-lag').addEventListener('click', () => {
-    $('max-lag').value = '1';
-    updateBudget();
+  function searchUpTo(lag) {
+    $('max-lag').value = String(lag);
+    fitCopies(); describeTiming(); updateBudget();
     runAnalysis();
-  });
+  }
+  $('short-lag').addEventListener('click', () => searchUpTo(1));
+  $('longer-lag').addEventListener('click', () => searchUpTo($('longer-lag').value));
   $('reset').addEventListener('click', () => reset());
   $('export').addEventListener('click', () => {
     if (!payload) return;

@@ -9,10 +9,11 @@ import html
 import io
 import json
 import platform
+import re
 import tempfile
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -32,6 +33,16 @@ ROOTING_STATISTICS = {
     "lagged_correlation": "lagged correlation",
     "whitened_correlation": "whitened lagged correlation",
 }
+
+
+#: Clock names that state seconds: ``time_s``, ``Time (s)``, ``elapsed seconds``, ``sec``.
+_SECONDS_CLOCK = re.compile(
+    r"(?:t|times?|timestamps?|elapsed(?: time)?)(?:[ _.\-]*[(\[]|[ _.\-]+)(?:s|secs?|seconds?)[)\]]?"
+    r"|secs?|seconds?",
+    re.IGNORECASE,
+)
+#: Clock names that leave the unit open.
+_PLAIN_CLOCK = re.compile(r"t|times?|timestamps?|elapsed(?: time)?", re.IGNORECASE)
 
 
 def _json_safe(value: Any) -> Any:
@@ -57,6 +68,164 @@ def _versions() -> Dict[str, str]:
         except PackageNotFoundError:
             versions[package] = "not installed"
     return versions
+
+
+def _delimiter_hint(header: Sequence[str]) -> str:
+    """Name the separator when a one-column header shows the file is not comma-separated."""
+    if len(header) != 1:
+        return ""
+    delimiter = next((d for d in (";", "\t", "|") if d in header[0]), None)
+    if delimiter is None:
+        return ""
+    shown = "tab" if delimiter == "\t" else repr(delimiter)
+    return (
+        f" The header appears to be separated by {shown}; "
+        "drr-analyze reads comma-separated files only."
+    )
+
+
+def _read_header(reader: Any) -> List[str]:
+    header: List[str] = next(reader, [])
+    if not header or any(not name.strip() for name in header) or len(set(header)) != len(header):
+        raise ValueError("CSV must have nonempty, unique column headers.")
+    return header
+
+
+def _clean_rate(step: float) -> float:
+    """Undo the rounding a clock picks up in text: 199.99999998 Hz is 200 Hz."""
+    rate = 1.0 / step
+    short = float(f"{rate:.6g}")
+    return short if abs(short - rate) <= 1e-6 * rate else float(f"{rate:.10g}")
+
+
+def _read_clock(
+    name: str, values: Optional[np.ndarray], problem: str, lines: Sequence[int], *, trusted: bool
+) -> Tuple[Optional[float], Optional[str]]:
+    """Return ``(rate, None)`` for a regular clock in seconds, or ``(None, reason)``."""
+    if values is None:
+        return None, f"{name!r} looks like a clock, but it is {problem}."
+    intervals = np.diff(values)
+    step = float(values[-1] - values[0]) / len(intervals)
+    typical = float(np.median(intervals))
+    even = np.isclose(intervals, typical, rtol=1e-4, atol=1e-9) & (intervals > 0)
+    if not np.all(even):
+        first = int(np.argmin(even))
+        return None, (
+            f"{name!r} is not evenly spaced (first at line {lines[first]} to {lines[first + 1]}). "
+            "DRR needs regular sampling."
+        )
+    if not trusted and not _SECONDS_CLOCK.fullmatch(name.strip()) and step >= 1:
+        return None, (
+            f"{name!r} goes up by {step:g} each row, and its name does not say in which unit. "
+            f"If it counts milliseconds, the rate is {1000.0 / step:.6g} Hz; "
+            f"if it counts seconds, {1.0 / step:.6g} Hz."
+        )
+    return _clean_rate(step), None
+
+
+def suggest_settings(path: Path, time_column: Optional[str] = None) -> Dict[str, Any]:
+    """Read which columns are signals, and the sampling rate when the file states it.
+
+    A signal is a column of finite numbers that vary and are not a straight line,
+    which would be a counter or a clock. The rate comes from an evenly spaced clock
+    whose name says seconds, or whose plain name (``t``, ``time``) steps by less
+    than one; anything else could be another unit, so ``rate_note`` says what is
+    missing instead. Naming ``time_column`` states that it is in seconds.
+
+    Nothing in the file is changed. ``skipped`` maps every other column to the
+    reason it was left out. The browser lab applies the same rules
+    (``DRRCSV.suggest``), and the tests hold the two together.
+    """
+    if not Path(path).is_file():
+        raise ValueError(f"Input file not found: {path}")
+    reader = csv.reader(io.StringIO(Path(path).read_bytes().decode("utf-8-sig")), strict=True)
+    header = _read_header(reader)
+    if len(header) < 2:
+        raise ValueError("At least two columns are needed." + _delimiter_hint(header))
+    if time_column is not None and time_column not in header:
+        raise ValueError(
+            f"Columns not found: {time_column}. Available columns: {', '.join(header)}."
+        )
+    parsed: List[List[float]] = [[] for _ in header]
+    problems = [""] * len(header)
+    lines: List[int] = []
+    for row in reader:
+        if len(row) != len(header):
+            raise ValueError(
+                f"CSV row ending at line {reader.line_num} has the wrong number of fields."
+            )
+        lines.append(reader.line_num)
+        for index, text in enumerate(row):
+            if problems[index]:
+                continue
+            try:
+                value = float(text)
+            except ValueError:
+                value = float("nan")
+            if np.isfinite(value):
+                parsed[index].append(value)
+            elif text.strip():
+                problems[index] = f"not a finite number at line {reader.line_num}"
+            else:
+                problems[index] = f"empty at line {reader.line_num}"
+    if len(lines) < 32:
+        raise ValueError("At least 32 observations are required.")
+
+    columns: List[str] = []
+    skipped: Dict[str, str] = {}
+    clocks: List[Tuple[bool, str, Optional[np.ndarray], str]] = []
+    for index, name in enumerate(header):
+        values = None if problems[index] else np.asarray(parsed[index], dtype=float)
+        label = name.strip()
+        stated = bool(_SECONDS_CLOCK.fullmatch(label))
+        clock = stated or bool(_PLAIN_CLOCK.fullmatch(label))
+        # A bare "t" is as likely to be a temperature unless it only ever goes up.
+        if label.lower() == "t" and (values is None or np.any(np.diff(values) < 0)):
+            clock = False
+        if time_column is not None:
+            clock = name == time_column
+        if clock:
+            clocks.append((not stated, name, values, problems[index]))
+            skipped[name] = problems[index] or "a clock, not a signal"
+        elif values is None:
+            skipped[name] = problems[index]
+        elif np.all(values == values[0]):
+            skipped[name] = "never changes"
+        else:
+            line = np.linspace(values[0], values[-1], len(values))
+            if np.max(np.abs(values - line)) <= 1e-5 * abs(values[-1] - values[0]):
+                skipped[name] = "changes in equal steps, like a counter"
+            else:
+                columns.append(name)
+
+    rate, note, chosen = None, None, None
+    for _, name, values, problem in sorted(clocks, key=lambda clock: clock[0]):
+        rate, reason = _read_clock(name, values, problem, lines, trusted=time_column is not None)
+        if rate is not None:
+            chosen, note = name, None
+            break
+        note = note or reason
+    if rate is None and note is None:
+        note = "No clock column in seconds was found."
+    return {
+        "columns": columns,
+        "time_column": chosen,
+        "sampling_rate": rate,
+        "skipped": skipped,
+        "rate_note": note,
+        "rows": len(lines),
+    }
+
+
+def default_output_dir(path: Path) -> Path:
+    """A new directory under ``drr-results`` named after the input, never an existing one."""
+    stem = Path(path).stem or "analysis"
+    candidate = Path("drr-results") / stem
+    suffix = 2
+    while candidate.exists():
+        candidate = Path("drr-results") / f"{stem}-{suffix}"
+        suffix += 1
+    return candidate
 
 
 def analyze_csv(
@@ -127,24 +296,14 @@ def analyze_csv(
         raise ValueError(f"Input file not found: {path}")
     raw = Path(path).read_bytes()
     reader = csv.reader(io.StringIO(raw.decode("utf-8-sig")), strict=True)
-    header = next(reader, [])
-    if not header or any(not name.strip() for name in header) or len(set(header)) != len(header):
-        raise ValueError("CSV must have nonempty, unique column headers.")
+    header = _read_header(reader)
     requested = list(columns) + ([time_column] if time_column else [])
     missing = [name for name in requested if name not in header]
     if missing:
-        message = (
-            f"Columns not found: {', '.join(missing)}. " f"Available columns: {', '.join(header)}."
+        raise ValueError(
+            f"Columns not found: {', '.join(missing)}. "
+            f"Available columns: {', '.join(header)}." + _delimiter_hint(header)
         )
-        if len(header) == 1:
-            delimiter = next((d for d in (";", "\t", "|") if d in header[0]), None)
-            if delimiter is not None:
-                shown = "tab" if delimiter == "\t" else repr(delimiter)
-                message += (
-                    f" The header appears to be separated by {shown}; "
-                    "drr-analyze reads comma-separated files only."
-                )
-        raise ValueError(message)
     indices = [header.index(name) for name in requested]
     rows = []
     for row in reader:
@@ -550,6 +709,7 @@ def write_bundle(payload: Dict[str, Any], output_dir: Path) -> None:
 def summarize(payload: Dict[str, Any], destination: Path) -> List[str]:
     """Short terminal summary of the findings, so a run is useful without opening files."""
     rooting = payload["rooting"]
+    parameters = payload["provenance"]["parameters"]
     lines = [f"Analyzed {payload['provenance']['analyzed_rows']} rows.", "", "Dominant frequency:"]
     width = max(len(name) for name in payload["channels"])
     for name, result in payload["channels"].items():
@@ -569,12 +729,26 @@ def summarize(payload: Dict[str, Any], destination: Path) -> List[str]:
             f"Lead-lag: no edge passed the test at alpha = {rooting['alpha']} "
             "(this does not show that no relationship exists)."
         )
+        lag = parameters["max_lag"]
+        lines.append(
+            f"  Searched delays up to {lag} sample{'' if lag == 1 else 's'} "
+            f"({lag / parameters['sampling_rate']:.6g} s). Use --max-lag to look further."
+        )
     else:
         lines.append(f"Lead-lag edges passing the test at alpha = {rooting['alpha']}:")
         for edge in rooting["significant_edges"]:
             lines.append(
                 f"  {edge['source']} -> {edge['target']}  lag {edge['lag']} samples "
                 f"({edge['lag_seconds']:.6g} s), adjusted p = {edge['adjusted_p_value']:.4g}"
+            )
+        lines.append(
+            "  DRR searches delays of one sample or more, so slow signals that move at the same "
+            "moment can also pass with a short lag."
+        )
+        if any(edge["lag"] == parameters["max_lag"] for edge in rooting["significant_edges"]):
+            lines.append(
+                "  A lag at the end of the search range may really be longer. "
+                "Use --max-lag to look further."
             )
     if "timeline" in payload:
         timeline = payload["timeline"]
@@ -593,10 +767,15 @@ def summarize(payload: Dict[str, Any], destination: Path) -> List[str]:
 
 
 EPILOG = """\
-example:
+examples:
+  drr-analyze recording.csv
+
   drr-analyze data/raw/coupled_oscillator_sample.csv \\
     --columns dim_0 dim_1 dim_2 --sampling-rate 200 \\
     --time-column time_seconds --output-dir results/my-first-analysis
+
+With only a file name, DRR uses every numeric column that varies, reads the
+sampling rate from an evenly spaced clock in seconds, and says what it chose.
 
 The CSV must be comma-separated with a header row, regularly sampled, and
 contain only finite numbers in the selected columns. Rows are never dropped,
@@ -613,20 +792,26 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     parser.add_argument("input", type=Path, help="UTF-8 CSV with a header row.")
     parser.add_argument(
-        "--columns", nargs="+", required=True, help="At least two signal column names."
+        "--columns",
+        nargs="+",
+        help="At least two signal column names (default: every numeric column that varies).",
     )
     parser.add_argument(
-        "--sampling-rate", type=float, required=True, help="Samples per second (Hz)."
+        "--sampling-rate",
+        type=float,
+        help="Samples per second (default: read from an evenly spaced clock in seconds).",
     )
-    parser.add_argument("--time-column", help="Optional numeric time column in seconds.")
+    parser.add_argument("--time-column", help="Numeric time column in seconds.")
     parser.add_argument(
-        "--output-dir", type=Path, required=True, help="New directory for JSON and Markdown."
+        "--output-dir",
+        type=Path,
+        help="New directory for JSON and Markdown (default: drr-results/<file name>).",
     )
     parser.add_argument(
         "--window-size",
         type=int,
-        default=256,
-        help="Samples per window for resonance depth (default 256; at least 8).",
+        help="Samples per window for resonance depth (default 256, or the largest power of two "
+        "that fits a shorter recording; at least 8).",
     )
     parser.add_argument(
         "--timeline-step",
@@ -693,8 +878,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
     options = vars(args).copy()
     path = options.pop("input")
-    destination = options.pop("output_dir")
+    destination = options.pop("output_dir") or default_output_dir(path)
+    notes: List[str] = []
     try:
+        if None in (options["columns"], options["sampling_rate"], options["window_size"]):
+            notes = _fill_from_file(path, options)
         if destination.exists():
             raise FileExistsError(
                 f"Output directory already exists: {destination}. Choose a new directory."
@@ -707,8 +895,43 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         _fail(parser, f"Could not parse {path} as CSV: {exc}")
     except (ValueError, OSError) as exc:
         _fail(parser, str(exc))
-    print("\n".join(summarize(payload, destination)))
+    print("\n".join(notes + summarize(payload, destination)))
     return 0
+
+
+def _fill_from_file(path: Path, options: Dict[str, Any]) -> List[str]:
+    """Fill the settings the person left out, and describe each one that was read."""
+    found = suggest_settings(path, options["time_column"])
+    notes = []
+    if options["columns"] is None:
+        if len(found["columns"]) < 2:
+            reasons = "; ".join(f"{name}: {why}" for name, why in found["skipped"].items())
+            raise ValueError(
+                f"DRR needs at least two signal columns and found {len(found['columns'])}. "
+                f"Skipped: {reasons or 'none'}."
+            )
+        options["columns"] = found["columns"]
+        notes.append(f"  Signals: {', '.join(found['columns'])}")
+        skipped = {k: v for k, v in found["skipped"].items() if k != found["time_column"]}
+        if skipped:
+            notes.append("  Skipped: " + "; ".join(f"{k} ({v})" for k, v in skipped.items()))
+    if options["sampling_rate"] is None:
+        if found["sampling_rate"] is None:
+            raise ValueError(
+                f"{found['rate_note']} Add --sampling-rate with the number of samples per second."
+            )
+        options["sampling_rate"] = found["sampling_rate"]
+        options["time_column"] = found["time_column"]
+        notes.append(f"  Clock:   {found['time_column']}, {found['sampling_rate']:g} Hz")
+    if options["window_size"] is None:
+        rows = found["rows"] - int(options["difference"])
+        if options["fractional_order"] is not None:
+            rows -= (options["fractional_width"] or 64) - 1
+        window = min(256, 2 ** int(np.log2(max(rows, 8))))
+        options["window_size"] = window
+        if window < 256:
+            notes.append(f"  Window:  {window} samples, to fit the recording")
+    return ["Read from the file:", *notes, ""] if notes else []
 
 
 def _fail(parser: argparse.ArgumentParser, message: str) -> None:

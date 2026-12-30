@@ -3,103 +3,174 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'none'; img-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; worker-src 'self'; connect-src 'none'; img-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>Private CSV laboratory | Dynamic Resonance Rooting</title>
+  <meta name="theme-color" content="#050807">
+  <title>Analyze your own signals | DRR</title>
+  <meta name="description" content="Drop in a CSV and see which signal moves first, by how much, and whether luck could explain it. The file never leaves your browser.">
+  <link rel="canonical" href="https://dynamic-resonance-rooting.vercel.app/assets/web-demo/csv-lab.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Dynamic Resonance Rooting">
+  <meta property="og:title" content="Analyze your own signals | DRR">
+  <meta property="og:description" content="Drop in a CSV and see which signal moves first, by how much, and whether luck could explain it. The file never leaves your browser.">
+  <meta property="og:url" content="https://dynamic-resonance-rooting.vercel.app/assets/web-demo/csv-lab.html">
+  <meta property="og:image" content="https://dynamic-resonance-rooting.vercel.app/assets/social-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Two signal traces, A and B, under the question: Which one moves first?">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="csv-lab.css">
+  <script src="drr-engine.js" defer></script>
+  <script src="csv-analysis.js" defer></script>
   <script src="csv-lab.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#csv-file">Skip to choosing a file</a>
+  <header class="site-header">
+    <a class="brand" href="../../index.html" aria-label="DRR home"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="4"/><path d="M20 2a18 18 0 0 1 18 18M20 38A18 18 0 0 1 2 20M9 9a15.5 15.5 0 0 1 22 22"/></svg><span>DRR</span></a>
+    <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
+    <nav class="site-nav" id="site-nav" popover aria-label="Main navigation">
+      <a href="csv-lab.html" aria-current="page">Analyze a CSV</a>
+      <a href="../../index.html#lab">Live lab</a>
+      <a href="../../index.html#evidence">Evidence</a>
+      <a href="../../two-signals.html">Two signals</a>
+      <a href="https://github.com/topherchris420/dynamic-resonance-rooting">GitHub</a>
+    </nav>
+  </header>
   <main>
-    <a class="back" href="../../index.html#lab">← Synthetic lab</a>
-    <header><p class="eyebrow">VERS3DYNAMICS / DRR RESEARCH INSTRUMENT</p><h1>Analyze your own signals.</h1><p>Local CSV laboratory. Your file is read in this browser, not sent to a server. No account, analytics, cloud processing, or persistent browser storage in this page.</p></header>
-    <section id="first-experiment" aria-labelledby="guide-title">
-      <div>
-        <p class="eyebrow">Guided first experiment</p>
-        <h2 id="guide-title">Can you find the delay?</h2>
-        <p>One synthetic sensor records a drive signal. A second picks it up a few samples later. A third measures independent noise. Load the example, then run the analysis to see which signal leads and by how much.</p>
+    <div class="intro">
+      <h1>Analyze your own signals</h1>
+      <p class="lede">Drop in a CSV to see which signal moves first, by how much, and whether luck could explain it. The file is read in this browser and never sent anywhere.</p>
+    </div>
+
+    <section class="source" aria-label="Choose a recording">
+      <div id="drop-zone">
+        <label class="button" for="csv-file">Choose local CSV</label>
+        <input id="csv-file" type="file" accept=".csv,text/csv,text/plain" autocomplete="off">
+        <p>or drop it anywhere on this page</p>
+        <p class="muted">A header row, then 32 to 8,192 evenly spaced rows. Up to 32 columns and 2 MiB.</p>
       </div>
-      <button type="button" id="load-example">Load example CSV</button>
-      <div class="reversal-intro">
-        <h2>What happens when the lead changes?</h2>
-        <p>Two synthetic sensors trade places halfway through a recording. Follow the strongest pair one window at a time.</p>
+      <div id="first-experiment">
+        <h2>No file handy?</h2>
+        <p>In this example, one sensor picks up another’s signal a moment later, and a third records only noise. Can you find the delay?</p>
+        <button type="button" class="button secondary" id="load-example">Load example CSV</button>
+        <p>Or see what happens when the lead changes halfway through.</p>
+        <button type="button" class="button secondary" id="load-reversal">Load direction reversal</button>
       </div>
-      <button type="button" class="secondary" id="load-reversal">Load direction reversal</button>
     </section>
-    <section aria-labelledby="input-title">
-      <h2 id="input-title">01 / Source and channels</h2>
-      <p>UTF-8 comma-separated data with a unique header, 32–8,192 rows, up to 32 columns and 2 MiB. No row dropping, sorting, imputation, or resampling. Select 2–8 numeric signals.</p>
-      <label for="csv-file">Choose local CSV</label><input id="csv-file" type="file" accept=".csv,text/csv,text/plain" autocomplete="off">
-      <p id="file-summary" class="muted">No file loaded.</p>
-      <fieldset id="configuration" disabled>
-        <legend>Analysis settings</legend>
-        <div id="channels" class="channel-list" role="group" aria-label="Select signals in CSV header order"></div>
+    <fieldset id="configuration" disabled>
+      <legend id="file-summary">No file loaded.</legend>
+      <p id="read-note"></p>
+      <div class="basics">
+        <div>
+          <h2 id="channels-title">Signals to compare</h2>
+          <div id="channels" class="channel-list" role="group" aria-labelledby="channels-title"></div>
+        </div>
+        <div>
+          <h2>Timing</h2>
+          <label>Samples per second (Hz)<input id="sampling-rate" type="number" min="0.000000001" max="1000000000" step="any" placeholder="For example, 100" aria-describedby="rate-note" required></label>
+          <p id="rate-note" class="muted"></p>
+          <label>Longest delay to check (samples)<input id="max-lag" type="number" min="1" max="128" value="4" step="1" aria-describedby="lag-note"></label>
+          <p id="lag-note" class="muted"></p>
+        </div>
+      </div>
+      <details id="expert">
+        <summary>Expert settings</summary>
         <div class="settings">
           <label>Time column (seconds)<select id="time-column"><option value="">None (regularity unchecked)</option></select></label>
-          <label>Sampling rate (Hz)<input id="sampling-rate" type="number" min="0.000000001" max="1000000000" step="any" placeholder="e.g. 100" required></label>
-          <label>Depth window (samples)<select id="window-size"><option>8</option><option>16</option><option>32</option><option>64</option><option>128</option><option selected>256</option><option>512</option><option>1024</option></select></label>
-          <label>Maximum lag (samples)<input id="max-lag" type="number" min="1" max="128" value="4" step="1"></label>
-          <label>Surrogate draws (0 = off)<input id="surrogates" type="number" min="0" max="999" value="0" step="1"></label>
-          <label>Seed (unsigned 32-bit)<input id="seed" type="number" min="0" max="4294967295" value="42" step="1"></label>
+          <label>Shifted copies to compare (0 = no test)<input id="surrogates" type="number" min="0" max="999" value="99" step="1"></label>
           <label>Alpha<input id="alpha" type="number" min="0" max="1" value="0.05" step="any"></label>
+          <label>Seed<input id="seed" type="number" min="0" max="4294967295" value="42" step="1"></label>
+          <label>Depth window (samples)<select id="window-size"><option>8</option><option>16</option><option>32</option><option>64</option><option>128</option><option selected>256</option><option>512</option><option>1024</option></select></label>
           <label>Preprocessing<select id="difference"><option value="false">Original signal levels</option><option value="true">First differences</option></select></label>
         </div>
-        <p class="muted">The depth window must be a power of two and fit the analyzed record. The spectrum uses every analyzed row on its exact frequency grid. Rooting tests all selected directed pairs.</p>
         <div class="timeline-settings">
           <label><input type="checkbox" id="timeline-enabled"> Show lead-lag timeline</label>
           <label>Step (samples)<input type="number" id="timeline-step" min="1" max="256" value="128" step="1" disabled></label>
         </div>
-        <p class="muted">Uses complete depth windows. Choose a step from 1 sample to the window length, up to 512 windows. Surrogate draws apply only to the whole record.</p>
+        <p class="muted">The timeline repeats the search in each depth window, up to 512 windows. It is descriptive: the shifted copies test only the whole recording.</p>
         <p class="muted" id="budget">Work estimate appears once settings are complete.</p>
-        <p id="guide-prompt" hidden>Which pair do you expect to pass the time-shift screen? Run the analysis, then compare its measured delay with the one built into the example.</p>
-        <button id="run" type="button">Run local analysis</button>
-      </fieldset>
-      <div class="actions"><button id="reset" type="button" class="secondary">Clear file / cancel analysis</button></div>
-      <p id="status" role="status" aria-live="polite">Choose a CSV to begin.</p>
-    </section>
+      </details>
+      <p id="guide-prompt" hidden>Before you run it: which pair do you expect to be linked?</p>
+      <button id="run" class="button" type="button">Run local analysis</button>
+    </fieldset>
+    <p id="status" role="status" aria-live="polite">Choose a CSV to begin.</p>
+    <button id="reset" type="button" class="text-button">Clear file / cancel analysis</button>
+
     <section id="results" hidden aria-labelledby="results-title">
-      <h2 id="results-title" tabindex="-1">02 / Local results</h2>
-      <p id="run-summary"></p>
-      <div id="timeline" hidden>
-        <p class="eyebrow">Descriptive only</p>
-        <h3>Lead-lag timeline</h3>
-        <p id="timeline-summary"></p>
-        <p id="reversal-note" hidden></p>
-        <figure>
-          <figcaption>Highest absolute correlation per window · 0 to 1</figcaption>
-          <canvas id="timeline-plot" width="1800" height="300" aria-hidden="true"></canvas>
-          <div id="timeline-legend"></div>
-          <div class="scrubber">
-            <button class="secondary" type="button" id="previous-window" aria-label="Previous window">←</button>
-            <input type="range" id="window-index" aria-label="Inspect window" min="1" step="1">
-            <button class="secondary" type="button" id="next-window" aria-label="Next window">→</button>
-          </div>
-          <div id="window-detail" aria-live="polite" aria-atomic="true"></div>
-        </figure>
-        <p class="muted">Select a bar or move the slider. Drift compares score matrices and migration compares outgoing shares with the preceding window. Both range from 0 to 1. Constant channels and zero scores break comparisons. Ties withhold direction.</p>
-        <p class="warning">No window-level significance tests. Overlapping windows share samples. The whole-record screen does not cover searches across windows. Even noise can have a strongest pair. Absolute scores can miss polarity reversals.</p>
-      </div>
+      <h2 id="results-title" tabindex="-1"></h2>
+      <div id="answer"></div>
+      <p id="further-note" hidden></p>
+      <button type="button" class="button secondary" id="longer-lag" hidden></button>
+      <div id="warnings" role="note"></div>
+
       <div id="guide-results" hidden>
-        <h3>Compare your result with the recording</h3>
-        <p>The example copies <strong>drive</strong> into <strong>echo</strong> three samples later. At 100 Hz, that delay is 30 ms. The <strong>control</strong> channel was generated independently.</p>
+        <h3>Compare that with how the example was made</h3>
+        <p>We copied <strong>drive</strong> into <strong>echo</strong> three samples later. At 100 Hz, that is 30 ms. The <strong>control</strong> signal was made independently.</p>
         <p id="guide-observed"></p>
         <p id="guide-control"></p>
         <p id="guide-range" hidden>The planted delay is outside your search range. DRR can only report lags it was allowed to test.</p>
         <div class="guide-actions">
-          <button type="button" class="secondary" id="short-lag">Test a one-sample limit</button>
+          <button type="button" class="button secondary" id="short-lag">Test a one-sample limit</button>
           <a href="#csv-file">Try your own CSV</a>
         </div>
       </div>
-      <div id="warnings" class="warning" role="note"></div>
-      <h3>Waveforms</h3><p class="muted">Min/max envelope, each signal on its own amplitude scale. Time is relative to the start of the analyzed record. The display is decimated, the analysis is not.</p>
+
+      <div id="timeline" hidden>
+        <h3>Who leads, window by window</h3>
+        <p id="timeline-summary"></p>
+        <p id="reversal-note" hidden></p>
+        <figure>
+          <figcaption>Highest absolute correlation per window, from 0 to 1</figcaption>
+          <canvas id="timeline-plot" width="1800" height="300" aria-hidden="true"></canvas>
+          <div id="timeline-legend"></div>
+          <div class="scrubber">
+            <button class="button secondary" type="button" id="previous-window" aria-label="Previous window">←</button>
+            <input type="range" id="window-index" aria-label="Inspect window" min="1" step="1">
+            <button class="button secondary" type="button" id="next-window" aria-label="Next window">→</button>
+          </div>
+          <div id="window-detail" aria-live="polite" aria-atomic="true"></div>
+        </figure>
+        <p class="caution">No window-level significance tests. Overlapping windows share samples. The whole-record screen does not cover searches across windows. Even noise can have a strongest pair. Absolute scores can miss polarity reversals.</p>
+        <p class="muted">Select a bar or move the slider. Drift compares score matrices and migration compares outgoing shares with the preceding window. Both range from 0 to 1. Constant channels and zero scores break comparisons. Ties withhold direction.</p>
+      </div>
+
+      <h3>The signals</h3>
+      <p class="muted">Each on its own scale, from the start of the recording. The picture is simplified. The analysis is not.</p>
       <div id="waveforms"></div>
-      <h3>Channel diagnostics</h3><div class="scroll"><table><thead><tr><th>Signal</th><th>Peak Hz</th><th>Depth</th><th>Spectral</th><th>Persistence</th><th>Phase</th><th>Amplitude</th></tr></thead><tbody id="diagnostics"></tbody></table></div>
-      <h3>Whole-record candidate lead-lag edges</h3><p id="edge-summary"></p>
-      <div class="scroll"><table><thead><tr><th>Source</th><th>Target</th><th>Score</th><th>Lag samples</th><th>Lag seconds</th><th>Adjusted p</th><th>Browser screen</th></tr></thead><tbody id="edges"></tbody></table></div>
-      <h3>Reproduction</h3><p>JSON includes input SHA-256, settings, engine version, matrices, spectra and diagnostic results. It excludes raw samples and the source filename. Results, column names and the checksum may still reveal sensitive information. Share only with permission.</p>
-      <button type="button" id="export" disabled>Export analysis JSON</button>
+
+      <h3>Keep the result</h3>
+      <p>The JSON file holds the settings, every score and a checksum of your input. It leaves out your samples and the file name, but column names and results may still be sensitive.</p>
+      <button type="button" class="button" id="export" disabled>Export analysis JSON</button>
+
+      <details id="numbers">
+        <summary>All the numbers</summary>
+        <p id="run-summary"></p>
+        <h3>Whole-record candidate lead-lag edges</h3><p id="edge-summary"></p>
+        <div class="scroll"><table><thead><tr><th>Source</th><th>Target</th><th>Score</th><th>Lag samples</th><th>Lag seconds</th><th>Adjusted p</th><th>Browser screen</th></tr></thead><tbody id="edges"></tbody></table></div>
+        <h3>Channel diagnostics</h3>
+        <div class="scroll"><table><thead><tr><th>Signal</th><th>Peak Hz</th><th>Depth</th><th>Spectral</th><th>Persistence</th><th>Phase</th><th>Amplitude</th></tr></thead><tbody id="diagnostics"></tbody></table></div>
+        <h3>Technical notes</h3>
+        <ul id="caveats"></ul>
+      </details>
     </section>
-    <section aria-labelledby="method-title"><h2 id="method-title">03 / Interpretation boundaries</h2><p>Browser inference is exploratory: the existing seeded circular-shift surrogate engine uses independently sampled admissible configurations, with replacement between draws, and max-statistic adjustment. The Python CLI uses a different generator and supports additional null models and features. Identical seeds do not imply identical p-values. Neither browser nor the pinned Python CSV CLI is the separate truncated time-shift (TTS) inference procedure. No result establishes causation or a domain-specific validated prediction.</p><p>For larger recordings or additional methods, use the local Python <code>drr-analyze</code> CLI. Serve this page via HTTPS or localhost. Clear the file when finished; clearing discards application references, not a forensic memory wipe.</p></section>
+
+    <section class="limits" aria-labelledby="method-title">
+      <h2 id="method-title">What this can and cannot tell you</h2>
+      <p>A lead is a pattern in time. It does not show that one signal causes the other, and it is not a validated prediction for your field.</p>
+      <p>The browser test is exploratory. It compares your recording with randomly time-shifted copies of itself, drawn with replacement, and corrects for searching every pair and delay at once. The Python <code>drr-analyze</code> command uses a different random generator and offers more methods, so the same seed gives different p-values. Neither is the separate truncated time-shift procedure.</p>
+      <p>No row is dropped, sorted, filled in or resampled. This page uses no account, analytics or browser storage. Clearing the file discards the page’s copy; it is not a forensic wipe of memory.</p>
+      <p>For longer recordings, <a href="https://github.com/topherchris420/dynamic-resonance-rooting/blob/main/docs/user-guide.md">use DRR on the command line</a>.</p>
+    </section>
   </main>
+  <footer class="site-footer">
+    <p>Dynamic Resonance Rooting is MIT-licensed research software. Moving first is not proof of causing.</p>
+    <nav aria-label="More">
+      <a href="https://github.com/topherchris420/dynamic-resonance-rooting/blob/main/docs/user-guide.md">User guide</a>
+      <a href="https://github.com/topherchris420/dynamic-resonance-rooting/blob/main/DRR_LIMITATIONS.md">Limitations</a>
+      <a href="../film/the-alpha-audition.html">Films</a>
+    </nav>
+  </footer>
 </body>
 </html>

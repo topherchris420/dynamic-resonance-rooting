@@ -3,20 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A short Dynamic Resonance Rooting experiment about signals that move together for different reasons.">
-  <meta name="color-scheme" content="dark">
-  <title>Two signals, two explanations · DRR</title>
+  <meta name="theme-color" content="#050807">
+  <title>Two signals move together. Why? | DRR</title>
+  <meta name="description" content="Two recordings look alike, but only one has a direct link. See how a third signal tells them apart.">
+  <link rel="canonical" href="https://dynamic-resonance-rooting.vercel.app/two-signals.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Dynamic Resonance Rooting">
+  <meta property="og:title" content="Two signals move together. Why? | DRR">
+  <meta property="og:description" content="Two recordings look alike, but only one has a direct link. See how a third signal tells them apart.">
+  <meta property="og:url" content="https://dynamic-resonance-rooting.vercel.app/two-signals.html">
+  <meta property="og:image" content="https://dynamic-resonance-rooting.vercel.app/assets/social-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Two signal traces, A and B, under the question: Which one moves first?">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23050807'/%3E%3Ccircle cx='20' cy='20' r='4' fill='%23c9ff45'/%3E%3Cpath d='M20 5a15 15 0 0 1 15 15M20 35A15 15 0 0 1 5 20' fill='none' stroke='%23c9ff45' stroke-width='2.4'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/web-demo/theme.css">
   <link rel="stylesheet" href="assets/web-demo/two-signals.css">
 </head>
 <body>
+  <a class="skip-link" href="#examples">Skip to the examples</a>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="DRR home"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="4"/><path d="M20 2a18 18 0 0 1 18 18M20 38A18 18 0 0 1 2 20M9 9a15.5 15.5 0 0 1 22 22"/></svg><span>DRR</span></a>
+    <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
+    <nav class="site-nav" id="site-nav" popover aria-label="Main navigation">
+      <a href="assets/web-demo/csv-lab.html">Analyze a CSV</a>
+      <a href="./#lab">Live lab</a>
+      <a href="./#evidence">Evidence</a>
+      <a href="two-signals.html" aria-current="page">Two signals</a>
+      <a href="https://github.com/topherchris420/dynamic-resonance-rooting">GitHub</a>
+    </nav>
+  </header>
   <main>
-    <header>
-      <a href="./">Dynamic Resonance Rooting</a>
-      <p class="eyebrow">A short experiment · from the Vanta sound plate</p>
-      <h1>Two signals move together.<br><em>What would tell you why?</em></h1>
-      <p class="lede">On the sound plate, you know what you’re driving. Here, you only see two traces. Earlier readings of X help predict Y in both examples, but only one was built with a direct link from X to Y.</p>
-    </header>
-    <section aria-label="Compare the two synthetic examples" class="grid">
+    <div class="intro">
+      <h1>Two signals move together. Why?</h1>
+      <p class="lede">On Vanta’s sound plate, you know what you’re driving. Here, you only see two traces. Earlier readings of X help predict Y in both examples, but only one was built with a direct link from X to Y.</p>
+    </div>
+    <section id="examples" aria-label="Compare the two synthetic examples" class="grid">
       @CARDS@
     </section>
     <details>
@@ -29,19 +52,28 @@
     <details>
       <summary>Reveal how the examples were built</summary>
       <div class="grid">
-        <div><h2>A · Direct coupling</h2><p>X feeds into Y one sample later. Z is unrelated. Giving the model Z does not remove the predictive value of X.</p></div>
-        <div><h2>B · Shared driver</h2><p>Z reaches X one sample before Y. X looks like it leads Y, but there is no X-to-Y link in this model. Once the model has Z, X adds no useful prediction in this run.</p></div>
+        <div><h2>A has a direct link</h2><p>X feeds into Y one sample later. Z is unrelated. Giving the model Z does not remove the predictive value of X.</p></div>
+        <div><h2>B has a shared driver</h2><p>Z reaches X one sample before Y. X looks like it leads Y, but there is no X-to-Y link in this model. Once the model has Z, X adds no useful prediction in this run.</p></div>
       </div>
     </details>
-    <footer>
-      <p><strong>Prediction is not causation.</strong> These are two fixed synthetic examples, not microphone data or evidence about real systems. In a real dataset, a third signal could be a driver, a mediator, or a proxy. Adjusting for the wrong variable can even create a misleading association.</p>
+    <section class="notes" aria-labelledby="notes-title">
+      <h2 id="notes-title">Prediction is not causation</h2>
+      <p>These are two fixed synthetic examples, not microphone data or evidence about real systems. In a real dataset, a third signal could be a driver, a mediator, or a proxy. Adjusting for the wrong variable can even create a misleading association.</p>
       <p>The plots show the first 48 samples of each 1,024-sample run on a common scale. The numbers are generated by DRR’s Python Competing Hypothesis Engine at the prespecified lags (X one sample earlier, Z two samples earlier), using its held-out log-loss comparison. This exhibit does not search for a lag or establish causality.</p>
       <nav aria-label="Keep exploring">
+        <a class="button" href="assets/web-demo/csv-lab.html">Analyze your own CSV</a>
         <a href="https://github.com/topherchris420/dynamic-resonance-rooting/blob/main/docs/competing-hypotheses.md">Read the method and reproduce it</a>
-        <a href="./#lab">Open the live DRR lab</a>
         <a href="https://mitpress.vercel.app/studio">Return to Vanta’s studio</a>
       </nav>
-    </footer>
+    </section>
   </main>
+  <footer class="site-footer">
+    <p>Dynamic Resonance Rooting is MIT-licensed research software. Moving first is not proof of causing.</p>
+    <nav aria-label="More">
+      <a href="https://github.com/topherchris420/dynamic-resonance-rooting/blob/main/docs/user-guide.md">User guide</a>
+      <a href="https://github.com/topherchris420/dynamic-resonance-rooting/blob/main/DRR_LIMITATIONS.md">Limitations</a>
+      <a href="assets/film/the-alpha-audition.html">Films</a>
+    </nav>
+  </footer>
 </body>
 </html>

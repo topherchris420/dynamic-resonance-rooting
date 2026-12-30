@@ -86,6 +86,79 @@
     const data = parseCSV(text);
     return { ...data, sha: await sha256(bytes) };
   }
+  // Clock names that state seconds ("time_s", "Time (s)"), and names that leave the unit open.
+  const SECONDS_CLOCK = /^(?:(?:t|times?|timestamps?|elapsed(?: time)?)(?:[ _.\-]*[([]|[ _.\-]+)(?:s|secs?|seconds?)[)\]]?|secs?|seconds?)$/i;
+  const PLAIN_CLOCK = /^(?:t|times?|timestamps?|elapsed(?: time)?)$/i;
+  const short = v => String(Number(v.toPrecision(6)));
+  // Undo the rounding a clock picks up in text: 199.99999998 Hz is 200 Hz.
+  function cleanRate(step) {
+    const rate = 1 / step, rounded = Number(rate.toPrecision(6));
+    return Math.abs(rounded - rate) <= 1e-6 * rate ? rounded : Number(rate.toPrecision(10));
+  }
+  function readClock({ name, stated, values, problem }, records) {
+    if (!values) return { reason: `'${name}' looks like a clock, but it is ${problem}.` };
+    const intervals = Array.from({ length: values.length - 1 }, (_, i) => values[i + 1] - values[i]);
+    const sorted = [...intervals].sort((a, b) => a - b), middle = sorted.length >> 1;
+    const typical = sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+    const bad = intervals.findIndex(v => !(v > 0) || Math.abs(v - typical) > 1e-9 + 1e-4 * Math.abs(typical));
+    if (bad >= 0) return { reason: `'${name}' is not evenly spaced (first at line ${records[bad].line} to ${records[bad + 1].line}). DRR needs regular sampling.` };
+    const step = (values[values.length - 1] - values[0]) / intervals.length;
+    if (!stated && step >= 1) return { reason: `'${name}' goes up by ${short(step)} each row, and its name does not say in which unit. ` +
+      `If it counts milliseconds, the rate is ${short(1000 / step)} Hz; if it counts seconds, ${short(1 / step)} Hz.` };
+    return { rate: cleanRate(step) };
+  }
+  // Read which columns are signals, and the rate when the file states it. The rules
+  // are those of suggest_settings in src/drr_framework/csv_analysis.py, and the tests
+  // hold the two together. Nothing in the file is changed.
+  function suggest(data) {
+    const { header, records } = data, columns = [], skipped = [], clocks = [];
+    header.forEach((name, j) => {
+      let problem = '', values = new Float64Array(records.length);
+      for (let i = 0; i < records.length && !problem; i++) {
+        const { values: cells, line } = records[i];
+        try { values[i] = finiteNumber(cells[j], name); }
+        catch (_) { problem = (cells[j].trim() ? 'not a finite number' : 'empty') + ` at line ${line}`; }
+      }
+      if (problem) values = null;
+      const label = name.trim(), stated = SECONDS_CLOCK.test(label);
+      let clock = stated || PLAIN_CLOCK.test(label);
+      // A bare "t" is as likely to be a temperature unless it only ever goes up.
+      if (label.toLowerCase() === 't' && (!values || values.some((v, i) => i && v < values[i - 1]))) clock = false;
+      if (clock) {
+        clocks.push({ name, stated, values, problem });
+        skipped.push({ name, reason: problem || 'a clock, not a signal' });
+      } else if (!values) skipped.push({ name, reason: problem });
+      else if (values.every(v => v === values[0])) skipped.push({ name, reason: 'never changes' });
+      else {
+        const first = values[0], span = values[values.length - 1] - first;
+        const straight = values.every((v, i) => Math.abs(v - (first + span * i / (values.length - 1))) <= 1e-5 * Math.abs(span));
+        if (straight) skipped.push({ name, reason: 'changes in equal steps, like a counter' });
+        else columns.push(name);
+      }
+    });
+    let time_column = null, sampling_rate = null, rate_note = null;
+    clocks.sort((a, b) => Number(b.stated) - Number(a.stated));
+    for (const clock of clocks) {
+      const { rate, reason } = readClock(clock, records);
+      if (rate !== undefined) { time_column = clock.name; sampling_rate = rate; rate_note = null; break; }
+      rate_note = rate_note || reason;
+    }
+    if (sampling_rate === null && rate_note === null) rate_note = 'No clock column in seconds was found.';
+    return { columns: columns.slice(0, LIMITS.channels), left_out: columns.slice(LIMITS.channels),
+      time_column, sampling_rate, skipped, rate_note };
+  }
+  // Fewer than 19 shifted copies cannot reach p = 0.05, so 19 is the floor.
+  const MIN_COPIES = 19, USUAL_COPIES = 99;
+  const perDraw = (samples, channels) => samples * (channels * channels + 6 * channels);
+  function fitSurrogates(samples, channels, maxLag, timelineSamples = 0) {
+    const draws = (LIMITS.work / (perDraw(1, channels) * maxLag) - timelineSamples) / samples;
+    return Math.max(MIN_COPIES, Math.min(USUAL_COPIES, Math.floor(draws) - 1));
+  }
+  // The longest delay that can be searched with the test still on.
+  function longestLag(samples, channels) {
+    return Math.min(LIMITS.lag, samples - 3, Math.floor(samples / channels) - 1,
+      Math.floor(LIMITS.work / ((MIN_COPIES + 1) * perDraw(samples, channels))));
+  }
   function validate(data, p) {
     const columns = p.columns;
     if (!Array.isArray(columns) || columns.length < 2 || columns.length > LIMITS.channels ||
@@ -335,6 +408,112 @@
     return { inference_available: false, trailing_samples: (n - size) % p.timeline_step, windows };
   }
 
+  // DRR searches delays of one sample or more. Two slow signals that move at the
+  // same moment therefore still pass its test, with a leader picked by chance. Before
+  // the page names a leader, the delayed match must beat both the match with no delay
+  // and the best match in the other order, by more than it varies between eight equal
+  // parts of the recording. This only decides the wording. No score is changed.
+  const CLEAR_LEAD = 2.5, PARTS = 8;
+  const standardize = a => {
+    const mean = a.reduce((sum, v) => sum + v, 0) / a.length;
+    const sd = Math.sqrt(a.reduce((sum, v) => sum + (v - mean) ** 2, 0) / a.length);
+    return Float64Array.from(a, v => (v - mean) / sd);
+  };
+  function advantage(first, second, lag, other, reversed) {
+    const n = first.length - Math.max(lag, other), claimed = new Float64Array(n), rival = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      claimed[i] = first[i] * second[i + lag];
+      rival[i] = reversed ? second[i] * first[i + other] : first[i] * second[i + other];
+    }
+    const sign = a => a.reduce((sum, v) => sum + v, 0) < 0 ? -1 : 1;
+    const up = sign(claimed), down = sign(rival), gains = [];
+    for (let part = 0; part < PARTS; part++) {
+      const start = Math.floor(part * n / PARTS), end = Math.floor((part + 1) * n / PARTS);
+      let sum = 0;
+      for (let i = start; i < end; i++) sum += up * claimed[i] - down * rival[i];
+      gains.push(sum / (end - start));
+    }
+    const mean = gains.reduce((sum, v) => sum + v, 0) / PARTS;
+    const sd = Math.sqrt(gains.reduce((sum, v) => sum + (v - mean) ** 2, 0) / (PARTS - 1));
+    return mean / (sd / Math.sqrt(PARTS));
+  }
+  function clearLead(first, second, lag, reverseLag) {
+    if (first.length - Math.max(lag, reverseLag) < 2 * PARTS) return false;
+    const a = standardize(first), b = standardize(second);
+    return advantage(a, b, lag, 0, false) > CLEAR_LEAD && advantage(a, b, lag, reverseLag, true) > CLEAR_LEAD;
+  }
+
+  const plural = n => `${n} sample${n === 1 ? '' : 's'}`;
+  function duration(seconds) {
+    const units = [[86400, 'days'], [3600, 'hours'], [60, 'minutes'], [1, 's']];
+    const [size, unit] = units.find(([u]) => seconds >= u * (1 - 1e-9)) || [0.001, 'ms'];
+    const value = Number((seconds / size).toPrecision(4));
+    return `${value} ${value === 1 && size >= 60 ? unit.slice(0, -1) : unit}`;
+  }
+  // Put a result in plain words. `clear` holds one flag per significant edge, and
+  // `limit` is the longest delay these settings allow.
+  function explain({ rooting, provenance }, clear, limit) {
+    const { sampling_rate: rate, max_lag: searched, time_column, difference } = provenance.parameters;
+    const names = rooting.matrix_columns, copies = rooting.n_surrogates;
+    const span = lag => `${plural(lag)} (${duration(lag / rate)})`;
+    const pairs = [];
+    names.forEach((source, i) => names.forEach((target, j) => {
+      if (i !== j) pairs.push({ source, target, weight: rooting.score_matrix[i][j],
+        lag: rooting.effective_lag[i][j], adjusted_p_value: rooting.adjusted_p_values[i][j] });
+    }));
+    const closest = pairs.reduce((a, b) => b.weight > a.weight ? b : a);
+    const matched = e => Math.round(e.adjusted_p_value * (copies + 1)) - 1;
+    const edges = rooting.significant_edges.map((e, i) => ({ ...e, clear: clear[i] }))
+      .sort((a, b) => Number(b.clear) - Number(a.clear) || b.weight - a.weight);
+    const answer = { leader: null, title: '', notes: [], others: [], longer: null,
+      cautions: ['Moving first does not prove that one signal causes the other. The test assumes the signals behave the same way from start to finish.'] };
+    if (time_column === null) answer.cautions.push('No time column is selected, so DRR did not check that the samples are evenly spaced.');
+    if (difference) answer.cautions.push('This compares changes from one sample to the next, not the original levels.');
+    const lead = e => `${e.source} moves before ${e.target} by ${span(e.lag)}.`;
+    const together = e => `${e.source} and ${e.target} match, but DRR cannot tell which moves first.`;
+    let edgeOfRange = false;
+
+    if (!rooting.inference_available) {
+      answer.title = closest.weight > 0
+        ? `Closest match: ${closest.source} before ${closest.target} by ${span(closest.lag)}.` : 'DRR found no match.';
+      answer.notes.push('The test is off, so luck could explain this. To turn it on, open the expert settings and compare 99 shifted copies.');
+    } else if (edges.length) {
+      const [best, ...rest] = edges;
+      if (best.clear) {
+        answer.leader = best.source;
+        answer.title = `${best.source} moves first. ${best.target} follows ${plural(best.lag)} later (${duration(best.lag / rate)}).`;
+      } else {
+        answer.title = together(best);
+        answer.notes.push('The match is about as good with no delay, or in the other order. That happens when signals move at the same moment, change slowly or repeat a steady rhythm.');
+      }
+      const count = matched(best);
+      answer.notes.push(`To see what luck looks like, DRR shifted the signals in time at random, ${copies} times. ${
+        count <= 0 ? 'None of those copies' : `${count} of those copies`} had a match this strong.`);
+      answer.others = rest.map(e => e.clear ? lead(e) : together(e));
+      edgeOfRange = best.clear && best.lag === searched;
+    } else {
+      answer.title = 'DRR found no clear lead.';
+      const checked = `It checked every pair at delays up to ${span(searched)}.`;
+      if (rooting.minimum_attainable_p_value > rooting.alpha) {
+        answer.notes.push(`With only ${copies} shifted copies, no match can pass at alpha ${rooting.alpha}. Use at least ${Math.ceil(1 / rooting.alpha - 1e-9) - 1}.`);
+      } else if (closest.adjusted_p_value <= rooting.alpha) {
+        answer.notes.push(`${checked} The closest match, ${closest.source} before ${closest.target}, passed the test but is too weak to report (${closest.weight.toFixed(2)} on a scale from 0 to 1).`);
+      } else {
+        const count = matched(closest);
+        answer.notes.push(`${checked} The closest match was ${closest.source} before ${closest.target}, but ${count} of ${copies} randomly shifted copies matched as well, so luck could explain it.`);
+      }
+      answer.notes.push('This does not show that the signals are unrelated. DRR does not look for signals that move at the same moment.');
+    }
+    if (rooting.inference_available && (edgeOfRange || !edges.length)) {
+      const next = Math.min(4 * searched, limit);
+      const why = edgeOfRange ? 'That is the longest delay DRR checked, so the real one may be longer.' : 'A real delay may be longer than the range checked.';
+      if (next > searched) answer.longer = { lag: next, note: `${why} Every extra search gives luck another chance, so confirm what it finds on a new recording.`,
+        label: `Check delays up to ${span(next)}` };
+      else answer.notes.push(why);
+    }
+    return answer;
+  }
+
   function envelope(a) {
     const count = Math.min(a.length, 320), bins = [];
     let min = Infinity, max = -Infinity;
@@ -400,7 +579,9 @@
       payload.timeline = rootingTimeline(data, cols, p);
     }
     assertFinite(payload);
-    return { payload, plots: cols.map(envelope) };
+    const clear = r.significant_edges.map(e =>
+      clearLead(cols[e.source], cols[e.target], e.lag, r.lags[e.target * k + e.source]));
+    return { payload, plots: cols.map(envelope), clear };
   }
-  return { VERSION, ENGINE, LIMITS, finiteNumber, parseCSV, loadBytes, validate, fftExact, spectrum, analyze };
+  return { VERSION, ENGINE, LIMITS, finiteNumber, parseCSV, loadBytes, suggest, fitSurrogates, longestLag, clearLead, duration, explain, validate, fftExact, spectrum, analyze };
 });

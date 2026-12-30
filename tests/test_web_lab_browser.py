@@ -1,4 +1,4 @@
-"""The live lab runs both rooting statistics on every window and exports both.
+"""The opening experiment, the live lab and the calibration charts in a real browser.
 
 Real Chromium against the real page and engine; required in the browser CI job.
 """
@@ -83,8 +83,6 @@ def test_lab_compares_both_statistics_and_exports_them(
 ):
     expect = playwright.expect
     context = browser.new_context(viewport={"width": width, "height": 900}, accept_downloads=True)
-    context.route("https://fonts.googleapis.com/**", lambda route: route.abort())
-    context.route("https://fonts.gstatic.com/**", lambda route: route.abort())
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -149,11 +147,11 @@ def test_lab_compares_both_statistics_and_exports_them(
 
 
 @pytest.mark.parametrize("width", [1280, 390], ids=["desktop", "mobile"])
-def test_whitened_card_and_preset_notes_quote_the_study(browser, origin, width):
+def test_whitened_card_quotes_the_study(browser, origin, width):
     page = browser.new_page(viewport={"width": width, "height": 900})
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto(f"{origin}/index.html#lab")
+    page.goto(f"{origin}/evidence.html")
     page.wait_for_function("document.querySelectorAll('#whitened-table tr').length > 1")
     study = json.loads(page.locator("#evidence-data").text_content())["whitened"]
 
@@ -170,6 +168,25 @@ def test_whitened_card_and_preset_notes_quote_the_study(browser, origin, width):
             hypothesis["outcome"] != "supported"
         )
 
+    # Hovering a mark names its numbers.
+    page.locator("#whitened-chart [data-tip]").first.hover()
+    assert page.locator("#chart-tooltip").is_visible()
+    assert (
+        page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        <= 0
+    )
+    assert errors == []
+    page.close()
+
+
+@pytest.mark.parametrize("width", [1280, 390], ids=["desktop", "mobile"])
+def test_preset_notes_quote_the_study(browser, origin, width):
+    page = browser.new_page(viewport={"width": width, "height": 900})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{origin}/index.html#lab")
+    page.wait_for_function("document.querySelector('#verdict-status').dataset.state !== 'idle'")
+    study = json.loads(page.locator("#evidence-data").text_content())["whitened"]
     trials = study["lab_trials"]
     for row in study["lab"]:
         page.locator(f'[data-preset="{row["id"]}"]').click()
@@ -197,3 +214,63 @@ def test_whitened_card_and_preset_notes_quote_the_study(browser, origin, width):
     )
     assert errors == []
     page.close()
+
+
+@pytest.mark.parametrize("width", [1280, 390], ids=["desktop", "mobile"])
+def test_opening_experiment_answers_and_moves_on(browser, playwright, origin, width):
+    expect = playwright.expect
+    context = browser.new_context(viewport={"width": width, "height": 844}, reduced_motion="reduce")
+    page = context.new_page()
+    errors, outside = [], []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda r: r.url.startswith(origin) or outside.append(r.url))
+    try:
+        page.goto(f"{origin}/index.html")
+        question, answer = page.locator("#first-move-question"), page.locator("#first-move-answer")
+        expect(answer).to_be_hidden()
+        page.get_by_role("button", name="A moves first").click()
+        headline = page.locator("#first-move-headline")
+        expect(headline).to_have_text("B moves first. A follows 100 ms later.")
+        expect(headline).to_be_focused()
+        expect(page.locator("#first-move-guess")).to_have_text("You said A moves first.")
+        expect(page.locator("#first-move-truth")).to_contain_text("so DRR is right.")
+        expect(page.locator("#first-move-canvas")).to_have_attribute(
+            "aria-label", "Signals A and B. B moves first. A follows 100 ms later."
+        )
+        expect(question).to_be_hidden()
+        page.get_by_role("button", name="Try another pair").click()
+        expect(question).to_be_visible()
+        expect(page.get_by_role("button", name="A moves first")).to_be_focused()
+        page.get_by_role("button", name="A moves first").click()
+        expect(page.locator("#first-move-score")).to_have_text("You: 1 of 2. DRR: 2 of 2.")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert errors == [] and outside == []
+    finally:
+        context.close()
+
+
+@pytest.mark.parametrize(
+    "path", ["index.html", "evidence.html", "two-signals.html", "assets/web-demo/csv-lab.html"]
+)
+def test_phone_menu_opens_and_closes(browser, playwright, origin, path):
+    expect = playwright.expect
+    page = browser.new_page(viewport={"width": 390, "height": 844})
+    try:
+        page.goto(f"{origin}/{path}")
+        nav = page.locator("#site-nav")
+        expect(nav).to_be_hidden()
+        page.get_by_role("button", name="Menu").click()
+        expect(nav.get_by_role("link")).to_have_count(5)
+        expect(nav).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(nav).to_be_hidden()
+        page.get_by_role("button", name="Menu").click()
+        nav.get_by_role("link", name="Live lab").click()
+        page.wait_for_url("**/*#lab")
+        expect(nav).to_be_hidden()
+        expect(page.locator("#lab")).to_be_in_viewport()
+        page.set_viewport_size({"width": 1280, "height": 800})
+        expect(nav).to_be_visible()
+        expect(page.get_by_role("button", name="Menu")).to_be_hidden()
+    finally:
+        page.close()

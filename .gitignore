@@ -195,6 +195,7 @@ cython_debug/
 .cursorindexingignore
 
 # DRR generated example outputs
+drr-results/
 results/*
 !results/reproduction/
 !results/reproduction/**

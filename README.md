@@ -36,7 +36,7 @@ Two dancers know the same step. Which one leads? Watch their feet as the researc
 
 The [live lab](https://dynamic-resonance-rooting.vercel.app/#lab) streams three simulated signals with a known answer and runs the real DRR engine on each window. Pick an experiment (**Weak link**, **Cut the link**, **Pure rhythm**, **Noisy sensor**) or move the sliders, then compare what DRR found with the ground truth. **Copy link** shares your settings; **Save window JSON** keeps the samples, settings, surrogate seed and outputs.
 
-For a [guided first experiment in the private CSV lab](https://dynamic-resonance-rooting.vercel.app/assets/web-demo/csv-lab.html#first-experiment), choose **Load example CSV**, then **Run local analysis**. Find the delay between two synthetic sensors, check the independent noise channel, and try a one-sample search on the same recording. You can then choose a CSV from your device and run the same analysis locally.
+**Have a recording?** Drop its CSV into the [private CSV lab](https://dynamic-resonance-rooting.vercel.app/assets/web-demo/csv-lab.html) and choose **Run local analysis**. The page finds the signals and the sampling rate, then says which one moves first, by how much, and whether luck could explain it. The file never leaves your browser. No file handy? [Start with the example](https://dynamic-resonance-rooting.vercel.app/assets/web-demo/csv-lab.html#first-experiment).
 
 <details>
 <summary>Run the lab locally or replay a saved window</summary>
@@ -62,17 +62,19 @@ Look for `detected_frequency_hz: 12.5`, `expected_edge_detected: true` and `expe
 
 ### 3. Analyze your own data
 
-Point `drr-analyze` at a CSV and name the signal columns. This example uses a sample file from the repository:
+Point `drr-analyze` at a CSV. This one comes with the repository:
 
 ```bash
-drr-analyze data/raw/coupled_oscillator_sample.csv \
-  --columns dim_0 dim_1 dim_2 --sampling-rate 200 \
-  --time-column time_seconds --output-dir results/my-first-analysis
+drr-analyze data/raw/coupled_oscillator_sample.csv
 ```
 
-The terminal shows the findings straight away:
+It says what it read from the file, then what it found:
 
 ```text
+Read from the file:
+  Signals: dim_0, dim_1, dim_2
+  Clock:   time_seconds, 200 Hz
+
 Analyzed 800 rows.
 
 Dominant frequency:
@@ -82,12 +84,13 @@ Dominant frequency:
 
 Lead-lag edges passing the test at alpha = 0.05:
   dim_0 -> dim_1  lag 2 samples (0.01 s), adjusted p = 0.01
+  DRR searches delays of one sample or more, so slow signals that move at the same moment can also pass with a short lag.
 
-Report:       results/my-first-analysis/report.md
-Full results: results/my-first-analysis/analysis.json
+Report:       drr-results/coupled_oscillator_sample/report.md
+Full results: drr-results/coupled_oscillator_sample/analysis.json
 ```
 
-**Your CSV needs:** a header row; comma separators; at least 32 rows; finite numbers in every selected column; and a constant sampling rate, passed as `--sampling-rate` in samples per second. Add `--time-column` if the file has timestamps in seconds, so DRR can check that the spacing is regular. Rows are never dropped, sorted or filled in. If something doesn't fit, the error says what and how to fix it. Run `drr-analyze --help` for every option.
+**Your CSV needs:** a header row; comma separators; at least 32 rows; finite numbers in every signal column; and a constant sampling rate. DRR reads the rate from an evenly spaced time column in seconds. Without one, pass `--sampling-rate` in samples per second. Use `--columns` to choose the signals yourself, and `--max-lag` to search longer delays. Rows are never dropped, sorted or filled in. If something doesn't fit, the error says what and how to fix it. Run `drr-analyze --help` for every option.
 
 **Reading the results:**
 
