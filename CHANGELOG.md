@@ -31,6 +31,19 @@ results and requirements do change:
 - **Jupyter and seaborn are optional.** Install `"drr-framework[notebooks]"` for them.
 
 ### Added
+- `drr-delay` measures the apparent delay between two channels in paired captures and
+  writes an offline report for reviewing a timing regression
+  ([guide](docs/delay-review.md)).
+- `drr-monitor` runs the offline supervisory monitoring workbench
+  ([guide](docs/lfbo-workbench.md)).
+- `drr-analyze --timeline-step` follows the strongest pair and its delay through a
+  recording. The windows are descriptive and carry no significance test
+  ([guide](docs/user-guide.md#track-the-lead-over-time)).
+- A private browser lab analyzes a CSV without uploading it.
+- Opt-in research modules: competing explanations for two signals
+  ([guide](docs/competing-hypotheses.md)), frequency-resolved multivariate geometry
+  ([guide](docs/resonance-geometry.md)) and an offline Quant Lab in
+  `drr_framework.finance` ([guide](docs/quant-research.md)).
 - `RealTimeDRR.update`, `analyze` and `lead_lag`: record every sample cheaply, and
   analyze when a result is wanted. `lead_lag` runs the batch rooting analyzer on
   the live window.
