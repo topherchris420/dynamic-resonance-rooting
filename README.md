@@ -47,10 +47,12 @@ From the repository root, run `python -m http.server 8000 --bind 127.0.0.1` and 
 
 ### 2. Install and run a known example
 
-Requires Python 3.8 or newer.
+Requires Python 3.8 or newer. The CSV, delay and monitoring commands need DRR 4.3.0 or newer. If your package index only offers 4.2.0, [install from a checkout](docs/user-guide.md#installation).
+
+**Upgrading from 4.2.0?** Recheck every reported lead–lag edge. The default test now shifts whole series and corrects across pairs. Keep `candidate_edges` separate from significant edges. Resonance depth v2 scores cannot be compared with 4.2.0 scores. Handle exceptions where `analyze_system` previously returned an empty dictionary. Invalid settings now raise errors. For Jupyter and seaborn, install the `notebooks` extra. [Full migration notes](CHANGELOG.md#upgrading-from-420)
 
 ```bash
-python -m pip install drr-framework
+python -m pip install "drr-framework>=4.3.0"
 drr-reproduce --no-artifacts
 ```
 
