@@ -9,40 +9,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-- The home page opens with an experiment: two traces, one question, and DRR's
-  answer beside the planted truth. A scoreboard shows all seven tests on outside
-  data, one supported and six not. The calibration charts moved to `evidence.html`.
-- The CSV lab reads the signals and sampling rate from the file, accepts a dropped
-  file, runs its significance test by default and starts with a plain-English
-  answer. It names a leader only when the delayed match clearly beats both no delay
-  and the reverse order. Scores, p-values and exports are unchanged.
-- `drr-analyze recording.csv` works without other options. It prints the columns,
-  rate and window it chose. Fully specified commands keep their run IDs.
-- Every page shares one look, a phone menu, link previews and self-hosted fonts. No
-  page requests anything from another host.
-- **Install:** `jupyter`, `notebook` and `seaborn` moved from the core dependencies
-  to a `notebooks` extra. Use `pip install "drr-framework[notebooks]"` for them.
+---
 
-### Fixed
-- `drr_framework.RootingAnalyzer` scored two channels that do not move as
-  perfectly linked (1.0 in both directions) at ordinary non-zero levels. In a
-  surrogate test that also hid every real edge. Flat channels now score 0. All
-  other scores keep their exact bits. `modules.RootingAnalyzer` is pinned by
-  sealed studies and keeps the old behavior. The browser engine has the same fix.
-- `ResonanceNavigationEngine` could pick a stuck sensor as its control root. It
-  used the pinned scorer, which gave two stuck channels a perfect link, and it
-  read a phase from the rounding noise of a constant channel. The level at which a
-  sensor is stuck no longer affects the control output. Moving channels are
-  observed exactly as before.
-- `RealTimeDRR` reported frequencies at fixed sampling rates (100 Hz for
-  resonances, 1 Hz for depth). It now takes `sampling_rate` and uses it for both.
-  The default of 100 Hz leaves `dominant_freq` as it was; `target_frequency_hz` is
-  now also in Hz at that rate.
-- `RealTimeDRR` turned a NaN or infinite sample into a full window of depth 0 and
-  "no anomaly". It now raises `ValueError` and leaves the window alone.
+## [4.3.0] - 2026-12-30
+
+### Upgrading from 4.2.0
+
+No public function or argument was removed, and new arguments are optional. These
+results and requirements do change:
+
+- **Lead–lag tests are much stricter.** 4.2.0 shuffled samples and did not correct
+  for testing several pairs, so signals with memory often passed by luck. The default
+  now shifts whole series and corrects across pairs. The
+  [dependent-noise study](results/expected/dependent_noise_null_study.json) measures
+  both kinds of null. Recheck any edge that 4.2.0 reported. Pairs that score well
+  without passing the test are listed separately, under `candidate_edges`.
+- **Resonance depth is version 2.** Do not compare its scores with 4.2.0's.
+- **Failures raise.** `analyze_system` no longer returns an empty dictionary when an
+  analysis fails. Invalid `embedding_dim`, `tau` or `sampling_rate` values, and NaN or
+  infinite samples in `RealTimeDRR`, raise `ValueError`.
+- **Jupyter and seaborn are optional.** Install `"drr-framework[notebooks]"` for them.
 
 ### Added
+- `drr-delay` measures the apparent delay between two channels in paired captures and
+  writes an offline report for reviewing a timing regression
+  ([guide](docs/delay-review.md)).
+- `drr-monitor` runs the offline supervisory monitoring workbench
+  ([guide](docs/lfbo-workbench.md)).
+- `drr-analyze --timeline-step` follows the strongest pair and its delay through a
+  recording. The windows are descriptive and carry no significance test
+  ([guide](docs/user-guide.md#track-the-lead-over-time)).
+- A private browser lab analyzes a CSV without uploading it.
+- Opt-in research modules: competing explanations for two signals
+  ([guide](docs/competing-hypotheses.md)), frequency-resolved multivariate geometry
+  ([guide](docs/resonance-geometry.md)) and an offline Quant Lab in
+  `drr_framework.finance` ([guide](docs/quant-research.md)).
 - `RealTimeDRR.update`, `analyze` and `lead_lag`: record every sample cheaply, and
   analyze when a result is wanted. `lead_lag` runs the batch rooting analyzer on
   the live window.
@@ -103,37 +104,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   When the settings match a preset the study measured, the lab's note quotes the
   study's tally. A new landing-page evidence card shows the study, including the
   failed hypothesis.
-
-### Changed
-- `drr_framework.RootingAnalyzer` is now defined in `drr_framework.rooting`. It extends
-  the frozen `drr_framework.modules.RootingAnalyzer` with `"whitened_correlation"` and
-  rejects an unknown `method` with a `ValueError`, where the frozen class silently scored
-  lagged correlation. `modules.py` is unchanged, because sealed studies record its SHA-256.
-- `drr-analyze` prints a findings summary (dominant frequencies, resonance depth,
-  significant lead-lag edges) and reports data errors without the usage block, with a
-  fix: available columns, a likely non-comma delimiter, the first irregular timestamp
-  and implied rate, or a window size that fits. Every option documents its default.
-- The browser lab adds one-click experiments (weak link, no link, pure rhythm, noisy
-  sensor), Reset, shareable settings in the URL with **Copy link**, and a plain-language
-  "How to read these results" panel.
-- New 55-second film, *Where It Starts*, playing inline at the top of the README as a silent looping preview
-  that links to the full video with sound: one continuous
-  hand-drawn camera move from a notebook page into a pond and its roots and back. It is
-  rendered frame by frame from `assets/film/ad/index.html` with a synthesized piano score
-  (`scripts/render_ad.cjs`, `scripts/make_ad_audio.py`); every figure comes from the README.
-- The README leads with a four-step quick start (browser, known example, your own CSV,
-  Python API), CSV requirements and how to read the output; study detail follows.
-
-### Fixed
-- `circular_shift_rank_ic_test` (and the Quant Lab's `fwd_vol_rotation_pvalue` and
-  `run_negative_controls`, which call it) now enumerates every admissible offset when
-  there are no more of them than `n_rotations`, instead of drawing with replacement.
-  With K = 11 admissible offsets the old draw reported p = 1/200 whenever the observed
-  alignment beat all 11, a 23.1% false-alarm rate at nominal 5% (null-calibration study,
-  H4). Calls with more offsets than rotations are unchanged. The study keeps the version
-  it measured as `null_calibration.study_rotation_drr`, so its artifacts still replay.
-
-### Added
 - Preregistered DRR-Mellin hidden-mode recovery benchmark
   (`drr_framework.mellin_recovery_benchmark`, `scripts/run_mellin_recovery_benchmark.py`,
   `results/expected/mellin_recovery/`, `docs/mellin-recovery-benchmark.md`) and a CI
@@ -176,7 +146,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `docs/resonance-math-report.md` (performance, limitations, Heilmeier review,
   integration recommendations). The framing credits Discovering the Art of
   Mathematics (https://www.artofmathematics.org/books); no content is reproduced.
-
 - Added `drr-analyze`, a local CSV-to-evidence workflow with explicit signal selection,
   sampling checks, finite-value and constant-channel validation, and opt-in differencing.
 - Added deterministic JSON and Markdown bundles with named edges, lag units, source
@@ -294,6 +263,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (the figure is closed after optional saving instead of displayed)
 
 ### Changed
+- The home page opens with an experiment: two traces, one question, and DRR's
+  answer beside the planted truth. A scoreboard shows all seven tests on outside
+  data, one supported and six not. The calibration charts moved to `evidence.html`.
+- The CSV lab reads the signals and sampling rate from the file, accepts a dropped
+  file, runs its significance test by default and starts with a plain-English
+  answer. It names a leader only when the delayed match clearly beats both no delay
+  and the reverse order. Scores, p-values and exports are unchanged.
+- `drr-analyze recording.csv` works without other options. It prints the columns,
+  rate and window it chose. Fully specified commands keep their run IDs.
+- Every page shares one look, a phone menu, link previews and self-hosted fonts. No
+  page requests anything from another host.
+- **Install:** `jupyter`, `notebook` and `seaborn` moved from the core dependencies
+  to a `notebooks` extra. Use `pip install "drr-framework[notebooks]"` for them.
+- `drr_framework.RootingAnalyzer` is now defined in `drr_framework.rooting`. It extends
+  the frozen `drr_framework.modules.RootingAnalyzer` with `"whitened_correlation"` and
+  rejects an unknown `method` with a `ValueError`, where the frozen class silently scored
+  lagged correlation. `modules.py` is unchanged, because sealed studies record its SHA-256.
+- `drr-analyze` prints a findings summary (dominant frequencies, resonance depth,
+  significant lead-lag edges) and reports data errors without the usage block, with a
+  fix: available columns, a likely non-comma delimiter, the first irregular timestamp
+  and implied rate, or a window size that fits. Every option documents its default.
+- The browser lab adds one-click experiments (weak link, no link, pure rhythm, noisy
+  sensor), Reset, shareable settings in the URL with **Copy link**, and a plain-language
+  "How to read these results" panel.
+- New 55-second film, *Where It Starts*, playing inline at the top of the README as a silent looping preview
+  that links to the full video with sound: one continuous
+  hand-drawn camera move from a notebook page into a pond and its roots and back. It is
+  rendered frame by frame from `assets/film/ad/index.html` with a synthesized piano score
+  (`scripts/render_ad.cjs`, `scripts/make_ad_audio.py`); every figure comes from the README.
+- The README leads with a four-step quick start (browser, known example, your own CSV,
+  Python API), CSV requirements and how to read the output; study detail follows.
 - `DynamicResonanceRooting.time_delay_embedding` calls the shared
   `recurrence.delay_embedding`; results and error messages are unchanged.
 - `tests/test_depth_invariants.py` compares committed edges one at a time,
@@ -338,6 +338,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   previous versions)
 
 ### Fixed
+- `drr_framework.RootingAnalyzer` scored two channels that do not move as
+  perfectly linked (1.0 in both directions) at ordinary non-zero levels. In a
+  surrogate test that also hid every real edge. Flat channels now score 0. All
+  other scores keep their exact bits. `modules.RootingAnalyzer` is pinned by
+  sealed studies and keeps the old behavior. The browser engine has the same fix.
+- `ResonanceNavigationEngine` could pick a stuck sensor as its control root. It
+  used the pinned scorer, which gave two stuck channels a perfect link, and it
+  read a phase from the rounding noise of a constant channel. The level at which a
+  sensor is stuck no longer affects the control output. Moving channels are
+  observed exactly as before.
+- `RealTimeDRR` reported frequencies at fixed sampling rates (100 Hz for
+  resonances, 1 Hz for depth). It now takes `sampling_rate` and uses it for both.
+  The default of 100 Hz leaves `dominant_freq` as it was; `target_frequency_hz` is
+  now also in Hz at that rate.
+- `RealTimeDRR` turned a NaN or infinite sample into a full window of depth 0 and
+  "no anomaly". It now raises `ValueError` and leaves the window alone.
+- `circular_shift_rank_ic_test` (and the Quant Lab's `fwd_vol_rotation_pvalue` and
+  `run_negative_controls`, which call it) now enumerates every admissible offset when
+  there are no more of them than `n_rotations`, instead of drawing with replacement.
+  With K = 11 admissible offsets the old draw reported p = 1/200 whenever the observed
+  alignment beat all 11, a 23.1% false-alarm rate at nominal 5% (null-calibration study,
+  H4). Calls with more offsets than rotations are unchanged. The study keeps the version
+  it measured as `null_calibration.study_rotation_drr`, so its artifacts still replay.
 - Circular-shift surrogates were drawn from a multinomial split that placed
   every surrogate near evenly spaced offsets. The null was far too narrow, and
   the max-statistic test rejected 14% of true nulls on white noise and 19–30%
@@ -367,7 +390,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the history
 - `RealTimeDRR.reset()` also resets the anomaly detector history
 - `drr_framework.__version__` reported a stale `0.2.0`; it is now
-  single-sourced from the installed package metadata (`4.2.0`)
+  single-sourced from the installed package metadata
+- Links and images in the project description on PyPI point at the release's tag. As
+  relative paths they did not resolve there.
+- The publishing workflow stops when the release tag and package version disagree, and
+  tries the built wheel before uploading. `v4.2.1` had been tagged on 4.2.0.
 
 ---
 
@@ -418,6 +445,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+[Unreleased]: https://github.com/topherchris420/dynamic-resonance-rooting/compare/v4.3.0...HEAD
+[4.3.0]: https://github.com/topherchris420/dynamic-resonance-rooting/releases/tag/v4.3.0
 [4.2.0]: https://github.com/topherchris420/dynamic-resonance-rooting/releases/tag/v4.2.0
 [2.0]: https://github.com/topherchris420/dynamic-resonance-rooting/releases/tag/v2.0
 [1.0.0]: https://github.com/topherchris420/dynamic-resonance-rooting/releases/tag/v1.0.0

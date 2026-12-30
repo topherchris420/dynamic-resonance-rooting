@@ -50,9 +50,7 @@ From the repository root, run `python -m http.server 8000 --bind 127.0.0.1` and 
 Requires Python 3.8 or newer.
 
 ```bash
-git clone https://github.com/topherchris420/dynamic-resonance-rooting.git
-cd dynamic-resonance-rooting
-python -m pip install -e .
+python -m pip install drr-framework
 drr-reproduce --no-artifacts
 ```
 
@@ -62,10 +60,10 @@ Look for `detected_frequency_hz: 12.5`, `expected_edge_detected: true` and `expe
 
 ### 3. Analyze your own data
 
-Point `drr-analyze` at a CSV. This one comes with the repository:
+Point `drr-analyze` at a CSV. To follow along, save [this sample recording](https://raw.githubusercontent.com/topherchris420/dynamic-resonance-rooting/main/data/raw/coupled_oscillator_sample.csv) first:
 
 ```bash
-drr-analyze data/raw/coupled_oscillator_sample.csv
+drr-analyze coupled_oscillator_sample.csv
 ```
 
 It says what it read from the file, then what it found:
@@ -235,9 +233,11 @@ Two tests from the Quant Lab audit show how an apparently plausible backtest can
 
 ## Installation and development
 
-Install the development extra to run the project checks. The optional `quant-data`, `quant-risk`, `quant-ml` and `quant-validation` extras install individual adapters. [Developer guide](docs/developer-guide.md) · [Dependencies and extras](pyproject.toml) · [CI](https://github.com/topherchris420/dynamic-resonance-rooting/actions/workflows/python-app.yml)
+To change DRR or replay its studies, clone the repository and install the development extra. The optional `quant-data`, `quant-risk`, `quant-ml` and `quant-validation` extras install individual adapters. [Developer guide](docs/developer-guide.md) · [Dependencies and extras](pyproject.toml) · [CI](https://github.com/topherchris420/dynamic-resonance-rooting/actions/workflows/python-app.yml)
 
 ```bash
+git clone https://github.com/topherchris420/dynamic-resonance-rooting.git
+cd dynamic-resonance-rooting
 python -m pip install -e ".[dev]"
 python -m pytest
 python -m compileall src examples scripts tests

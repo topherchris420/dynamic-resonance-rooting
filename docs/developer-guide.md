@@ -55,3 +55,9 @@ research runtime.
 - Update README, docs, and citation metadata when public APIs or research
   framing changes.
 - Confirm community templates and security guidance remain accurate.
+- Set the version in `pyproject.toml`, `src/drr_framework/__init__.py`,
+  `src/drr_framework/evidence_card.py` and `CITATION.cff`, and date its section in
+  `CHANGELOG.md`. `tests/test_release_metadata.py` fails when they disagree.
+- Merge, wait for `main` to pass, then publish a GitHub release tagged `v<version>`.
+  That starts `.github/workflows/pypi-publish.yml`, which checks the tag, builds the
+  package, tries the wheel and uploads it. PyPI never accepts the same version twice.

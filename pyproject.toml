@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "drr-framework"
 version = "4.3.0"
 description = "Dynamic Resonance Rooting research framework for complex adaptive systems"
-readme = "README.md"
+dynamic = ["readme"]  # setup.py makes the README's links absolute for PyPI
 requires-python = ">=3.8"
 license = { text = "MIT" }
 authors = [
@@ -39,6 +39,13 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
   "Topic :: Scientific/Engineering :: Physics"
 ]
+
+[project.urls]
+Homepage = "https://dynamic-resonance-rooting.vercel.app"
+Documentation = "https://github.com/topherchris420/dynamic-resonance-rooting/blob/main/docs/user-guide.md"
+Source = "https://github.com/topherchris420/dynamic-resonance-rooting"
+Changelog = "https://github.com/topherchris420/dynamic-resonance-rooting/blob/main/CHANGELOG.md"
+Issues = "https://github.com/topherchris420/dynamic-resonance-rooting/issues"
 
 [project.optional-dependencies]
 contingency = [
