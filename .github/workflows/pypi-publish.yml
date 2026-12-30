@@ -17,11 +17,32 @@ jobs:
         with:
           python-version: "3.10"
 
-      - name: Install build
-        run: pip install build
+      # A version can be uploaded to PyPI only once. v4.2.1 was tagged while the
+      # package still said 4.2.0, so stop here if the two disagree.
+      - name: Check that the tag matches the package version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::pyproject.toml needs the tag v$version, but this release is tagged $TAG."
+            exit 1
+          fi
+
+      - name: Install build tools
+        run: pip install build twine
 
       - name: Build package
-        run: python -m build
+        run: |
+          python -m build
+          python -m twine check --strict dist/*
+
+      - name: Try the wheel outside the checkout
+        run: |
+          pip install dist/*.whl
+          cd "$(mktemp -d)"
+          drr-analyze "$GITHUB_WORKSPACE/data/raw/coupled_oscillator_sample.csv" > answer.txt
+          grep -F "dim_0 -> dim_1  lag 2 samples" answer.txt
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

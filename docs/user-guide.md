@@ -3,18 +3,19 @@
 ## Installation
 
 ```bash
-git clone https://github.com/topherchris420/dynamic-resonance-rooting.git
-cd dynamic-resonance-rooting
-python -m pip install -e .
+python -m pip install drr-framework
 ```
 
-To open the notebooks, or run the scripts that draw with seaborn, add their tools:
+The examples below use files from the repository. To run them, open the notebooks or
+change the code, install from a clone instead:
 
 ```bash
+git clone https://github.com/topherchris420/dynamic-resonance-rooting.git
+cd dynamic-resonance-rooting
 python -m pip install -e ".[notebooks]"
 ```
 
-For development tools:
+The `notebooks` extra adds Jupyter and seaborn. For development tools:
 
 ```bash
 python -m pip install -e ".[dev]"
