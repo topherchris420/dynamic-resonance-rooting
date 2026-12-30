@@ -75,3 +75,13 @@ def test_pypi_links_are_absolute_and_point_at_files_that_exist():
 )
 def test_link_rewriting(source, expected):
     assert SETUP.pypi_description(source, "9.9") == expected.format(repo=SETUP.REPOSITORY)
+
+
+def test_install_examples_require_the_csv_cli_and_link_migration_notes():
+    from html import unescape
+
+    for path in ("README.md", "docs/user-guide.md", "index.html"):
+        assert 'pip install "drr-framework>=4.3.0"' in unescape(_read(path)), path
+    page = SETUP.pypi_description(_read("README.md"), VERSION)
+    assert f"/blob/v{VERSION}/CHANGELOG.md#upgrading-from-420" in page
+    assert "### Upgrading from 4.2.0" in _read("CHANGELOG.md")

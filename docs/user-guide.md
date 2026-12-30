@@ -3,11 +3,10 @@
 ## Installation
 
 ```bash
-python -m pip install drr-framework
+python -m pip install "drr-framework>=4.3.0"
 ```
 
-The examples below use files from the repository. To run them, open the notebooks or
-change the code, install from a clone instead:
+Version 4.2.0 only provides `drr-reproduce`. Read the [migration notes](../CHANGELOG.md#upgrading-from-420) before comparing results. If your package index lacks 4.3.0, or you want the example files and notebooks, install from a clone:
 
 ```bash
 git clone https://github.com/topherchris420/dynamic-resonance-rooting.git

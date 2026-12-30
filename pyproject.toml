@@ -109,7 +109,7 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-"drr_framework" = ["delay_report.html"]
+"drr_framework" = ["delay_report.html", "feature_registry.json"]
 "drr_framework.supervisory" = ["data/*.json"]
 "drr_framework.external_benchmark" = ["data/*"]
 
