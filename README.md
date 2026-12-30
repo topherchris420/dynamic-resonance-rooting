@@ -16,17 +16,17 @@ The project also asks a harder question in public: **when does that structure im
 <a id="film"></a>
 <a id="film-the-mathematics-of-where"></a>
 
-**The Alpha Audition · Discovery Cut** · A one-minute film from Vers3Dynamics
+**A Beat Apart** · A 43-second binaural film from Vers3Dynamics
 
 <p align="center">
-  <a href="https://dynamic-resonance-rooting.vercel.app/assets/film/the-alpha-audition.html">
-    <img src="assets/film/the-alpha-audition-preview.webp" alt="Watch The Alpha Audition, Discovery Cut. A bowler-hatted clay dancer hops and his partner answers a beat later." width="900">
+  <a href="https://dynamic-resonance-rooting.vercel.app/assets/film/a-beat-apart.html">
+    <img src="assets/film/a-beat-apart-preview.webp" alt="Play A Beat Apart. Two luminous jellyfish, one gold and one blue, pulse to a marimba and a glass bell." width="900">
   </a>
 </p>
 
-Two dancers know the same step. Which one leads? Watch their feet as the researchers untangle a hidden delay, then [try the experiment with a signal of your own](https://dynamic-resonance-rooting.vercel.app/assets/web-demo/csv-lab.html#first-experiment).
+**Put on headphones.** Gold plays the marimba. Blue plays glass. Close your eyes as they trade places. Can you still tell which one leads?
 
-[Watch with sound and English captions](https://dynamic-resonance-rooting.vercel.app/assets/film/the-alpha-audition.html) · [Repository MP4](assets/film/the-alpha-audition.mp4) · [Previous film, The Holdout Bell · The Clockwork Cut](https://dynamic-resonance-rooting.vercel.app/assets/film/the-holdout-bell.html)
+[Watch with English captions](https://dynamic-resonance-rooting.vercel.app/assets/film/a-beat-apart.html) · [Run DRR on the film’s timing data](https://dynamic-resonance-rooting.vercel.app/assets/film/a-beat-apart.html#timing) · [Repository MP4](assets/film/a-beat-apart.mp4) · [Previous film, The Alpha Audition](https://dynamic-resonance-rooting.vercel.app/assets/film/the-alpha-audition.html)
 
 [Timing and replay measurements](docs/circular-surrogates.md#validation-and-measured-results) · [Planted-delay study](docs/whitened-rooting.md) · [Perpetual-futures holdout](experiments/perp_alpha/README.md) · [Sealed January forecast](https://github.com/topherchris420/dynamic-resonance-rooting/blob/75a9b18a470c21b819d6ee6c7f537e2a3968de83/experiments/alpha_validation/forecasts/2027-01.json)
 
