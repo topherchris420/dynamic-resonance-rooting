@@ -1,6 +1,6 @@
 # Temporal diagnostics in industrial condition monitoring
 
-**Related-work supplement, 1 January 2027.** This is a targeted comparison of published research, not a systematic review or an independent validation of DRR. It complements the manuscript's Section II and its hydraulic assessment in Section X; no operators, registered comparisons, results, or manuscript versions have been changed.
+**Related-work supplement, 1 January 2027.** This is a targeted comparison of published research, not a systematic review or an independent validation of DRR. It complements the manuscript's Section II and its hydraulic assessment in Section X; the literature comparison does not change operators, registered comparisons, or results.
 
 ## Established approaches and evidence
 
@@ -25,4 +25,4 @@ The original registered comparison on one rig improved held-out macro-F1 from **
 
 Follow the [existing prospective protocol](../experiments/hydraulic_depth_controls/PROSPECTIVE.md): freeze one strong conventional comparator and one DRR challenger using development-only information, obtain independently measured valve timing, and keep whole sessions and rigs separate. A new simple dynamic PCA or regularized lagged model could be a development-only comparator candidate if justified, without discarding the strong selected spectral and cycle-shape controls. Do not reuse either inspected holdout as confirmatory evidence. No matched independent rig data or new experiments are reported here.
 
-**Provenance.** Literature comparison checked against the cited original records and DRR study documentation on repository commit `6b3e7289d3138c47aa50d9dffb74fb7e03f05059`. No code changes, reruns, new results, or changes to frozen evidence. The published November manuscript and December 11 addendum in this repository remain intact.
+**Provenance.** Literature comparison checked against the cited original records and DRR study documentation on repository commit `6b3e7289d3138c47aa50d9dffb74fb7e03f05059`. No code changes, reruns, new results, or changes to frozen evidence. The earlier November manuscript and December 11 addendum remain available in repository history; the current manuscript integrates the recovered December 23 author revision and this related-work update.

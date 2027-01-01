@@ -7,8 +7,7 @@ Current contents:
 
 - [Temporal diagnostics in industrial condition monitoring](related-work-temporal-diagnostics.md): targeted comparison with established methods, with source and validation caveats. This is a companion literature note, not a replacement manuscript or new evidence.
 - `drr-v3/`: the DRR paper, *Calibrated Resonance and Lead–Lag Diagnostics for
-  Complex Adaptive Systems*. `main.tex` and `main.pdf` hold the November 2026
-  revision, with a December 2026 addendum on registered holdouts (Section X); `ssrn-5285993-sep2026.pdf` is the September 2026 version (SSRN
+  Complex Adaptive Systems*. `main.tex` and `main.pdf` hold the January 1, 2027 revision, based on the recovered December 23, 2026 author manuscript. Section II adds related work; Section X retains the registered holdouts and retrospective controls; `ssrn-5285993-sep2026.pdf` is the September 2026 version (SSRN
   5285993). `REVISION.md` lists what changed and what remains open.
 - `legacy-prototype-fragment.md`: preserved root-level prototype fragment. It is
   historical context, not executable package code.
