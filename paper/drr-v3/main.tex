@@ -64,50 +64,47 @@ Lead--Lag Diagnostics for Complex Adaptive Systems\par}
 {\large Christopher Woodyard\par}
 {\small Vers3Dynamics, Bethesda, MD, USA\par}
 \vspace{2pt}
-{\footnotesize 25 November 2026; holdout addendum 11 December 2026\par}
+{\footnotesize Revision date: January 1, 2027 (related-work update)\par}
 \vspace{10pt}
 \end{center}
 \begin{minipage}{\textwidth}
 \small
 \noindent\textit{Abstract}---Dynamic Resonance Rooting (DRR) is an open-source
 framework that summarizes multivariate time series with three diagnostics:
-resonance (recurrent spectral modes), rooting (directed lead--lag edges), and
+resonance (spectral excess relative to a null), rooting (directed lead--lag edges), and
 resonance depth (a composite rhythm score). We report four groups of results.
-\emph{First}, we prove that for stationary Gaussian signals the probability
-distribution of every gain- and offset-invariant score, resonance depth
-included, depends on the process only through the shape of its power spectrum. This explains why depth ranks AR(1) noise at $\phi=0.9$
-above a $-9$\,dB spectral line. We therefore redefine resonance as a spectral
-line above the best-fitting monotone continuum, a null class we adopt for
+\emph{First}, we prove that for a nondegenerate stationary Gaussian process, the distribution of any measurable finite-sample score exactly invariant to positive gain and offset depends only on the process's normalized spectral shape. The implemented depth has fixed numerical safeguards that can break exact gain invariance at small amplitudes.  In one simulation, depth ranks AR(1) noise at $\phi=0.9$
+above a $-9$\,dB spectral line. We therefore define resonance operationally by rejection of a stationary Gaussian monotone-spectrum null. Rejection alone does not establish a physical spectral line.
+We adopt this null class for
 ``memory without rhythm,'' and test it with a Monte Carlo spectral-excess statistic $\Lambda$. On 1,500
 simulated rhythm-free series, $\Lambda$'s measured false-alarm rate is between
 0.037 and 0.067 at a nominal 0.05, where a fixed depth cutoff reaches 0.997, and it
 detects a $-9$\,dB line in AR(0.9) noise in 80\% of trials. \emph{Second}, we
-derive in closed form that lagged correlation makes a target appear to lead its
+derive in a stylized AR(1) calibration model how lagged correlation can make a target appear to lead its
 own source with correlation $c\phi^{\ell+d}$, and show that channel-wise
-prewhitening removes the artifact in population. At $\phi=0.9$ and 512 samples,
+prewhitening can remove the artifact in population under the model's innovation assumptions. At $\phi=0.9$ and 512 samples,
 prewhitened rooting recovers a 0.3 coupling at its true lag in 300 of 300
-systems, against 40\% for the current test. \emph{Third}, we measure where the
-implemented circular-shift test stays calibrated, beyond the idealized
-conditions under which its family-wise error is guaranteed. Its measured
+systems, against 40\% for the current test. \emph{Third}, we measure the
+implemented circular-shift test's error rates in simulated settings, beyond the idealized complete-null
+conditions of the family-wise error bound. Its measured
 family-wise error is 0.048--0.060 on
-fractional Gaussian noise up to Hurst exponent 0.95 and 0.055 under GARCH(1,1),
-but it reaches 0.28 on random walks, 0.145 on independent coherent oscillators
+fractional Gaussian noise up to Hurst exponent 0.95 and 0.055 under GARCH(1,1) in one study; another estimated 0.090 at $H=0.95$,
+and error reached 0.28 on random walks, 0.145 on independent coherent oscillators
 at a shared frequency, and 0.150 on independent series that share an amplitude
-trend. A seam ablation points to the cause of the oscillator failure.
-\emph{Fourth}, we report three preregistered external tests. None supported its
+trend. A seam ablation bears on a possible contribution of the circular-shift seam to the oscillator failure.
+\emph{Fourth}, we report three preregistered studies. None supported its
 claim. On NOAA quasi-biennial-oscillation winds the holdout false-alarm rate was
 0.272 against a 0.05 tolerance. In a daily cryptocurrency-return holdout, DRR
-features improved squared error by 0.34\%, short of the registered 1\% and not
-significant after correction. In a lead--lag breakdown study, signed correlation
-detected reversals faster. Four registered holdouts added in December follow.
+feature-augmented ridge improved squared error by 0.34\% versus zero and 0.08\% versus ridge alone, short of the registered 1\% and not
+significant after correction. In a lead--lag breakdown study, the registered simulation failed all three gates, and the market findings were descriptive. Four registered holdouts added in December follow.
 On one hydraulic rig, adding DRR features to the original baseline raised
 held-out macro-F1 from 0.7974 to 0.8972 (gain 0.0999, 95\% CI 0.0309 to 0.1835).
 On the stable-only subset of the same rig, a retrospective comparison matched
 70 columns and a nominal eight candidates per split: strengthened spectra
 scored 0.9892, versus 0.9713 for depth (paired difference 0.0179, 95\% interval
 0.0000 to 0.0429). No independent rig has replicated the result. Three market tests were not supported, and in a
-perpetual-futures book adding DRR significantly lowered net returns. The original v3 study scripts were lost. An
-independent reconstruction, registered before any run, reproduces all 12 of its
+perpetual-futures book adding DRR significantly lowered net returns. The original v3 study scripts were lost. A
+reconstruction with a new implementation, described in the record as registered before the full run, reproduces all 12 of its
 registered findings, and none of the 123 Monte Carlo rates it compares differs
 significantly from the published value. DRR outputs are diagnostics, not causal,
 policy, or supervisory conclusions.
@@ -135,8 +132,8 @@ reports ``a resonance'' or ``a root'' is only as useful as its false-alarm rate.
 DRR is public research software built around calibration studies,
 specification tests, and preregistered external comparisons \cite{drr}. The
 first version of this paper started from three uncomfortable facts, all
-documented in the repository. Resonance depth cannot tell red noise from a weak
-resonance. The lead--lag test reports the target leading its own source when
+documented in the repository. In the studied cases, resonance depth struggles to distinguish red noise from a weak
+resonance. In the studied settings, the lead--lag test can report the target leading its own source when
 channels have memory. The one external test failed its preregistered
 false-alarm tolerance.
 
@@ -144,7 +141,7 @@ Since then the repository has added five studies, each with its hypotheses or
 decision rule fixed before scoring. Two map the validity of the surrogate null
 under long memory, heavy tails, coherent oscillation, and shared
 nonstationarity. One compares rooting with prewhitening-style baselines. Two
-are new preregistered external tests on market data. Both external tests
+are new preregistered market studies. Both registered tests
 failed. This revision adds those results and updates the evidence ledger. The
 thesis is unchanged: a diagnostic framework earns trust through calibrated
 error rates and published failures, not through breadth. A December addendum
@@ -155,35 +152,31 @@ claims.
 The contributions are:
 \begin{enumerate}[label=\textbf{C\arabic*}]
 \item \emph{A spectral-sufficiency theorem} (Thm.~\ref{thm:suff}). Under
-Gaussianity, the distribution of depth, and of every other affine-invariant
+the theorem's stationary Gaussian assumptions, the distribution of depth, and of every other positive-affine-invariant
 score, is determined by spectral shape. The theorem explains the red-noise
-confusion, predicts that phase-randomized placebos have no power, and shows that
+confusion, suggests that phase-randomized surrogates may have little power when their depth distribution approximates the input's, and shows that
 any null hypothesis for such a score must be stated in terms of the spectrum.
-\item \emph{A falsifiable definition of resonance and a calibrated test.}
-Resonance is a spectral line above the best monotone continuum. Monotone
+\item \emph{An operational definition of resonance and a simulation-evaluated test.}
+Resonance is defined operationally by rejection of a stationary Gaussian monotone-spectrum null at a specified level; rejection alone does not identify a physical spectral line. Monotone
 spectra are the null class we adopt for memory without rhythm; the class is a
 modeling choice, not a property of every process with memory. The spectral-excess test $\Lambda$ and
 a calibrated depth score $D^*$ are evaluated on 16 simulated families
 (Section~\ref{sec:calres}).
 \item \emph{Closed-form analysis of lagged-correlation rooting under memory},
-and a prewhitened rooting operator that provably removes the reverse-lead
+and a prewhitened rooting operator that can remove the reverse-lead
 artifact. Size, power, and lag localization are compared with the v2 test and a
 Granger F-test (Section~\ref{sec:calroot}).
 \item \emph{The measured calibration of the implemented test.} Family-wise
 error, measured by simulation, under fractional Gaussian noise, GARCH, random walks, coherent
-oscillators, and shared trends, with an ablation that traces the oscillator
-failure to the circular-shift seam (Section~\ref{sec:nulls}).
+oscillators, and shared trends, with an ablation that bears on a possible contribution of the circular-shift seam to the oscillator failure (Section~\ref{sec:nulls}).
 \item \emph{Three complete negative results.} Preregistered tests on
-stratospheric winds and on two market tasks, none of which supported its claim,
+stratospheric winds and on a market task, together with a primarily simulated lead--lag study, none of which supported its claim,
 reported in full with every comparison (Section~\ref{sec:external}).
 \item \emph{An evidence ledger.} A claim-status discipline (supported,
 not\_supported, withdrawn) that records each claim's evidence class and
 whether readers can replay it from the public repository
 (Section~\ref{sec:ledger}, Appendix).
-\item \emph{An independent reconstruction of the v3 studies.} The original
-study scripts were lost. A protocol fixing every open implementation choice and
-every decision rule was committed before any run. The reconstruction is public
-and replayable (Section~\ref{sec:recon}).
+\item \emph{A reconstruction with a new implementation of the v3 studies.} The original study scripts were lost. The record reports a protocol and later implementation clarifications before the full reconstruction run, and also records a reduced smoke run. The public reconstruction is replayable, but some numerical comparisons differ from the original record (Section~\ref{sec:recon}).
 \item \emph{Four registered holdouts after the November revision.} A supported
 hydraulic benchmark on one rig, with the controls that qualify it, and three
 market tests that were not supported, with the limits on trading-profit claims
@@ -224,12 +217,53 @@ Family-wise error across many edges and lags is controlled by max-statistic
 resampling \cite{westfall}. Phase synchronization generalizes lead--lag
 coupling to $n{:}m$ frequency ratios \cite{rosenblum}.
 
+\textit{Temporal diagnostics in condition monitoring.}
+Temporal and inter-sensor dependence are established tools for fault
+detection. Dynamic models of non-Gaussian gearbox vibration have reported
+greater sensitivity than conventional PCA and ICA, and multivariate
+residual models incorporating lags and orthogonal transformations have
+improved ROC curves relative to static models
+\cite{ge2010fault,serdio2014fault}. Phase-fluctuation processing has
+also revealed rotational components obscured by average power spectra
+in bearing and fan tests \cite{venugopal2007phase}.
+These comparisons support the relevance of temporal structure, not
+the superiority of any particular DRR operator.
+
+Other approaches model evolving relations explicitly. Correlation graphs
+have been evaluated on air-quality and transformer-oil data; in one
+transformer experiment with injected anomalies, a decision tree
+outscored the graph in F1 (0.97 versus 0.95) and AUC (0.96 versus 0.95)
+\cite{li2022graph}. Data-temporal attention has improved sensitivity to
+injected sensor bias in an air-cooled chiller relative to an
+encoder--decoder baseline \cite{li2019chiller}. Conditional
+Granger-dependency tests have been compared with cross-correlation graphs
+on synthetic data and an environmental monitoring record with injected
+faults; detection delay and false-alarm trade-offs remained
+\cite{trovo2014dependencies}. Such results are not directly comparable
+across tasks, fault labels, validation splits or metrics. Predictive
+dependence does not identify physical causation.
+
+DRR addresses a narrower question: how diagnostics of rhythms and
+directional temporal relations should be calibrated under explicit null
+models, and how failures should be reported. Its hydraulic benchmark
+compares complete fitted valve-state classifiers on one rig, not
+prospective fault alarms. The registered conventional arm already
+includes lagged correlations; deterministic rooting features use zero
+surrogates, so the hydraulic classification cannot validate the
+significance procedure or the reconstructed v3 operators.
+The later selected-spectra control explicitly retains within-cycle
+order, and achieves a higher observed macro-F1 than depth on a reused
+stable-only holdout (Section~X.A). Whether depth supplies additional
+information beyond strong temporal and spectral comparators therefore
+remains an empirical question for the prospective protocol
+(Section~XII), with independent acquisition and whole-rig validation.
+
 \textit{Early warning and preregistration.} Early-warning indicators for
 critical transitions \cite{scheffer,dakos} are vulnerable to false alarms and to
 post hoc tuning \cite{ditlevsen,boettiger}. Preregistration fixes hypotheses,
-data, and decision rules before outcomes are seen \cite{nosek}. In model-risk
+data, and decision rules before outcomes are seen \cite{nosek}. In interagency banking guidance on model-risk
 practice, conceptual soundness, ongoing monitoring, and outcomes analysis are
-the core elements of validation \cite{sr117}.
+the core elements of validation \cite{sr262}.
 
 \section{The DRR Operators}
 
@@ -237,31 +271,33 @@ Let $X\in\mathbb{R}^{T\times n}$ hold $T$ observations of $n$ observables, and
 let $x_j$ be column $j$.
 
 \textit{Resonance depth} (\code{drr\_composite\_v2}). For a window $w$ of one
-trace, DRR selects a target frequency $\hat f_0$, the peak of the Welch spectrum
+trace, DRR selects a target frequency $\hat f_0$, a supplied positive resonance frequency, or otherwise the peak of the Welch spectrum
 \cite{welch} refined by log-parabolic interpolation, and scores
 \begin{equation}\label{eq:depth}
 D=\operatorname{clip}_{[0,1]}\bigl(0.35\,S+0.25\,P+0.25\,C+0.15\,A\bigr).
 \end{equation}
-Here $S$ is the Welch power within one bin of $\hat f_0$ over total power. $P$
-is the mean of $\exp\{-[(\hat f^{(k)}-\hat f_0)/\delta]^2\}$ over sub-windows
-$k$, with $\delta$ one bin of the sub-window spectrum. $C=\bigl|\overline{\exp\{i(\theta_t-2\pi \hat f_0 t)\}}\bigr|$,
+Here $S$ is the Welch power in the bin nearest $\hat f_0$ and its immediate neighbors (the neighborhood may include the zero-frequency bin), divided by total positive-frequency power, with a low-power guard. $P$
+is the mean of $\exp\{-[(\hat f^{(k)}-\hat f_0)/\delta]^2\}$ over nonoverlapping sub-windows of the supplied record
+$k$, with $\delta$ one bin of the sub-window spectrum. For $N\ge w$ finite samples, the segment length is $\min(w,\max(32,\lfloor N/4\rfloor))$; $S,C,A$ use the final $w$ samples. $C=\bigl|\overline{\exp\{i(\theta_t-2\pi \hat f_0 t)\}}\bigr|$,
 where $\theta_t$ is the Hilbert phase \cite{gabor} and the bar denotes a time
-average. $A=1-\sd(a_t)/\bar a$, where $a_t$ is the Hilbert envelope. The
+average. $A=\operatorname{clip}_{[0,1]}\bigl(1-\sd(a_t)/\bar a\bigr)$, where $a_t$ is the Hilbert envelope. The
 current composite corrects two defects of an earlier implementation. First,
 $\delta$ was floored at 0.5 in the caller's units, so monthly or 1\,Hz series
 always looked persistent. Second, an unrefined $\hat f_0$ made $C$ depend on the
-FFT grid. Property tests confirm invariance to time unit, grid position, gain,
-and offset \cite{drr}.
+FFT grid. Property tests check invariance within their tested ranges to time unit, grid position, gain,
+and offset \cite{drr}. Fixed absolute low-power and envelope safeguards can break exact gain invariance at very small amplitudes.
 
 \textit{Rooting.} For an ordered pair $(i,j)$ and lags $\ell=1,\dots,L$,
 \begin{equation}\label{eq:root}
 R_{ij}=\max_{1\le \ell\le L}\bigl|\hat\rho_{ij}(\ell)\bigr|,\qquad
 \hat\rho_{ij}(\ell)=\widehat{\corr}(x_{i,t-\ell},x_{j,t}),
 \end{equation}
-and the maximizing lag is reported as the edge lag. Significance uses
-surrogates $X^{(b)}$ in which every column is circularly shifted by an
-independent offset, and the max statistic $M=\max_{i\ne j}R_{ij}$. The adjusted
-$p$-value is
+and the maximizing lag is reported as the edge lag. The implemented circular-shift
+surrogates $X^{(b)}$ keep the first column fixed and sample the other offsets
+uniformly from configurations with pairwise circular separations greater than $L$.
+This construction requires $T\ge n(L+1)$. The max statistic for surrogate $b$ is
+$M^{(b)}=\max_{i\ne j}R_{ij}(X^{(b)})$.
+The adjusted $p$-value is
 \begin{equation}\label{eq:padj}
 \padj_{ij}=\frac{1+\#\{b\le B: M^{(b)}\ge R_{ij}\}}{B+1}.
 \end{equation}
@@ -273,8 +309,8 @@ these operators.
 
 \begin{figure}[t]
 \centering
-\IfFileExists{figures/figure_1.pdf}{%
-  \includegraphics[width=\columnwidth]{figures/figure_1.pdf}%
+\IfFileExists{figures/figure_1_scoped.png}{%
+  \includegraphics[width=\columnwidth]{figures/figure_1_scoped.png}%
 }{%
   \includegraphics[page=2,trim=312 563 52 52,clip,width=\columnwidth]{\src}%
 }
@@ -282,7 +318,7 @@ these operators.
 output enters an evidence ledger with a machine-readable claim status before
 any interpretation, and nothing crosses the review boundary without
 independent validation. The bound FWER${}\le\alpha$ is the guarantee of
-Prop.~\ref{prop:exact} under its assumptions; the implemented test's
+Prop.~\ref{prop:exact} only under the complete null of mutually independent, circularly stationary coordinates; the implemented test's
 calibration is measured in Sections~\ref{sec:calroot} and~\ref{sec:nulls}.}
 \label{fig:pipeline}
 \end{figure}
@@ -295,7 +331,7 @@ calibration is measured in Sections~\ref{sec:calroot} and~\ref{sec:nulls}.}
 Suppose that under $H_0$ the $n$ coordinate processes are mutually independent
 and each is circularly stationary on $\mathbb{Z}_T$, i.e., its law is invariant
 under cyclic rotation. Let $G=\mathbb{Z}_T^n$ act by independent rotations of
-the columns, let $g_1,\dots,g_B$ be drawn i.i.d.\ uniformly from $G$, and set
+the columns. Let $g_1,\dots,g_B$ be drawn i.i.d.\ uniformly from $G$ independently of $X$, and set
 $X^{(b)}=g_bX$. Then $\Pr\{\exists\, i\ne j:\padj_{ij}\le\alpha\}\le\alpha$ for
 every $\alpha\in(0,1)$.
 \end{proposition}
@@ -314,28 +350,30 @@ Throughout, we keep two statements apart: the guarantee of
 Prop.~\ref{prop:exact}, which is exact under circular stationarity and mutual
 independence, and the calibration of the implemented test, which is an
 empirical estimate reported with a Wilson interval. The implementation departs
-from Prop.~\ref{prop:exact} in two ways. Real
-series are stationary rather than circularly stationary, so rotation creates a
-seam. Offsets are drawn uniformly from the subset of $G$ whose pairwise
-circular separations exceed $L$, which avoids surrogates that re-create the
-observed alignment. Neither departure is covered by the proposition, so their
-effect is measured. Family-wise error is 0.040--0.062 across AR(1)
+from Prop.~\ref{prop:exact} as follows. Even a stationary series need not be
+circularly stationary, so rotation can create a seam. The implementation fixes the
+first series at offset zero and draws the remaining offsets uniformly subject to
+pairwise circular separations greater than $L$. The constrained set is not the
+full group used in the proposition, so the implemented test's calibration must
+be assessed separately. The v3 operator also uses estimated innovations, which
+need not be circularly stationary. In this size study, v2's observed family-wise error is
+0.040--0.062 across AR(1)
 coefficients 0--0.97 (Table~\ref{tab:size}). Section~\ref{sec:nulls} shows
-where the seam does matter: coherent oscillators. There, removing the seam
+where the seam may matter: coherent oscillators. There, removing the seam
 correction from the related phase test raises its false-alarm rate from 0.040
-to 0.170. The proposition also explains
+to 0.170. The proposition also bears on
 a bug the calibration study found. An earlier generator split the slack
 between offsets with a multinomial draw. This concentrated surrogates near
-evenly spaced configurations, broke the uniformity the proof needs, and raised
-the white-noise family-wise error to 0.14. Unit tests of surrogate shape could
-not see this defect. Only a size study could.
+evenly spaced configurations rather than sampling admissible configurations uniformly, while
+the white-noise family-wise error was 0.14 according to the repository benchmark history \cite{drr}. The historical run has not been independently reproduced here. Unit tests of surrogate shape could
+not see this defect. A size study can reveal calibration problems.
 \end{remark}
 
 \subsection{What resonance depth can know}
 
 \begin{theorem}[Spectral sufficiency]\label{thm:suff}
 Let $x=(x_1,\dots,x_T)$ be a sample from a stationary Gaussian process with mean
-$\mu$ and spectral density $f$, and let $D:\mathbb{R}^T\to\mathbb{R}$ be
+$\mu$ and spectral density $f$ with $0<\int f<\infty$, and let $D:\mathbb{R}^T\to\mathbb{R}$ be
 measurable with $D(ax+b\mathbf{1})=D(x)$ for all $a>0$, $b\in\mathbb{R}$. Then
 the law of $D(x)$ depends on $(\mu,f)$ only through the spectral shape
 $f/\!\int f$.
@@ -349,24 +387,18 @@ $f/\!\int f$, and $D(x)=D(\sigma z+\mu\mathbf{1})=D(z)$.
 \end{proof}
 
 \begin{corollary}\label{cor:suff}
-(a) Gaussian processes with proportional spectra give identically distributed
-depth. For Gaussian signals, $C$ (``phase coherence'') carries no information
-beyond spectral bandwidth. (b) Fourier surrogates preserve the periodogram and
-randomize phases \cite{theiler}. For Gaussian input they sample, approximately,
-the input's own law, so a depth placebo against them has power near its size.
-The repository's measured depth change of about 0.005 under phase
-randomization \cite{drr} is therefore the predicted outcome, not a defect of
-the placebo. (c) For Gaussian data, any null hypothesis about the distribution of depth is
-a statement about the spectrum.
+(a) For any score satisfying the theorem's exact invariance assumption, stationary Gaussian processes meeting its other assumptions and having proportional spectra give identically distributed scores. This applies to phase coherence $C$ when it satisfies those conditions; normalized spectral shape is more general than a single bandwidth summary. Fixed safeguards in the implementation prevent an unconditional application.  (b) Fourier surrogates preserve the periodogram and
+randomize phases \cite{theiler}. For stationary Gaussian input they may approximate
+the input's law under suitable approximation conditions; finite-sample agreement is not guaranteed. A depth comparison against such surrogates may have little power when their depth distribution closely matches the input's.
+The repository reports a depth change of about 0.005 under phase randomization \cite{drr}. Its demonstration uses a deterministic sinusoidal mean plus Gaussian noise, outside the theorem's constant-mean stationary Gaussian assumptions; the observed change alone does not establish surrogate validity. (c) Under the theorem's assumptions, a null hypothesis about the distribution of depth defines
+a set of normalized spectra, not necessarily a unique shape.
 \end{corollary}
 
 Thm.~\ref{thm:suff} turns a vague notion (``persistent modal structure'') into
 a sharp question: which spectra count as having no rhythm? The answer is a
 choice of null model, not a fact about memory. The monotone class contains white
-noise, which has no memory, and many processes that do: AR(1) at any $\phi$, and
-sums of AR(1) processes with positive coefficients and white noise. Not all do: an AR(2)
-process with complex roots has memory and an interior spectral peak, and so does
-any stochastic oscillator. We adopt the monotone class as the null for
+noise, which has no memory, and many processes that do: stationary Gaussian AR(1) with $0\leq\phi<1$, and
+independent sums of such processes and Gaussian white noise. Not all do: an AR(2) process with complex roots can have memory and an interior spectral peak, but complex roots alone do not guarantee an interior peak. We adopt the monotone class as the null for
 ``memory without rhythm'' because it contains the red-noise backgrounds that
 cause the false alarms documented here, and it excludes interior maxima, the
 feature that a rhythm adds. A different null class, such as AR($p$) of bounded
@@ -420,8 +452,7 @@ The innovation cross-correlation is therefore $c\cdot\ind\{\ell=d\}$ in the
 forward direction and 0 in reverse at every $\ell\ge1$. (iii) \emph{Null
 width.} For independent series,
 $\sd(\hat\rho)\approx\sqrt{(1+\phi^2)/[T(1-\phi^2)]}$ on raw series
-\cite{bartlett} and $1/\sqrt T$ on innovations. Prewhitening multiplies the
-noncentrality of the true edge by $\kappa(\phi)=\sqrt{(1+\phi^2)/(1-\phi^2)}$.
+\cite{bartlett} and $1/\sqrt T$ on innovations. In this model, prewhitening scales the approximate null-standardized signal of the true edge by $\kappa(\phi)=\sqrt{(1+\phi^2)/(1-\phi^2)}$. This ratio alone is not a power result.
 \end{proposition}
 \begin{proof}
 (i) Covariances follow from $\cov(x_s,x_t)=\phi^{|s-t|}$ and independence of
@@ -430,11 +461,8 @@ is an innovation sequence of variance $1-\phi^2$. (iii) is Bartlett's formula
 $\operatorname{var}\hat\rho\approx T^{-1}\sum_h\rho_{xx}(h)\rho_{yy}(h)$.
 \end{proof}
 
-More generally, whenever $x$ has a correctly specified AR representation and
-receives no feedback from $y$, $x$'s innovation at $t$ is independent of all
-data up to $t-1$. It is therefore uncorrelated with any function of
-$y_{\le t-\ell}$, and the reverse lead vanishes in population.
-Table~\ref{tab:prop2} checks every prediction of Prop.~\ref{prop:rev} against
+More generally, if $x$'s AR innovation at $t$ has conditional mean zero given the joint past of $x$ and $y$, it is uncorrelated with any suitably integrable function of past $y$; the reverse lead then vanishes in population. A correct marginal AR and no explicit feedback term alone do not establish this joint-past  condition.
+Table~\ref{tab:prop2} compares selected predictions of Prop.~\ref{prop:rev} against
 $4\times10^5$-sample simulations and against the Monte Carlo study. For
 narrowband sources the raw failure is worse. A stochastic oscillator has
 $\rho_{xx}(h)\approx r^h\cos(2\pi f_0h)$, so the forward lags $d\pm1$ nearly tie
@@ -447,7 +475,7 @@ prewhitened operator has not yet been tested there.
 \begin{table}[t]
 \centering\footnotesize
 \caption{Predictions of Prop.~\ref{prop:rev} ($c=0.3$, $d=2$, $T=512$) against
-simulation. $z$ denotes the noncentrality of the true edge.}
+simulation. $z$ denotes an approximate null-standardized signal of the true edge.}
 \label{tab:prop2}
 \begin{tabular}{@{}lccc@{}}
 \toprule
@@ -470,8 +498,8 @@ against 0.219 predicted (Section~\ref{sec:recon}).}
 
 \section{Calibration Study: Rooting}\label{sec:calroot}
 
-\textit{Design.} All settings were frozen in a configuration file (SHA-256
-\code{57d5ea78\ldots}) before the first run. Each system has 512 samples, lags
+\textit{Design.} The settings were recorded in a configuration file, now lost (SHA-256
+\code{57d5ea78\ldots}) as reported in the prior version. Each system has 512 samples, lags
 run from 1 to 4, and each test uses 99 surrogates, $\alpha=0.05$, and
 max-statistic correction. Prewhitening fits an AR($p$) per channel with
 $p\le10$ chosen by AIC \cite{akaike}. Three procedures see identical data: (1)
@@ -526,15 +554,14 @@ AR(2) $r=.95$ osc. & .153 & .023 & 1.000 & .007 & .997 & .017\\
 \end{table}
 
 \textit{Size.} The measured family-wise error of all three procedures is near
-nominal on every null, including independent narrowband oscillators at a shared frequency, which
+nominal on every null in this table, including independent narrowband oscillators at a shared frequency, which
 strongly cross-correlate by chance (Table~\ref{tab:size}). Every Wilson interval
-covers 0.05. The v2 rows share seeds with the committed calibration study and
-reproduce its values exactly.
+covers 0.05.
 
 \textit{Memory.} Table~\ref{tab:memory} and Fig.~\ref{fig:rooting} show the
 central rooting result. As memory rises from $\phi=0.5$ to 0.97, v2 exact
 recovery falls from 0.990 to 0.120 and reverse edges rise to 10--12\%. This
-matches Prop.~\ref{prop:rev}: the raw noncentrality collapses from 5.3 to 1.2
+is consistent with Prop.~\ref{prop:rev}: the approximate null-standardized signal strength for the raw correlation collapses from 5.3 to 1.2
 while the reverse correlation approaches the true one. Prewhitened rooting
 recovers the edge at its true lag in 1,499 of 1,500 systems across
 $\phi\in\{0,\dots,0.97\}$, with at most 0.3\% reverse edges. The failure grows
@@ -548,10 +575,10 @@ lag in all 300.
 and the Granger F-test detect edges equally well: power at $\phi=0.9$ is 0.207
 vs.\ 0.197 at $c=0.1$ and 0.890 vs.\ 0.883 at $c=0.2$. This is expected, since
 both condition on the target's own past. What rooting adds is a
-resampling-based family-wise guarantee across all edges and lags, with a
+resampling-based test across all edges and lags. The proposition's idealized complete-null family-wise bound assumes mutually independent, circularly stationary coordinates. Rooting also reports a
 localized lag. We do not claim that DRR outperforms Granger. The claim is
 narrower: the v2 lead--lag operator was the wrong estimator under memory, and
-v3 matches the conventional benchmark.
+v3 has similar observed performance to the benchmark in this design.
 
 \begin{figure*}[t]
 \centering
@@ -563,7 +590,7 @@ v3 matches the conventional benchmark.
 \caption{Rooting under memory. (a) The v2 test loses the true edge as memory
 grows; prewhitening and Granger do not. (b) The v2 reverse-edge artifact follows
 Eq.~\eqref{eq:rev}; prewhitening removes it. (c) At $\phi=0.9$, v3 and Granger
-have indistinguishable power (0.890 vs.\ 0.883 at $c=0.2$). The v2 test detects a
+have similar observed power (0.890 vs.\ 0.883 at $c=0.2$). The v2 test detects a
 0.5 coupling in 91\% of systems but also reports the reverse edge in 51\%. Bars:
 Wilson 95\% intervals; 300 systems per point.}
 \label{fig:rooting}
@@ -578,11 +605,11 @@ Wilson 95\% intervals; 300 systems per point.}
 }
 \caption{Resonance testing. (a) A fixed depth cutoff is a red-noise detector: its
 false-alarm rate climbs to 0.997 as memory grows. The AR(1)-calibrated $D^*$
-holds size on AR(1) but fails (0.617) when white measurement noise is added,
-which is misspecification. The isotonic $D^*$ and $\Lambda$ hold size on all five
-nulls. (b) Only $\Lambda$ detects lines in red backgrounds. Broad oscillators
-($r\le0.9$) are nearly indistinguishable from a monotone continuum at $T=512$ by
-any method.}
+has observed false-alarm rates of 0.050--0.063 on AR(1) but fails (0.617) when white measurement noise is added,
+which is misspecification. The isotonic $D^*$ and $\Lambda$ had observed false-alarm rates of 0.010--0.027 and 0.037--0.067, respectively, on all five
+nulls. (b) For the tested lines in AR(0.9) noise, $\Lambda$ has the highest observed rejection rate among the calibrated procedures; calibrated depth also rejects for the strongest line. The tested broad oscillators
+($r\le0.9$) have observed rejection rates of 0.000--0.185 at $T=512$ under
+the calibrated methods in these simulations.}
 \label{fig:resonance}
 \end{figure*}
 
@@ -632,22 +659,21 @@ Section~\ref{sec:recon} reruns every cell.}
 \end{tabular}
 \end{table}
 
-\textit{Size.} The fixed cutoff confirms Thm.~\ref{thm:suff} in its most
+\textit{Size.} The fixed cutoff illustrates Thm.~\ref{thm:suff} in its most
 practical form: it flags 44\% of AR(0.5) series and 99.7\% of AR(0.97) series
-(Table~\ref{tab:res}). The AR(1)-calibrated $D^*$ restores size on AR(1)
+(Table~\ref{tab:res}). The AR(1)-calibrated $D^*$ has near-nominal rejection rates on the tested AR(1)
 processes (0.050--0.063) but is not robust. When white measurement noise is
 added to AR(0.9), a monotone process that is not AR(1), the lag-1 fit
 understates the memory and the false-alarm rate reaches 0.617. The isotonic null
-is robust to that misspecification but conservative (0.010--0.027). $\Lambda$ is
-both robust and close to nominal (0.037--0.067).
+is conservative in the tested nulls, including this misspecification (0.010--0.027). $\Lambda$ is
+close to nominal in the tested nulls (0.037--0.067).
 
 \textit{Power.} On lines in white noise, the three calibrated procedures agree
 at moderate signal-to-noise ratio. $\Lambda$ is stronger near threshold: 0.400
 vs.\ $\le$0.100 at $-15.1$\,dB and 0.995 vs.\ 0.835--0.865 at $-9.0$\,dB. In an
 AR(0.9) background, both $D^*$ variants are nearly blind (0.015--0.030 at
-$-9.0$\,dB). The reason is structural. Depth scores the global Welch maximum,
-which red noise places near zero frequency, so a line at 0.0625 is never the
-depth target. $\Lambda$ detects the same line in 80\% of series and every line at
+$-9.0$\,dB). One possible explanation is structural. Depth scores the global Welch maximum,
+which under red noise may lie near zero frequency; a line at 0.0625 need not be the depth target. $\Lambda$ detects the same line in 80\% of series and every line at
 $-5.5$\,dB or stronger, and it locates it within one bin in 99\% of its
 rejections. This is the second practical consequence of Thm.~\ref{thm:suff}:
 since the distribution of depth is a functional of the spectrum, test the
@@ -655,8 +681,8 @@ spectrum directly.
 
 \textit{A limit worth stating.} Stochastic oscillators with broad peaks ($r=0.8$
 and 0.9) are rejected at close to the nominal rate by $\Lambda$ (0.055, 0.070). A
-broad bump near low frequency is well approximated by a monotone continuum with
-a plateau, so at $T=512$ the distinction is not identifiable from one
+broad bump near low frequency may be approximated by a monotone continuum with
+a plateau, so at $T=512$ the distinction may be difficult to resolve from one
 realization. A band-averaged multiscale variant of $\Lambda$ was piloted and gave
 no gain, so it was not carried forward. At $r=0.95$, $\Lambda$ and isotonic $D^*$
 reach 0.51--0.58.
@@ -669,28 +695,25 @@ studies from the definitions, parameters and seeds stated in this paper and the
 repository snapshot. The rebuilt values are new runs of a new implementation.
 They are not the original outputs.
 
-\textit{Protocol.} Before any run we committed a protocol
+\textit{Protocol.} The reconstruction record describes a protocol as committed before the full run
 (\code{experiments/v3\_reconstruction/protocol.json}, id
 \code{drr-v3-reconstruction-v1}). It fixes 14 implementation choices the text
 leaves open, such as the AR order rule for prewhitening (AIC, $p\le10$) and the
-order in which each family consumes its random stream. It also fixes how every
+random-stream conventions stated there. It also fixes how every
 value is compared and states 12 findings (F1--F12) with a decision rule each. A
-no-tuning rule forbids changing an operator after seeing results. Four
-clarifications were logged before the full run, and none changed an operator.
+no-tuning rule forbids changing an operator after seeing results. Three
+details the protocol did not state are described in the amendments log: random-stream order within a resonance family and in the QBO spectral tests, and the QBO-band ratio. The log states that an uncommitted reconstruction operator and runner were lost and rewritten from the protocol, and that these clarifications did not change any registered choice and were recorded before the full run. The log also describes a reduced smoke run before the full run.
 Each published rate is compared with its rebuilt rate by a two-sided Fisher exact
 test, with Holm correction across all 123 rates. Long-run correlations must agree
 within 0.01. The QBO values must agree under stated rounding and side-of-0.05
 rules.
 
-\textit{Results.} Every one of F1--F12 holds. None of the 123 compared rates
+\textit{Results.} The reconstruction report labels F1--F12 as holding; one of six long-run correlation comparisons missed its tolerance. None of the 123 compared rates
 differs significantly from its published value (Holm-adjusted $p\ge0.05$ for
 each; the smallest raw $p$ is 0.022). This shows no detectable difference, not
-equivalence. Each cell has 200 to 400 trials. By simulation, a single test
-detects a difference of 4 percentage points near a rate of 0.05, or 10 points
-near 0.5, only 40 to 70 percent of the time, before the Holm correction. Twenty of 20 QBO quantities agree. The v2 columns
-share their simulator and seeds with the committed calibration study, and the
+equivalence. Each cell has 200 to 400 trials.  Twenty of 20 QBO quantities agree. The
 eight committed v2 rows the protocol names (four in full, four over their first
-200 trials) are reproduced trial for trial.
+200 trials) are reproduced at the recorded level of comparison (false-positive trial indices for the four size rows and aggregate counts over the first 200 trials for the four memory rows).
 Table~\ref{tab:recon} shows the cells the argument rests on.
 
 \begin{table}[t]
@@ -720,7 +743,7 @@ rule. The long-run raw reverse correlation at $\phi=0.9$ is 0.2177 in the
 reconstruction, against 0.228 in Table~\ref{tab:prop2}. Proposition~\ref{prop:rev}
 predicts 0.219, so the published value, not the theory, is the one off, by about
 two sampling standard deviations. The other five long-run values agree. Two
-Monte Carlo cells came closest to failing (raw $p=0.022$, Holm $p=1.0$): isotonic
+Monte Carlo cells came closest to failing (raw $p=0.022$--$0.023$, Holm $p=1.0$): isotonic
 $D^*$ on the $-5.5$\,dB line in AR(0.9) (.070 published, .145 rebuilt) and
 AR(1) $D^*$ on the $-3.0$\,dB line (.120 vs.\ .210). Neither changes a
 conclusion: in both cells $\Lambda$ rejects every series, published and rebuilt.
@@ -734,15 +757,14 @@ bear on the QBO (Section~\ref{sec:external}).
 
 \section{Where the Implemented Test Stays Calibrated}\label{sec:nulls}
 
-The guarantee of Prop.~\ref{prop:exact} needs two things: independence across
-channels and (circular) stationarity within each. Outside those conditions,
-only measurement can show whether the implemented test stays calibrated.
-Sections~\ref{sec:calroot} and~\ref{sec:calres} measure it only on
+The guarantee of Prop.~\ref{prop:exact} assumes independent, circularly stationary
+channels and independent uniform draws from the full rotation group. The
+implementation uses constrained offsets, so its calibration must be assessed separately.
+Section~\ref{sec:calroot} measures it only on
 short-memory linear Gaussian processes. Two
 committed studies push the null further, and a third compares rooting with
-prewhitening-style baselines. All three use 512 samples, lags 1--4, 99
-surrogates, $\alpha=0.05$, and max-statistic correction, and they test the v2
-operator.
+prewhitening-style baselines. Study settings differ and are described below.
+
 
 \subsection{Long memory, heavy tails, and random walks}
 
@@ -802,7 +824,7 @@ textbook result \cite{grangernewbold}.
 }
 \caption{Null validity under dependent noise. Family-wise error of v2 rooting
 on three independent channels, 400 trials per point, nominal 0.05 (dashed). The
-two nulls that keep each series' memory hold size on every stationary process
+two nulls that keep each series' memory had observed family-wise error rates from 0.043 to 0.062 on every stationary process
 tested. Permutation fails as soon as memory is long. Every null fails on random
 walks, which are not stationary. Data: committed artifact
 \code{dependent\_noise\_null\_study.json}.}
@@ -819,10 +841,8 @@ artifact as under AR(1) memory, now under power-law memory.
 
 The preregistered phase and harmonic benchmark (configuration
 \code{eebc6fbaaded\ldots}) tested rooting on held-out simulated channel pairs,
-mostly of 2,048 samples, with 400 unrelated pairs per condition. Rooting held
-size on independent oscillators at similar, 1:2, and 2:3 frequencies
-(0.043--0.048) and on independent AR(0.95) pairs (0.058). It did not hold size in
-the four conditions of Table~\ref{tab:coherent}.
+mostly of 2,048 samples, with 400 unrelated pairs per condition. Rooting's observed rejection rates were 0.043--0.048 on independent oscillators at similar, 1:2, and 2:3 frequencies, and 0.058 on independent AR(0.95) pairs. It did not meet the Wilson-bound criterion for nominal size in
+the five conditions of Table~\ref{tab:coherent}.
 
 \begin{table}[t]
 \centering\footnotesize
@@ -848,18 +868,18 @@ linear phase ramp. ``No seam'': the same test without the ramp. Source:
 \end{tabular}
 \end{table}
 
-The coherent-oscillator row is the seam of Remark~\ref{rem:seam} made visible.
+The coherent-oscillator row may reflect the seam described in Remark~\ref{rem:seam}.
 When two independent near-sinusoids share a frequency and $T$ is not a whole
 number of periods, rotating a series breaks it at the seam, so surrogate
-correlations run systematically lower than the observed correlation. The
+correlations may be lower than the observed correlation; this explanation remains untested for rooting. The
 experimental phase test removes the seam with a linear phase ramp that makes
 the shifted phasor periodic, and it holds 0.040 on the same pairs. Its ablation
-without the ramp rises to 0.170. This explains the apparent conflict with
-Table~\ref{tab:size}, where rooting holds size on stochastic AR(2) oscillators
+without the ramp rises to 0.170. This may help explain the apparent conflict with
+Table~\ref{tab:size}, where rooting had observed rejection rates of 0.058 (v2) and 0.030 (v3) on stochastic AR(2) oscillators
 with $r=0.95$: a stochastic oscillator decorrelates within the record, and a
 near-deterministic one does not.
 
-The other rows are failures of stationarity, not of the seam. A shared trend or
+The other rows need not have the same explanation. A shared trend or
 frequency sweep makes independent series look aligned, and so do random walks.
 The repository's data-quality gate abstains on every random-walk pair and on
 88.5\% of shared sweeps, but on only 7.2\% of shared amplitude trends.
@@ -885,16 +905,14 @@ than by a white-noise threshold. Third, at $H=0.95$ circular-shift rooting measu
 study. The designs differ in trial count and seeds, and the intervals overlap.
 We treat $H=0.95$ as the edge of the tested validity region, not inside it.
 
-\section{External Evidence: Three Preregistered Tests}\label{sec:external}
+\section{Three Preregistered Studies}\label{sec:external}
 
-Table~\ref{tab:external} summarizes the three external tests. Each fixed its
-data, holdout, baselines, decision rule, and tolerance before scoring. None
+Table~\ref{tab:external} summarizes the three preregistered studies. The QBO and crypto studies use external data; the lead--lag study's registered gates use simulations. Each specified its decision rule before scoring. None
 supported its claim.
 
 \begin{table}[t]
 \centering\footnotesize
-\caption{Preregistered external tests. Every test reports every comparison,
-including the ones that favored DRR.}
+\caption{Decisive outcomes of the preregistered studies; the lead--lag gates use simulations.}
 \label{tab:external}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}L{0.21\columnwidth}L{0.42\columnwidth}L{0.29\columnwidth}@{}}
@@ -919,7 +937,7 @@ preregistration fixed the following before scoring: data checksums (NOAA CPC 30
 and 50\,hPa indices, 1979-01 to 2026-08, 572 months); the disruption windows
 taken from those papers; an 84-month trailing window; a holdout from 2011-01;
 conventional detectors; spectral and rooting ablations; and a decision rule.
-Each detector is calibrated to a 5\% false-alarm rate before 2011 and applied
+Detectors with calibrated thresholds are set to a 5\% false-alarm rate before 2011 and applied
 unchanged afterwards. The claim was that full DRR flags disruptions that the
 conventional detectors miss while keeping the holdout false-alarm rate at or
 below 0.05.
@@ -948,7 +966,7 @@ DRR full & DRR & .272 & miss & hit\\
 Full DRR alarmed on 27.2\% of quiet holdout months, against a tolerance of 0.05
 (Table~\ref{tab:qbo}). It missed the 2016 disruption and had no detection that a
 calibrated conventional detector missed. The block-bootstrap interval for unique
-hits is [0, 0]. The claim is not supported. Every detector, conventional ones
+hits is [0, 0]. The claim is not supported. Every calibrated detector, conventional ones
 included, exceeded its estimation-period false-alarm rate on the holdout. This
 is consistent with a change in the series' behavior after 2011, but that
 interpretation is conjecture, not a finding. The result is confined to
@@ -971,7 +989,7 @@ innovations concentrate the association at lags 0 to 2 months.}
 \subsection{Exploratory known-answer checks of v3 operators}
 
 The v3 operators were then applied to the same data. These checks were run
-after the preregistered result was known, with settings frozen beforehand
+after the preregistered result was known, with settings listed below
 (12-month maximum lag, 999 surrogates, AR order at most 12). They are
 exploratory and do not change the claim status. A confirmatory v3 claim on the
 QBO would need a new preregistration. The physics supplies a known answer: QBO
@@ -1002,8 +1020,8 @@ both levels ($p=0.016$ at 50\,hPa; $p=0.008$ at 30\,hPa, 999 surrogates). At
 16.7). That line is the last interior Fourier bin, where the reconstruction
 found $\Lambda$'s maximum more often than chance would put it
 (Section~\ref{sec:recon}). It may be an artifact of the estimator rather than a
-feature of the data; this is exploratory and untested. $\Lambda$ tests for a
-line; locating it requires review.
+feature of the data; this is exploratory and untested. $\Lambda$ tests the stationary Gaussian monotone-spectrum null, not the existence of a physical
+line; interpreting a peak requires further review.
 
 \subsection{Daily cryptocurrency returns (claim not supported)}
 
@@ -1048,20 +1066,15 @@ reversal, lag shift, and a common driver) had 96 held-out paired replicates. The
 first alarm was scored, and misses and early alarms took the full 256-observation
 delay penalty.
 
-All three success gates failed. Realized held-out false-alarm rates on the
-unchanged scenario were not comparable across methods: 0\% for DRR, 7.3\% for
+All three success gates failed; the verdict is \emph{not supported}. On held-out 2026 hourly market data, DRR issued 2
+warnings in 531 eligible hours, too few for inference. Held-out unchanged-scenario false-alarm rates were not comparable across methods: 0\% for DRR, 7.3\% for
 the spectral-only ablation, and 6.3\% for VAR change-point detection. Pooled
 over the four true-change scenarios, DRR was 41.7 observations slower than
 signed correlation (95\% CI $-51.9$ to $-31.9$). It was faster on coupling drops
 (20.3 observations, Holm $p=0.030$) and gradual drops (16.3, $p=0.006$), but much
 slower on reversals ($-158.0$) and lag shifts ($-45.3$). Signed correlation
 detected 95.8\% of reversals, against 20.8\% for DRR and 39.6\% for its
-rooting-only ablation. One plausible contributor is that the fingerprint's
-correlations are sign-blind by construction, but this was not tested. DRR beat
-both VAR detectors in all ten comparisons with them, which detected almost
-nothing in this design. On held-out 2026 hourly market data, DRR issued 2
-warnings in 531 eligible hours, too few for inference. The verdict is
-\emph{not supported}.
+rooting-only ablation. Sign-blind correlations are one untested possible explanation. DRR beat both VAR detectors in all ten comparisons; they detected little.  
 
 \section{Registered Holdouts After the November Revision}\label{sec:holdouts}
 
@@ -1098,7 +1111,7 @@ Nasdaq queue imbalance (LOB-001) & No trades in 5,250 decisions; squared error a
 
 DRR-EXT-HYD-001 asked whether adding DRR features to conventional statistical,
 spectral, and lag features improves four-class valve-state classification by
-at least 0.02 macro-F1 on operating configurations not seen in training. The
+at least 0.02 macro-F1 on operating configurations not seen in training. The registered comparator combined per-channel summary statistics, Welch spectra (segments of at most 256 samples) summarized by peak, centroid, entropy and four equal-bin band fractions, and selected auto- and cross-lag correlations. It was not an exhaustive or state-of-the-art baseline. The
 data are the public UCI condition-monitoring archive \cite{helwig}: 2,205
 sixty-second cycles from one test rig. Whole four-setting configurations were
 held out, giving 497 test cycles from 28 configurations, seven per valve class.
@@ -1115,7 +1128,7 @@ sensitivities agreed: adding three virtual channels gave $+0.1277$ ($+0.0598$
 to $+0.2299$), and a chronological suffix of 438 cycles from 39 configurations
 gave $+0.2221$ ($+0.1319$ to $+0.3242$). A refit on shuffled configuration
 labels gave $-0.0262$ ($-0.0659$ to $+0.0297$). Descriptively, depth features
-alone scored 0.9588 and rooting features alone 0.4897, so the gain came from
+alone scored 0.9588 and rooting features alone 0.4897, but these separate comparisons do not establish how much the gain came from
 depth rather than rooting.
 
 The registration was private. The protocol, code, and split were frozen in a
@@ -1132,9 +1145,9 @@ the conventional features changed macro-F1 by $-0.0241$ ($-0.0563$ to
 $+0.0022$). A second follow-up gave the conventional features the same column
 budget as depth. Selecting 70 conventional columns on training folds raised
 that baseline from 0.7279 to 0.9528 at depth's split budget. A strengthened
-70-column spectral baseline scored 0.9892 against 0.9713 for depth, a paired
+spectral pool, including long-Welch and within-cycle quarter-periodogram summaries, narrowed to 70 columns on training folds, scored 0.9892 against 0.9713 for depth, a paired
 difference of $+0.0179$ ($+0.0000$ to $+0.0429$). The supported result shows
-that the registered depth features added information to the registered
+that the registered pipeline using DRR features outperformed the baseline using the registered
 conventional set on this rig. It does not show that depth captures anything a
 well-chosen spectral representation misses. Both holdouts have now informed
 feature design, so neither can serve as a confirmatory test again. A protocol
@@ -1148,7 +1161,7 @@ DRR-ALPHA-VAL-001 asked whether a whitened lead--lag peer score improves
 monthly rankings of 30 U.S. industry portfolios from the Kenneth R. French Data
 Library beyond momentum, ridge regression, and unwhitened peers, after costs.
 Each target and its peers are filtered by the target's Burg autoregressive
-filter \cite{burg} before the three strongest lag-4 correlations are combined.
+filter \cite{burg} before the three strongest lag-4 correlations are combined. This target-specific filtering is not the v3 per-channel prewhitening operator.
 The primary rule blends that score with ridge only when both its recent and its
 24-month information-coefficient gains are positive. Every decision uses
 returns through month $t-4$. Portfolios hold the top six industries and pay 10
@@ -1238,7 +1251,7 @@ missed a first-day loss, and null models that ignored serial dependence. On
 73.5\% of true nulls at a nominal 5\%. All nine are fixed, each with a
 regression test. A preregistered null-calibration study then measured the
 replacement circular-rotation test at 9.0\% false alarms (95\% CI 8.5\% to
-9.6\%) on 10,000 replicas, and traced the excess to three causes. One cause,
+9.6\%) on 10,000 replicas, and investigated sources of the excess. One cause,
 drawing offsets with replacement when few are admissible, produced 23.1\% false
 alarms with 11 admissible offsets and is now fixed. The only test that held its
 size had 7.4\% mean power. The two sealed market studies in
@@ -1281,13 +1294,13 @@ v2 rooting FWER at fGn $H=0.95$ & sim. & borderline (two studies)\\
 v2 rooting on coherent oscillators, trends, random walks & sim. & not controlled\\
 v3 prewhitened rooting: size and exact-lag recovery & sim. & supported; reconstructed\\
 $\Lambda$: size and power on 16 families & sim. & supported; reconstructed\\
-v3 findings F1--F12 under an independent implementation & sim. & 12 of 12 hold\\
+v3 findings F1--F12 under an new reconstruction & sim. & 12 reported; see text\\
 Phase test: 1:2 and 2:3 coupling & sim. & supported (8 of 9 hyp.)\\
 Phase test: 1:1 non-inferiority to rooting & sim. & not supported\\
 DRR-Mellin recovery superiority & sim. & partially supported\\
 QBO disruption detection & ext. & not\_supported\\
 Daily crypto-return forecasting & ext. & not supported\\
-Lead--lag breakdown detection & ext. & not supported\\
+Lead--lag breakdown detection (registered simulation) & sim. & not supported\\
 Hydraulic valve state, DRR added (one rig) & ext. & supported; holdout since reused\\
 Industry rankings, 2000--2025 replay & ext. & not supported\\
 Industry rankings, 2027--2031 forward record & ext. & pending\\
@@ -1298,8 +1311,8 @@ Earlier financial-stress lead times, AUROC & -- & withdrawn\\
 \end{tabular}
 \end{table}
 
-The ledger has now recorded six external failures rather than dropping them,
-and one external success on a single rig.
+The ledger has now recorded six registered claims not supported rather than dropping them,
+and one supported external claim on a single rig.
 Earlier repository documents had carried lead-time and AUROC figures for
 financial-stress episodes that no code in the repository produced. Those
 figures are recorded as withdrawn, with their history preserved. Two entries
@@ -1312,53 +1325,51 @@ scan recovered off-grid log-periodic modes less often than Lomb--Scargle
 records (0.666 vs.\ 0.694 and 0.688), and more often than ESPRIT \cite{esprit}
 (0.392). It was the most reliable method for strongly growing or decaying
 envelopes in additive noise, and lost under scale-proportional noise, as
-predicted. In the vocabulary of model-risk guidance \cite{sr117}, the theorems
+predicted. In the vocabulary of model-risk guidance \cite{sr262}, the theorems
 and specification tests address conceptual soundness, the calibration studies
-address implementation and limits, and the preregistered tests are outcomes
+address implementation and limits, and the preregistered external tests contribute to outcomes
 analysis. None of it substitutes for independent validation for a specific
 intended use.
 
 \section{Discussion}
 
-\textit{What DRR now is.} DRR consists of two calibrated tests and a descriptive
-score, each with a known error profile and now a mapped validity region.
+\textit{What DRR now is.} DRR consists of two tests evaluated in simulations and a descriptive
+score, with performance and limitations documented in the studied settings.
 Rooting is a lag-localized lead--lag screen. Its family-wise error is
-guaranteed under the idealized conditions of Prop.~\ref{prop:exact}, and its
+bounded under the complete null and the idealized conditions of Prop.~\ref{prop:exact}, and its
 measured family-wise error is near nominal on the stationary processes tested,
-with short or moderately long memory and heavy-tailed volatility. Its power
-matches Granger in linear settings. $\Lambda$ is a
-size-robust test for spectral lines above any monotone continuum. Depth,
+with short or moderately long memory and heavy-tailed volatility. In the studied linear settings, rooting's power was comparable to Granger's. $\Lambda$ tests the stationary Gaussian monotone-spectrum null; its calibration was evaluated in simulated settings. Rejection does not by itself identify a physical spectral line. Depth,
 reported as $D^*$, says how rhythmic a trace is relative to memory, not whether
 it is. The pieces are standard: surrogates, red-noise nulls, isotonic regression,
 and prewhitening. What is new is the theorem that ties the distribution of depth to
 the spectrum and the resulting redefinition of resonance. Also new is the explicit composition of
 these pieces under one ledger in which failures are first-class results.
 
-\textit{What it is not.} Rooting is pairwise. A common driver of two channels
+\textit{What it is not.} Rooting is pairwise. On held-out 1:1 couplings without delay at 250 Hz, rooting named the true direction in only 40.5--51.8\% of detections, versus 86--95\% at 100 Hz in development. A common driver of two channels
 creates edges that no pairwise method can reject. In the breakdown study, a
 common driver triggered DRR alarms in 62.5\% of replicates. Conditioning sets as
 in PCMCI \cite{pcmci} are the natural next step. The rooting null is not valid
 for near-deterministic oscillators that share a frequency, for shared trends, or
 for integrated series. Each of these needs a seam correction, detrending, or
-differencing chosen and justified by the analyst. Thm.~\ref{thm:suff} is a
+differencing chosen and justified by the analyst. The implemented circular-shift sampler retains constrained offsets and a wrap seam; their separate effects on rooting remain untested. Thm.~\ref{thm:suff} is a
 statement about Gaussian processes. Non-Gaussian phase structure (for example,
 intermittent bursts) is exactly where depth's phase and amplitude components
 could carry information beyond the spectrum, and that remains untested. The
 fitted-null bootstrap is not exact, which is why size was measured. The
 transfer-entropy backend has no calibration yet.
 
-\textit{What the external record says.} Three preregistered tests on two kinds of
+\textit{What the registered record says.} Three preregistered studies using simulated or real
 data did not support their claims. The failures differ. The QBO test failed on
-false alarms under an apparent change in the series after 2011. The return
+false alarms. The return
 forecast failed because DRR features added almost nothing to a ridge model. The
-breakdown study failed because a simpler signed statistic was faster on the
-changes that matter most. For these targets, the record is consistent with DRR
+breakdown study failed all three gates; a simpler signed statistic was faster on the
+reversals and lag shifts. For these targets, the record is consistent with DRR
 features carrying little incremental information beyond conventional baselines.
 The December market tests point the same way: DRR added nothing to industry
 rankings or to quote-imbalance forecasts, and it lowered the net return of a
 perpetual-futures book. The hydraulic benchmark (Section~\ref{sec:holdouts}) is
-the one registered test on real data in which DRR features added information.
-That gain came from depth, on one rig, and a stronger spectral baseline fitted
+the one registered test on real data in which the DRR-augmented pipeline outperformed its conventional baseline.
+On this one rig, a stronger spectral baseline evaluated
 afterwards on the same holdout did at least as well. Every other positive
 result in this paper is simulation evidence.
 
@@ -1371,11 +1382,11 @@ The public reconstruction shows no statistically significant difference from
 them, but it does not match them number for number, and the tests cannot rule
 out small differences (Section~\ref{sec:recon}). The
 simulation studies choose families that stress known failure
-modes and cannot cover every realistic process. $\Lambda$ is a line detector and
-does not detect broad peaks at $T=512$. The QBO 30\,hPa line near the Nyquist
+modes and cannot cover every realistic process. $\Lambda$ is a test targeting narrow spectral excesses and
+had low observed power against the tested broad peaks at $T=512$. The QBO 30\,hPa line near the Nyquist
 frequency is unexplained. The $\Lambda$ statistic was added after the first study
 run showed that $D^*$ lacked power in red noise. That design iteration is
-recorded in the addendum configuration, and the $\Lambda$ results are simulation
+recorded in the addendum configuration, now lost, and the $\Lambda$ results are simulation
 evidence, not a confirmatory claim. The dependent-noise and robustness studies
 tested v2 rooting only, so the size of v3 under long memory and coherent
 oscillation is unknown.
@@ -1397,23 +1408,10 @@ spectral comparator chosen on development data only.
 
 \section{Conclusion}
 
-DRR asks readers to check error rates rather than trust definitions. The rooting
-test's family-wise error is guaranteed only under circular stationarity and
-mutual independence. In simulation, its measured family-wise error stayed near
-the nominal level on the stationary processes tested, including long memory
-and GARCH noise. It fails on coherent
-oscillators, shared trends, and random walks, and we now know why. Its lead--lag
-estimator failed under memory. The reason is derived in closed form, and the fix
-restores power without giving up size. Resonance depth could not separate rhythm
-from memory, and a theorem now explains why. Resonance is redefined so that the
-distinction becomes a test with measured size and power. Of the framework's
-seven registered external tests, six failed and are reported as such. The one
-success, on a single hydraulic rig, came from depth and may not be specific to
-DRR. A method that
+DRR asks readers to check error rates rather than trust definitions. Under the complete null, the idealized circular-shift test bounds family-wise error for mutually independent, circularly stationary coordinates. In simulations of the implementation, measured family-wise error was near nominal for several long-memory and GARCH cases tested; strong-memory estimates differed between studies, and error was elevated in some of the tested coherent-oscillator, shared-trend and random-walk cases.  In the studied models, memory can mislead the raw lead--lag estimator; prewhitening can improve recovery, while size requires calibration. Under the theorem's stationary Gaussian assumptions, an exactly invariant score's distribution is determined by normalized spectral shape. The monotone-spectrum test has measured size and power in the simulated settings and does not by itself identify a physical line. Of the seven registered studies, six did not support their claims. The remaining supported claim comes from a comparison of the DRR-feature pipeline with its registered conventional baseline on one hydraulic rig; it is not independent replication or a feature-level attribution. A method that
 publishes where it breaks is a stronger foundation than one that does not.
 The original v3 scripts were lost, so the v3 studies were reconstructed from
-a protocol fixed before any run. Every registered finding held, and readers can
-now replay all of them.
+a protocol fixed before the full reconstruction run. The reconstruction is public, but it is not a replay of the lost original streams; some numerical comparisons differ.
 
 \medskip
 \noindent\textit{Data and code availability.} Code for the operators and all
@@ -1436,16 +1434,20 @@ scikit-learn 1.8.0, drr-framework 4.3.0 at commit \code{862c4f7}. Running
 \code{python make\_figures.py} renders Figs.~\ref{fig:rooting}, \ref{fig:resonance},
 and~\ref{fig:qbo} from those files. Seeds: 20260925 (study), 20260926 (addendum). Every value in
 Tables~\ref{tab:prop2}--\ref{tab:res} was read from these artifacts or from the
-committed repository artifacts. These files are no longer available.
+committed repository artifacts. The original study files are no longer available..
 
-\textit{Reconstruction.} The command
-{\fontsize{6.1pt}{7.5pt}\selectfont
+\textit{Reconstruction.} At repository commit \code{eb68fd8}, use Python 3.12 from the repository root and follow the setup in the README beside the committed reference artifact. The command
+{\fontsize{8pt}{9pt}\selectfont
 \begin{verbatim}
-python scripts/run_v3_reconstruction.py --workers 4 \
-  --output results/expected/v3_reconstruction/v3_reconstruction.json
+ref=results/expected/v3_reconstruction
+python scripts/run_v3_reconstruction.py \
+  --workers 4 \
+  --output v3_reconstruction_replay.json \
+  --verify-against \
+  "$ref/v3_reconstruction.json"$
 \end{verbatim}}
 \noindent replays every v3 study with the same seeds, in about 12 min on four
-cores. The protocol is \code{drr-v3-reconstruction-v1}, with SHA-256
+cores. It writes a new artifact and checks it against the committed reference; choose an unused output path to avoid overwriting an existing file. The protocol is \code{drr-v3-reconstruction-v1}, whose UTF-8 Python \code{json.dumps} serialization with \code{sort\_keys=True} has SHA-256
 \code{88079def296b\ldots}. The committed artifact was produced with Python 3.13.18, NumPy 2.5.3 and SciPy 1.18.1. The rendered report
 beside the JSON artifact lists every compared value. The protocol's assumptions
 and the clarifications logged before the run are in
@@ -1518,7 +1520,7 @@ against pinned SHA-256 digests.
 \bibitem{scheffer} M.~Scheffer \emph{et al.}, ``Early-warning signals for critical transitions,'' \emph{Nature}, vol.~461, pp.~53--59, 2009.
 \bibitem{dakos} V.~Dakos \emph{et al.}, ``Methods for detecting early warnings of critical transitions in time series illustrated using simulated ecological data,'' \emph{PLoS ONE}, vol.~7, no.~7, e41010, 2012.
 \bibitem{nosek} B.~A. Nosek, C.~R. Ebersole, A.~C. DeHaven, and D.~T. Mellor, ``The preregistration revolution,'' \emph{Proc. Natl. Acad. Sci. USA}, vol.~115, no.~11, pp.~2600--2606, 2018.
-\bibitem{sr117} Board of Governors of the Federal Reserve System and Office of the Comptroller of the Currency, ``Supervisory guidance on model risk management,'' SR Letter 11-7, 2011.
+\bibitem{sr262} Board of Governors of the Federal Reserve System, Federal Deposit Insurance Corporation, and Office of the Comptroller of the Currency, ``Supervisory guidance on model risk management,'' attachment to SR Letter 26-2, Apr. 17, 2026.
 \bibitem{welch} P.~Welch, ``The use of fast Fourier transform for the estimation of power spectra,'' \emph{IEEE Trans. Audio Electroacoust.}, vol.~15, no.~2, pp.~70--73, 1967.
 \bibitem{gabor} D.~Gabor, ``Theory of communication,'' \emph{J. IEE}, vol.~93, no.~26, pp.~429--457, 1946.
 \bibitem{hemerik} J.~Hemerik and J.~Goeman, ``Exact testing with random permutations,'' \emph{TEST}, vol.~27, pp.~811--825, 2018.
@@ -1536,6 +1538,34 @@ against pinned SHA-256 digests.
 \bibitem{lomb} N.~R. Lomb, ``Least-squares frequency analysis of unequally spaced data,'' \emph{Astrophys. Space Sci.}, vol.~39, pp.~447--462, 1976.
 \bibitem{scargle} J.~D. Scargle, ``Studies in astronomical time series analysis. II. Statistical aspects of spectral analysis of unevenly spaced data,'' \emph{Astrophys. J.}, vol.~263, pp.~835--853, 1982.
 \bibitem{esprit} R.~Roy and T.~Kailath, ``ESPRIT---Estimation of signal parameters via rotational invariance techniques,'' \emph{IEEE Trans. Acoust., Speech, Signal Process.}, vol.~37, no.~7, pp.~984--995, 1989.
+\bibitem{ge2010fault} Z. Ge, U. Kruger, L. Lamont, L. Xie, and Z. Song,
+``Fault detection in non-Gaussian vibration systems using dynamic
+statistical-based approaches,'' \emph{Mechanical Systems and Signal Processing},
+vol.~24, no.~8, pp.~2972--2984, 2010.
+\href{https://doi.org/10.1016/j.ymssp.2010.03.015}{doi:10.1016/j.ymssp.2010.03.015}.
+\bibitem{serdio2014fault} F. Serdio, E. Lughofer, K. Pichler, T. Buchegger,
+M. Pichler, and H. Efendic, ``Fault detection in multi-sensor networks based
+on multivariate time-series models and orthogonal transformations,''
+\emph{Information Fusion}, vol.~20, 2014.
+\href{https://doi.org/10.1016/j.inffus.2014.03.006}{doi:10.1016/j.inffus.2014.03.006}.
+\bibitem{venugopal2007phase} S. Venugopal, R. A. Wagstaff, and J. P. Sharma,
+``Exploiting phase fluctuations to improve machine performance monitoring,''
+\emph{IEEE Transactions on Automation Science and Engineering},
+vol.~4, no.~2, pp.~153--166, 2007.
+\href{https://doi.org/10.1109/TASE.2006.880857}{doi:10.1109/TASE.2006.880857}.
+\bibitem{li2022graph} H. Li, X. Wang, Z. Yang, S. Ali, N. Tong, and S. Baseer,
+``Correlation-based anomaly detection method for multi-sensor system,''
+\emph{Computational Intelligence and Neuroscience}, vol.~2022,
+Art.~4756480, 2022.
+\href{https://doi.org/10.1155/2022/4756480}{doi:10.1155/2022/4756480}.
+\bibitem{li2019chiller} D. Li, D. Li, C. Li, L. Li, and L. Gao,
+``A novel data-temporal attention network based strategy for fault diagnosis
+of chiller sensors,'' \emph{Energy and Buildings}, 2019.
+\href{https://doi.org/10.1016/j.enbuild.2019.06.034}{doi:10.1016/j.enbuild.2019.06.034}.
+\bibitem{trovo2014dependencies} F. Trov\'o, M. Roveri, and C. Alippi,
+``Learning causal dependencies to detect and diagnose faults in sensor
+networks,'' in \emph{Proc. IEEE Symposium Series on Computational Intelligence},
+2014. \href{https://doi.org/10.1109/INTELES.2014.7008983}{doi:10.1109/INTELES.2014.7008983}.
 \end{thebibliography}
 
 \end{document}

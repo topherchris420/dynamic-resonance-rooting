@@ -1,3 +1,30 @@
+# Revision notes: January 1, 2027 related-work update
+
+The current manuscript restores the author's December 23, 2026 revision from
+its original LaTeX source and matching compiled PDF, rather than reconstructing
+it from a PDF or editing the older December 11 repository text. The earlier
+versions remain available in Git history.
+
+- Adds three related-work paragraphs in Section II and six bibliography
+  entries, comparing established temporal fault-detection methods and
+  distinguishing their tasks and metrics from the DRR hydraulic study.
+- Retains the recovered manuscript's scientific caveats, original results,
+  equations, figures and negative findings. No experiments were performed and
+  no frozen evidence, code or registered protocols were modified.
+- Includes the recovered scoped Figure 1 as `figures/figure_1_scoped.png`;
+  the older Figure 1 PDF is retained. Figures 2, 3 and 5 match the earlier
+  repository blobs, and Figure 4 is drawn inline.
+- Rebuilt the 15-page PDF with TeX Live 2025 in three passes; no undefined
+  references or overfull boxes on the final pass. Reviewed all pages and
+  confirmed the six DOI links. A standard TeX Live installation with pgfplots
+  can rebuild using `latexmk -pdf main.tex` or repeated `pdflatex main.tex`.
+
+This is a repository manuscript revision, not independent validation of DRR.
+The SSRN version has not been changed. See the
+[companion literature note](../related-work-temporal-diagnostics.md).
+ 
+---
+
 # Revision notes: December 2026 addendum
 
 On 11 December 2026 a new Section X, "Registered Holdouts After the November
