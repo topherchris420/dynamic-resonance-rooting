@@ -64,7 +64,7 @@ Lead--Lag Diagnostics for Complex Adaptive Systems\par}
 {\large Christopher Woodyard\par}
 {\small Vers3Dynamics, Bethesda, MD, USA\par}
 \vspace{2pt}
-{\footnotesize Revision date: January 1, 2027 (related-work update)\par}
+{\footnotesize Revision date: January 2, 2027 (Proof Room mathematical review)\par}
 \vspace{10pt}
 \end{center}
 \begin{minipage}{\textwidth}
@@ -73,13 +73,13 @@ Lead--Lag Diagnostics for Complex Adaptive Systems\par}
 framework that summarizes multivariate time series with three diagnostics:
 resonance (spectral excess relative to a null), rooting (directed lead--lag edges), and
 resonance depth (a composite rhythm score). We report four groups of results.
-\emph{First}, we prove that for a nondegenerate stationary Gaussian process, the distribution of any measurable finite-sample score exactly invariant to positive gain and offset depends only on the process's normalized spectral shape. The implemented depth has fixed numerical safeguards that can break exact gain invariance at small amplitudes.  In one simulation, depth ranks AR(1) noise at $\phi=0.9$
-above a $-9$\,dB spectral line. We therefore define resonance operationally by rejection of a stationary Gaussian monotone-spectrum null. Rejection alone does not establish a physical spectral line.
+\emph{First}, we prove that for a stationary Gaussian process with spectral density of finite positive mass, the distribution of any measurable finite-sample score exactly invariant to positive gain and offset depends only on the process's normalized spectral shape. The implemented depth has fixed numerical safeguards that can break exact gain invariance at small amplitudes.  In one simulation, depth ranks AR(1) noise at $\phi=0.9$
+above a $-9$\,dB spectral line. We therefore define resonance operationally by a nominal rejection rule against a stationary Gaussian monotone-spectrum null. Rejection alone does not establish a physical spectral line.
 We adopt this null class for
 ``memory without rhythm,'' and test it with a Monte Carlo spectral-excess statistic $\Lambda$. On 1,500
 simulated rhythm-free series, $\Lambda$'s measured false-alarm rate is between
 0.037 and 0.067 at a nominal 0.05, where a fixed depth cutoff reaches 0.997, and it
-detects a $-9$\,dB line in AR(0.9) noise in 80\% of trials. \emph{Second}, we
+rejects the fitted null for a $-9$\,dB line in AR(0.9) noise in 80\% of trials. \emph{Second}, we
 derive in a stylized AR(1) calibration model how lagged correlation can make a target appear to lead its
 own source with correlation $c\phi^{\ell+d}$, and show that channel-wise
 prewhitening can remove the artifact in population under the model's innovation assumptions. At $\phi=0.9$ and 512 samples,
@@ -103,7 +103,7 @@ On the stable-only subset of the same rig, a retrospective comparison matched
 70 columns and a nominal eight candidates per split: strengthened spectra
 scored 0.9892, versus 0.9713 for depth (paired difference 0.0179, 95\% interval
 0.0000 to 0.0429). No independent rig has replicated the result. Three market tests were not supported, and in a
-perpetual-futures book adding DRR significantly lowered net returns. The original v3 study scripts were lost. A
+perpetual-futures book the paired interval for the return change from adding DRR lay below zero. The original v3 study scripts were lost. A
 reconstruction with a new implementation, described in the record as registered before the full run, reproduces all 12 of its
 registered findings, and none of the 123 Monte Carlo rates it compares differs
 significantly from the published value. DRR outputs are diagnostics, not causal,
@@ -151,13 +151,9 @@ claims.
 
 The contributions are:
 \begin{enumerate}[label=\textbf{C\arabic*}]
-\item \emph{A spectral-sufficiency theorem} (Thm.~\ref{thm:suff}). Under
-the theorem's stationary Gaussian assumptions, the distribution of depth, and of every other positive-affine-invariant
-score, is determined by spectral shape. The theorem explains the red-noise
-confusion, suggests that phase-randomized surrogates may have little power when their depth distribution approximates the input's, and shows that
-any null hypothesis for such a score must be stated in terms of the spectrum.
+\item \emph{Spectral sufficiency} (Thm.~\ref{thm:suff}). In the stated stationary Gaussian model, normalized spectral shape determines the law of any exactly positive-affine-invariant score. Fixed safeguards limit application to implemented depth. The result motivates spectral comparisons. It does not predict depth rankings or validate phase surrogates.
 \item \emph{An operational definition of resonance and a simulation-evaluated test.}
-Resonance is defined operationally by rejection of a stationary Gaussian monotone-spectrum null at a specified level; rejection alone does not identify a physical spectral line. Monotone
+Resonance is defined operationally by a prespecified test of a stationary Gaussian monotone-spectrum null at a nominal threshold; rejection alone does not identify a physical spectral line. Monotone
 spectra are the null class we adopt for memory without rhythm; the class is a
 modeling choice, not a property of every process with memory. The spectral-excess test $\Lambda$ and
 a calibrated depth score $D^*$ are evaluated on 16 simulated families
@@ -213,8 +209,7 @@ past improves prediction of a target beyond the target's own past
 association \cite{bartlett}. Prewhitening, i.e., cross-correlating innovations,
 is the classical remedy \cite{boxjenkins,haugh}. Modern causal discovery
 conditions on autocorrelation and on confounders explicitly \cite{pcmci}.
-Family-wise error across many edges and lags is controlled by max-statistic
-resampling \cite{westfall}. Phase synchronization generalizes lead--lag
+Under a suitable joint null and valid resampling scheme, a max statistic can control family-wise error across edges and lags \cite{westfall}. Phase synchronization generalizes lead--lag
 coupling to $n{:}m$ frequency ratios \cite{rosenblum}.
 
 \textit{Temporal diagnostics in condition monitoring.}
@@ -276,11 +271,11 @@ trace, DRR selects a target frequency $\hat f_0$, a supplied positive resonance 
 \begin{equation}\label{eq:depth}
 D=\operatorname{clip}_{[0,1]}\bigl(0.35\,S+0.25\,P+0.25\,C+0.15\,A\bigr).
 \end{equation}
-Here $S$ is the Welch power in the bin nearest $\hat f_0$ and its immediate neighbors (the neighborhood may include the zero-frequency bin), divided by total positive-frequency power, with a low-power guard. $P$
+Here $S$ is the clipped ratio formed from the Welch power in the bin nearest $\hat f_0$ and its immediate neighbors (the neighborhood may include the zero-frequency bin), divided by total positive-frequency power, with a low-power guard. $P$
 is the mean of $\exp\{-[(\hat f^{(k)}-\hat f_0)/\delta]^2\}$ over nonoverlapping sub-windows of the supplied record
-$k$, with $\delta$ one bin of the sub-window spectrum. For $N\ge w$ finite samples, the segment length is $\min(w,\max(32,\lfloor N/4\rfloor))$; $S,C,A$ use the final $w$ samples. $C=\bigl|\overline{\exp\{i(\theta_t-2\pi \hat f_0 t)\}}\bigr|$,
+$k$, with $\delta$ one bin of the sub-window spectrum. For $N\ge w$ finite samples, the segment length is $\min(w,\max(32,\lfloor N/4\rfloor))$; $S,C,A$ use the final $w$ samples. For the demeaned final window, $C=\bigl|\overline{\exp\{i(\theta_t-2\pi \hat f_0 t)\}}\bigr|$,
 where $\theta_t$ is the Hilbert phase \cite{gabor} and the bar denotes a time
-average. $A=\operatorname{clip}_{[0,1]}\bigl(1-\sd(a_t)/\bar a\bigr)$, where $a_t$ is the Hilbert envelope. The
+average. $A=\operatorname{clip}_{[0,1]}\bigl(1-\sd(a_t)/\bar a\bigr)$, where $a_t$ is the Hilbert envelope, $\sd$ uses divisor $w$, and $A=0$ if $\bar a$ is at most machine epsilon. The
 current composite corrects two defects of an earlier implementation. First,
 $\delta$ was floored at 0.5 in the caller's units, so monthly or 1\,Hz series
 always looked persistent. Second, an unrefined $\hat f_0$ made $C$ depend on the
@@ -301,8 +296,7 @@ The adjusted $p$-value is
 \begin{equation}\label{eq:padj}
 \padj_{ij}=\frac{1+\#\{b\le B: M^{(b)}\ge R_{ij}\}}{B+1}.
 \end{equation}
-A heuristic gate ($R_{ij}>\mu+\sigma$ of the score matrix) preselects
-candidates. It can hide edges but cannot add them. The package also offers a
+A strict gate at the score matrix mean plus population standard deviation (including the zero diagonal) can only remove edges from the adjusted rejection set. For two variables it retains only the larger of unequal scores and neither score in a tie, in exact arithmetic. The package also offers a
 phase-randomization null, which keeps each series' periodogram and draws new
 phases \cite{theiler}. Fig.~\ref{fig:pipeline} shows the v3 pipeline built from
 these operators.
@@ -318,7 +312,7 @@ these operators.
 output enters an evidence ledger with a machine-readable claim status before
 any interpretation, and nothing crosses the review boundary without
 independent validation. The bound FWER${}\le\alpha$ is the guarantee of
-Prop.~\ref{prop:exact} only under the complete null of mutually independent, circularly stationary coordinates; the implemented test's
+Prop.~\ref{prop:exact} only under the complete null of mutually independent, circularly stationary coordinates with the independent uniform group draws specified there; the implemented test's
 calibration is measured in Sections~\ref{sec:calroot} and~\ref{sec:nulls}.}
 \label{fig:pipeline}
 \end{figure}
@@ -327,8 +321,8 @@ calibration is measured in Sections~\ref{sec:calroot} and~\ref{sec:nulls}.}
 
 \subsection{Validity of the circular-shift max-statistic test}
 
-\begin{proposition}[Exactness under circular stationarity]\label{prop:exact}
-Suppose that under $H_0$ the $n$ coordinate processes are mutually independent
+\begin{proposition}[Complete-null control under uniform group rotations]\label{prop:exact}
+Let $n\ge2$, $B\ge1$, with measurable scores defined on every rotation (assign zero to undefined correlations). Suppose that under $H_0$ the $n$ coordinate processes are mutually independent
 and each is circularly stationary on $\mathbb{Z}_T$, i.e., its law is invariant
 under cyclic rotation. Let $G=\mathbb{Z}_T^n$ act by independent rotations of
 the columns. Let $g_1,\dots,g_B$ be drawn i.i.d.\ uniformly from $G$ independently of $X$, and set
@@ -337,9 +331,7 @@ every $\alpha\in(0,1)$.
 \end{proposition}
 \begin{proof}
 Under $H_0$ the law of $X$ equals the law of $gX$ for every $g\in G$, because
-independent columns rotated independently keep their joint law. For any
-statistic, the Monte Carlo $p$-value
-$(1+\#\{b:M(g_bX)\ge M(X)\})/(B+1)$ is then valid \cite{hemerik,lehmann}. If
+independent columns rotated independently keep their joint law. Introduce an independent uniform $g_0$ and replace $X$ by $g_0 X$ in the observed and simulated statistics without changing their joint law. Conditional on $X$, the transformations $g_0,g_1g_0,\ldots,g_Bg_0$ are independent uniform draws. Thus the maxima are exchangeable. At most $k$ of $B+1$ inclusive upper ranks can be at most $k$, even with ties. Taking $k=\lfloor\alpha(B+1)\rfloor$ gives a valid Monte Carlo $p$-value $(1+\#\{b:M(g_bX)\ge M(X)\})/(B+1)$ \cite{hemerik,lehmann}. If
 some $\padj_{ij}\le\alpha$, then, because $R_{ij}\le M(X)$,
 $\#\{b:M^{(b)}\ge M(X)\}\le\#\{b:M^{(b)}\ge R_{ij}\}$, so the $p$-value of $M$
 is also $\le\alpha$. Hence the family-wise error is at most $\alpha$.
@@ -353,9 +345,7 @@ empirical estimate reported with a Wilson interval. The implementation departs
 from Prop.~\ref{prop:exact} as follows. Even a stationary series need not be
 circularly stationary, so rotation can create a seam. The implementation fixes the
 first series at offset zero and draws the remaining offsets uniformly subject to
-pairwise circular separations greater than $L$. The constrained set is not the
-full group used in the proposition, so the implemented test's calibration must
-be assessed separately. The v3 operator also uses estimated innovations, which
+pairwise circular separations greater than $L$. Anchoring alone permits uniform draws from a subgroup. The separation constraint excludes the identity. For example, independently rotate $(0,1,3,7)$ and $(0,2,5,11)$ uniformly on four sites. At $L=1$ the sole surrogate offset pair is $(0,2)$. The 16 alignments form eight pairs under this shift. Direct evaluation of Eq.~\eqref{eq:root} gives unequal maxima within each pair and unequal directed scores at each alignment. With $B=99$ and $\alpha=.05$ the gated test rejects exactly the larger maximum in each pair, giving $8/16$ under this complete null. This example gives no rate estimate for longer records. The v3 operator also uses estimated innovations, which
 need not be circularly stationary. In this size study, v2's observed family-wise error is
 0.040--0.062 across AR(1)
 coefficients 0--0.97 (Table~\ref{tab:size}). Section~\ref{sec:nulls} shows
@@ -387,12 +377,10 @@ $f/\!\int f$, and $D(x)=D(\sigma z+\mu\mathbf{1})=D(z)$.
 \end{proof}
 
 \begin{corollary}\label{cor:suff}
-(a) For any score satisfying the theorem's exact invariance assumption, stationary Gaussian processes meeting its other assumptions and having proportional spectra give identically distributed scores. This applies to phase coherence $C$ when it satisfies those conditions; normalized spectral shape is more general than a single bandwidth summary. Fixed safeguards in the implementation prevent an unconditional application.  (b) Fourier surrogates preserve the periodogram and
-randomize phases \cite{theiler}. For stationary Gaussian input they may approximate
-the input's law under suitable approximation conditions; finite-sample agreement is not guaranteed. A depth comparison against such surrogates may have little power when their depth distribution closely matches the input's.
-The repository reports a depth change of about 0.005 under phase randomization \cite{drr}. Its demonstration uses a deterministic sinusoidal mean plus Gaussian noise, outside the theorem's constant-mean stationary Gaussian assumptions; the observed change alone does not establish surrogate validity. (c) Under the theorem's assumptions, a null hypothesis about the distribution of depth defines
-a set of normalized spectra, not necessarily a unique shape.
+(a) Under the theorem's hypotheses, proportional spectra give identically distributed scores. This applies to $C$ when frequency selection and preprocessing preserve exact invariance. (b) Within this model, a restriction on the score law pulls back to a set of normalized spectra. The set need not be a singleton.
 \end{corollary}
+
+\textit{Separate numerical observation.} Fourier surrogates preserve the periodogram and randomize interior phases \cite{theiler}. Finite-sample validity requires a separate argument. The repository's depth change of about 0.005 \cite{drr} concerns a deterministic sinusoidal mean plus Gaussian noise, outside the theorem's constant-mean model. A small change in one pair does not establish low power.
 
 Thm.~\ref{thm:suff} turns a vague notion (``persistent modal structure'') into
 a sharp question: which spectra count as having no rhythm? The answer is a
@@ -400,41 +388,30 @@ choice of null model, not a fact about memory. The monotone class contains white
 noise, which has no memory, and many processes that do: stationary Gaussian AR(1) with $0\leq\phi<1$, and
 independent sums of such processes and Gaussian white noise. Not all do: an AR(2) process with complex roots can have memory and an interior spectral peak, but complex roots alone do not guarantee an interior peak. We adopt the monotone class as the null for
 ``memory without rhythm'' because it contains the red-noise backgrounds that
-cause the false alarms documented here, and it excludes interior maxima, the
+cause the false alarms documented here, and it excludes strict interior peaks in a monotone representative, the
 feature that a rhythm adds. A different null class, such as AR($p$) of bounded
 order, would define a different notion of resonance.
 
 \begin{definition}[Resonance, v3]\label{def:res}
-A trace exhibits a resonance at level $\alpha$ if a level-$\alpha$ test rejects
-$H_{\mathrm{mono}}$: the trace is a stationary Gaussian process with a monotone
-spectral density.
+For a prespecified test and nominal threshold $\alpha$, flag a trace when $p\le\alpha$ against $H_{\mathrm{mono}}$, the class of stationary Gaussian processes with a spectral density admitting a non-increasing or non-decreasing representative on $[0,\pi]$. Calibration of the fitted procedure is assessed by simulation. We have no uniform level bound for this class.
 \end{definition}
 
-\textit{Spectral-excess statistic.} Let $I_k$ be the periodogram of the demeaned
-trace at interior Fourier bins $k=1,\dots,\lfloor T/2\rfloor-1$. Let $m_k$ be
-the $L^2$ isotonic projection of $\log I_k$ onto non-increasing or
-non-decreasing sequences, whichever fits better. Set
+\textit{Spectral-excess statistic.} The reconstruction uses $I_k=|\mathrm{FFT}(x-\bar x)_k|^2/T$ for $k=1,\dots,\lfloor T/2\rfloor-1$. This convention drops the highest positive bin for odd $T$ as well. Let $m_k$ be the $L^2$ isotonic projection of $\log\max(I_k,10^{-300})$ onto non-increasing or
+non-decreasing sequences, whichever fits better (ties favor non-increasing). Set
 $\hat S_k=\exp(m_k+\gamma_E)$, where Euler's constant $\gamma_E$ corrects the
 mean of the log of an Exp(1) ordinate. Then
 \begin{equation}\label{eq:lambda}
 \Lambda=\max_k I_k/\hat S_k,
 \end{equation}
-and $p$ is computed from $B$ Gaussian surrogates with spectrum $\hat S$, each
-refitted, so the null includes the fitting step. Fitting on the log scale
-bounds the pull a single line exerts on its own null. A line 25 times the local
+and $p$ is the plus-one upper-tail fraction from $B$ refitted Gaussian surrogates. At retained bins their independent Fourier coefficients are $\sqrt{T\hat S_k/2}(U_k+iV_k)$ with independent standard normal components. The remaining real-FFT bins are zero. Thus surrogate ordinates divided by their generating means are exponential with mean one. This is an approximation for general finite stationary records. Refitting does not ensure exchangeability with the observation. A log transform compresses but does not bound a line's influence. A line 25 times the local
 continuum moves one log-ordinate by about $\ln 25\approx3.2$, against a noise
 standard deviation of $\pi/\sqrt6\approx1.28$.
 
-\textit{Calibrated depth.} We also report $D^*$, the depth $p$-value and
-$z$-score against a fitted null. We use two nulls: the AR(1) process matched to
-the sample lag-1 autocorrelation, which is Burg's maximum-entropy process
-\cite{burg}, and a Gaussian process with the isotonic periodogram fit (the
-linear-scale analog of $\hat S$). $D^*$ keeps depth's descriptive meaning and
-gives it a reference frame. $\Lambda$ is the test.
+\textit{Calibrated depth.} The reconstruction reports $D^*$ as an upper-tail Monte Carlo $p$-value for observed depth against either of two fitted references. The AR(1) reference uses unit innovation variance and a demeaned lag-one cross-product sum divided by total centered sum of squares, clipped to $[-0.99,0.99]$ for nonconstant records. The Gaussian maximum-entropy characterization concerns fixed feasible variance and lag-one covariance \cite{burg}. The other reference uses the linear-scale isotonic periodogram fit floored at $10^{-300}$. Neither implementation returns a depth $z$-score.
 
 \subsection{Why lagged correlation reverses leads}
 
-Consider the design of the repository's calibration study. The source is a
+Consider the design of the repository's calibration study. Take stationary solutions, $|\phi|<1$, $|c|\le1$, $d\ge1$ integral, and independent i.i.d.\ standard normal innovation streams. The source is a
 unit-variance AR(1), $x_t=\phi x_{t-1}+\sqrt{1-\phi^2}\,\varepsilon_t$, with
 i.i.d.\ standard normal $\varepsilon$. The target is $y_t=c\,x_{t-d}+s\,u_t$,
 where $s=\sqrt{1-c^2}$ and $u$ is an independent unit-variance AR(1) with the
@@ -449,26 +426,24 @@ direction, and
 in the reverse direction. (ii) \emph{Prewhitened.} $y$ is itself AR(1) with
 coefficient $\phi$ and innovation $\sqrt{1-\phi^2}\,(c\,\varepsilon_{t-d}+s\,\eta_t)$.
 The innovation cross-correlation is therefore $c\cdot\ind\{\ell=d\}$ in the
-forward direction and 0 in reverse at every $\ell\ge1$. (iii) \emph{Null
-width.} For independent series,
-$\sd(\hat\rho)\approx\sqrt{(1+\phi^2)/[T(1-\phi^2)]}$ on raw series
-\cite{bartlett} and $1/\sqrt T$ on innovations. In this model, prewhitening scales the approximate null-standardized signal of the true edge by $\kappa(\phi)=\sqrt{(1+\phi^2)/(1-\phi^2)}$. This ratio alone is not a power result.
+forward direction and 0 in reverse at every $\ell\ge1$.
 \end{proposition}
 \begin{proof}
 (i) Covariances follow from $\cov(x_s,x_t)=\phi^{|s-t|}$ and independence of
 $u$. (ii) $y_t-\phi y_{t-1}=c(x_{t-d}-\phi x_{t-d-1})+s(u_t-\phi u_{t-1})$, which
-is an innovation sequence of variance $1-\phi^2$. (iii) is Bartlett's formula
-$\operatorname{var}\hat\rho\approx T^{-1}\sum_h\rho_{xx}(h)\rho_{yy}(h)$.
+is an innovation sequence of variance $1-\phi^2$. For nonzero coupling the shared shock occurs at forward lag $d$.
 \end{proof}
+
+\textit{Fixed-lag approximation.} For independent AR(1) channels with fixed $|\phi|<1$, fixed lag and large $T$, Bartlett's variance approximation \cite{bartlett} gives
+\[
+\operatorname{var}(\hat\rho)\approx\frac{1+2\sum_{h\ge1}\phi^{2h}}{T}=\frac{1+\phi^2}{T(1-\phi^2)}.
+\]
+For true innovations the corresponding leading variance is $1/T$. The approximate null-standardized signal multiplier is $\kappa(\phi)=\sqrt{(1+\phi^2)/(1-\phi^2)}$. This is neither a max-statistic variance nor a power calculation.
 
 More generally, if $x$'s AR innovation at $t$ has conditional mean zero given the joint past of $x$ and $y$, it is uncorrelated with any suitably integrable function of past $y$; the reverse lead then vanishes in population. A correct marginal AR and no explicit feedback term alone do not establish this joint-past  condition.
 Table~\ref{tab:prop2} compares selected predictions of Prop.~\ref{prop:rev} against
 $4\times10^5$-sample simulations and against the Monte Carlo study. For
-narrowband sources the raw failure is worse. A stochastic oscillator has
-$\rho_{xx}(h)\approx r^h\cos(2\pi f_0h)$, so the forward lags $d\pm1$ nearly tie
-with the true lag $d$, and raw rooting localizes the lag poorly
-(Table~\ref{tab:memory}). Long memory is a harder case: fGn has no finite AR
-representation, so a finite-order prewhitening filter can only approximate its
+the simulated AR(2) source with pole radius $r$ and angle $\omega=2\pi f_0$, the Yule--Walker equation gives $\rho_{xx}(1)=2r\cos\omega/(1+r^2)$. At $r=.95$ and $f_0=1/16$ this is about .923, making adjacent population correlations close to the value at $d$ in this delayed-copy design. Raw localization was poor in this simulation (Table~\ref{tab:memory}). For long-memory fGn ($1/2<H<1$) there is no finite stationary AR representation, so a finite-order prewhitening filter can only approximate its
 innovations. Section~\ref{sec:nulls} measures the raw operator under fGn. The
 prewhitened operator has not yet been tested there.
 
@@ -481,7 +456,7 @@ simulation. $z$ denotes an approximate null-standardized signal of the true edge
 \toprule
  & $\phi=0.5$ & $\phi=0.9$ & $\phi=0.97$\\
 \midrule
-Reverse corr.\ $c\phi^3$, predicted & 0.037 & 0.219 & 0.274\\
+Reverse corr.\ $c\phi^3$, predicted & 0.0375 & 0.219 & 0.274\\
 \quad simulated ($T=4\times10^5$) & 0.038 & 0.228$^{\dagger}$ & 0.276\\
 Prewhitened reverse corr., predicted & 0 & 0 & 0\\
 \quad simulated & $-0.000$ & 0.002 & $-0.000$\\
@@ -506,7 +481,7 @@ $p\le10$ chosen by AIC \cite{akaike}. Three procedures see identical data: (1)
 v2 rooting on raw series; (2) v3 prewhitened rooting, which is the same test on
 innovations; and (3) a pairwise Granger F-test with AIC-chosen own lags, source
 lags 1--4, and Bonferroni correction over ordered pairs. Granger's reported lag
-is the source lag with the largest coefficient. That rule is ours, not part of
+is the source lag with the largest absolute coefficient in the reconstruction. That rule is ours, not part of
 the test, so we score Granger on edge detection at any lag. Intervals are
 Wilson 95\% intervals \cite{wilson}.
 
@@ -571,10 +546,7 @@ it in none. On coupled stochastic oscillators, v2 finds the edge at any lag in
 only 30.3\% of systems and at the true lag in 15.3\%. v3 finds it at the true
 lag in all 300.
 
-\textit{Against Granger.} In this linear-Gaussian design, prewhitened rooting
-and the Granger F-test detect edges equally well: power at $\phi=0.9$ is 0.207
-vs.\ 0.197 at $c=0.1$ and 0.890 vs.\ 0.883 at $c=0.2$. This is expected, since
-both condition on the target's own past. What rooting adds is a
+\textit{Against Granger.} In this design observed detection rates were close. At $\phi=0.9$ they were 0.207 vs.\ 0.197 at $c=0.1$ and 0.890 vs.\ 0.883 at $c=0.2$. Channel-wise residual correlation and a nested regression test use the target's past in different ways. Rooting adds a
 resampling-based test across all edges and lags. The proposition's idealized complete-null family-wise bound assumes mutually independent, circularly stationary coordinates. Rooting also reports a
 localized lag. We do not claim that DRR outperforms Granger. The claim is
 narrower: the v2 lead--lag operator was the wrong estimator under memory, and
@@ -588,8 +560,7 @@ v3 has similar observed performance to the benchmark in this design.
   \includegraphics[page=5,trim=40 580 46 46,clip,width=\textwidth]{\src}%
 }
 \caption{Rooting under memory. (a) The v2 test loses the true edge as memory
-grows; prewhitening and Granger do not. (b) The v2 reverse-edge artifact follows
-Eq.~\eqref{eq:rev}; prewhitening removes it. (c) At $\phi=0.9$, v3 and Granger
+grows. (b) Eq.~\eqref{eq:rev} predicts a population correlation. The plotted reverse detection rates fell after prewhitening. (c) At $\phi=0.9$, v3 and Granger
 have similar observed power (0.890 vs.\ 0.883 at $c=0.2$). The v2 test detects a
 0.5 coupling in 91\% of systems but also reports the reverse edge in 51\%. Bars:
 Wilson 95\% intervals; 300 systems per point.}
@@ -659,8 +630,7 @@ Section~\ref{sec:recon} reruns every cell.}
 \end{tabular}
 \end{table}
 
-\textit{Size.} The fixed cutoff illustrates Thm.~\ref{thm:suff} in its most
-practical form: it flags 44\% of AR(0.5) series and 99.7\% of AR(0.97) series
+\textit{Size.} In this simulation the fixed cutoff flags 44\% of AR(0.5) series and 99.7\% of AR(0.97) series
 (Table~\ref{tab:res}). The AR(1)-calibrated $D^*$ has near-nominal rejection rates on the tested AR(1)
 processes (0.050--0.063) but is not robust. When white measurement noise is
 added to AR(0.9), a monotone process that is not AR(1), the lag-1 fit
@@ -675,9 +645,7 @@ AR(0.9) background, both $D^*$ variants are nearly blind (0.015--0.030 at
 $-9.0$\,dB). One possible explanation is structural. Depth scores the global Welch maximum,
 which under red noise may lie near zero frequency; a line at 0.0625 need not be the depth target. $\Lambda$ detects the same line in 80\% of series and every line at
 $-5.5$\,dB or stronger, and it locates it within one bin in 99\% of its
-rejections. This is the second practical consequence of Thm.~\ref{thm:suff}:
-since the distribution of depth is a functional of the spectrum, test the
-spectrum directly.
+rejections. These simulation results motivate testing spectral excess directly.
 
 \textit{A limit worth stating.} Stochastic oscillators with broad peaks ($r=0.8$
 and 0.9) are rejected at close to the nominal rate by $\Lambda$ (0.055, 0.070). A
@@ -703,8 +671,7 @@ random-stream conventions stated there. It also fixes how every
 value is compared and states 12 findings (F1--F12) with a decision rule each. A
 no-tuning rule forbids changing an operator after seeing results. Three
 details the protocol did not state are described in the amendments log: random-stream order within a resonance family and in the QBO spectral tests, and the QBO-band ratio. The log states that an uncommitted reconstruction operator and runner were lost and rewritten from the protocol, and that these clarifications did not change any registered choice and were recorded before the full run. The log also describes a reduced smoke run before the full run.
-Each published rate is compared with its rebuilt rate by a two-sided Fisher exact
-test, with Holm correction across all 123 rates. Long-run correlations must agree
+For each published rate the reconstruction infers a count by rounding the rate times the trial count. It uses two-sided Fisher exact comparisons and Holm correction across 123 rates. Where streams overlap, independent-sample calibration is uncertain. We report these as protocol diagnostics. Long-run correlations must agree
 within 0.01. The QBO values must agree under stated rounding and side-of-0.05
 rules.
 
@@ -741,8 +708,7 @@ Raw reverse corr., $\phi=0.9$ (Prop.~\ref{prop:rev}: .219) & .228 & .218\\
 \textit{What did not reproduce exactly.} One registered comparison failed its
 rule. The long-run raw reverse correlation at $\phi=0.9$ is 0.2177 in the
 reconstruction, against 0.228 in Table~\ref{tab:prop2}. Proposition~\ref{prop:rev}
-predicts 0.219, so the published value, not the theory, is the one off, by about
-two sampling standard deviations. The other five long-run values agree. Two
+predicts 0.2187. The absolute difference between the reported runs exceeds 0.01. The other five long-run values meet the tolerance. Two
 Monte Carlo cells came closest to failing (raw $p=0.022$--$0.023$, Holm $p=1.0$): isotonic
 $D^*$ on the $-5.5$\,dB line in AR(0.9) (.070 published, .145 rebuilt) and
 AR(1) $D^*$ on the $-3.0$\,dB line (.120 vs.\ .210). Neither changes a
@@ -752,7 +718,7 @@ conclusion: in both cells $\Lambda$ rejects every series, published and rebuilt.
 largest ratio sometimes fell on the last interior Fourier bin. In 1{,}000 white
 and 1{,}000 AR(0.9) series of length 512 (seed 20261125), the argmax landed there
 16 and 28 times, against about 4 expected if every bin were equally likely. This
-was not a registered finding and does not affect the size of $\Lambda$. It does
+was not a registered finding and does not establish whether endpoint behavior affects the size of $\Lambda$. It does
 bear on the QBO (Section~\ref{sec:external}).
 
 \section{Where the Implemented Test Stays Calibrated}\label{sec:nulls}
@@ -773,9 +739,7 @@ hypotheses and a decision rule before the run. A null is \emph{controlled} on a
 process if the Wilson lower bound of its family-wise error is at most $\alpha$,
 and \emph{inflated} if that bound exceeds $\alpha$. It compares three nulls on
 three independent channels, with 400 trials per cell (Fig.~\ref{fig:depnoise}).
-Each null assumes something different. The circular shift assumes
-stationarity. Phase randomization assumes a stationary linear Gaussian process.
-Permutation assumes serial independence.
+Circular shifts use stationarity as a working approximation. Proposition~\ref{prop:exact} requires circular invariance and the specified uniform draws. Fourier phase resampling requires appropriate conditional phase symmetry for exactness. Permutation requires exchangeability under the permutations used. Here the control screen records whether inflation was detected.
 
 All six hypotheses were supported. The circular-shift null measured
 0.048--0.060 on fGn with $H\in\{0.5,0.7,0.85,0.95\}$ and 0.055 on GARCH(1,1)
@@ -831,10 +795,10 @@ walks, which are not stationary. Data: committed artifact
 \label{fig:depnoise}
 \end{figure}
 
-Long memory costs power, as Prop.~\ref{prop:rev} predicts. With a 0.3 coupling
+In this fGn experiment, exact recovery fell with increasing memory. With a 0.3 coupling
 at lag 2 in fGn channels, circular-shift rooting recovered the true edge at its
 true lag in 1.000, 0.990, 0.850, and 0.500 of 200 systems as $H$ rose from 0.5 to
-0.95. Reverse edges rose from 0.000 to 0.105. This is the same reverse-lead
+0.95. Reverse edges rose from 0.000 to 0.105. This resembles the reverse-lead
 artifact as under AR(1) memory, now under power-law memory.
 
 \subsection{Coherent oscillators and shared nonstationarity}
@@ -862,8 +826,7 @@ Random walks & \textbf{.188} & .000 & .000 & 1.000\\
 Shared 6--8\,Hz sweep & \textbf{.098} & \textbf{.077} & \textbf{.107} & .885\\
 \bottomrule
 \multicolumn{5}{p{0.95\columnwidth}}{\scriptsize ``Phase'': the experimental
-$n{:}m$ phase-synchrony test, which uses an exact shift null corrected by a
-linear phase ramp. ``No seam'': the same test without the ramp. Source:
+$n{:}m$ phase-synchrony test with a linear ramp and all shifts. Exactness follows under cyclic invariance of the adjusted increments under independence for a fixed ratio. The ablation omits the ramp. Source:
 \code{resonance\_math\_benchmark.json}.}
 \end{tabular}
 \end{table}
@@ -893,7 +856,7 @@ per case, three channels) compared v2 rooting under both nulls with
 max-over-lags raw correlation and AR(1)-residual correlation. Both baselines use
 thresholds calibrated on 399 separate white-noise trials. It is a fixed
 exploratory benchmark, not a registered confirmatory study. Three findings bear
-on this paper. First, raw correlation is unusable under long memory: its
+on this paper. First, raw correlation with this threshold had high false-alarm rates: its
 white-noise threshold produced false alarms in 0.595 of fGn trials at $H=0.85$
 and 0.900 at $H=0.95$. Second, residualizing helps power: at $H=0.95$ and
 $c=0.3$, AR(1)-residual correlation found the injected edge in 1.000 of trials
@@ -981,7 +944,7 @@ stratospheric wind and does not bear on DRR in any other domain.
 }
 \caption{QBO exploratory checks. (a) The two levels with the preregistered
 disruption windows. (b) Raw levels are almost perfectly correlated across a wide
-band of lags, as Prop.~\ref{prop:rev} predicts for narrowband signals. Prewhitened
+band of lags in these data. Prewhitened
 innovations concentrate the association at lags 0 to 2 months.}
 \label{fig:qbo}
 \end{figure*}
@@ -1000,8 +963,7 @@ shear zones descend, so 30\,hPa should lead 50\,hPa \cite{baldwin}.
 and v3 reports it at lag 1 month ($\padj=0.002$). Neither is clean. The reverse
 direction also passes the surrogate test in both: $\padj=0.008$ for v2 at lag 10,
 and 0.027 for v3 at lag 1. It is excluded only by the heuristic candidate gate.
-With two variables, that gate can decide an edge that the calibrated test does
-not. We therefore recommend reporting every surrogate-tested edge and retiring
+With two variables the strict gate discards the weaker direction even if both adjusted $p$-values pass. We therefore recommend reporting every surrogate-tested edge and retiring
 the gate. The residual reverse association in v3 is plausible given monthly
 averaging of a process that descends about 1\,km per month, and it may reflect
 contemporaneous forcing. We do not interpret it further. Monthly QBO levels are
@@ -1013,12 +975,12 @@ the v2 reverse edge as evidence.
 of each level's variance. Yet $D^*$ does not reject its nulls ($p=0.81$ and
 0.73 under AR(1); 0.29 and 0.20 under isotonic). Monthly sampling of a 28-month
 cycle gives lag-1 autocorrelations of 0.95 (30\,hPa) and 0.94 (50\,hPa), and the
-matched red null reproduces the depth. $\Lambda$ rejects $H_{\mathrm{mono}}$ at
+observed depth is unexceptional under these fitted references. At nominal .05, $\Lambda$ flags departures from $H_{\mathrm{mono}}$ at
 both levels ($p=0.016$ at 50\,hPa; $p=0.008$ at 30\,hPa, 999 surrogates). At
 50\,hPa the line sits at 27.2 months, the QBO. At 30\,hPa the QBO line (ratio
 10.0) is second to a line at 2.0 months, next to the Nyquist frequency (ratio
-16.7). That line is the last interior Fourier bin, where the reconstruction
-found $\Lambda$'s maximum more often than chance would put it
+16.7). That peak is at the last retained Fourier bin, where the reconstruction
+found $\Lambda$'s maximum more often than a uniform-bin reference would predict
 (Section~\ref{sec:recon}). It may be an artifact of the estimator rather than a
 feature of the data; this is exploratory and untested. $\Lambda$ tests the stationary Gaussian monotone-spectrum null, not the existence of a physical
 line; interpreting a peak requires further review.
@@ -1231,12 +1193,9 @@ repository now limits such claims in three further ways.
 \textit{Power.} From the residual volatility in the historical replay, the
 60-month industry record has about 11\% power if true alpha is 2\% a year. Its
 80\% power over five years needs a net information ratio of about 1.11. A
-null result from that record will be uninformative, and a significant one is
-unlikely.
+These one-sided normal approximations assume historical residual volatility persists and standard error scales with inverse square root of time. Non-rejection would give limited evidence against a 2\% annual effect.
 
-\textit{Loss bounds.} The perpetual-futures forward test uses a betting
-e-process, which is valid only if every daily net return has a guaranteed lower
-bound. The book's 25\% daily loss limit is assumed, not enforced. On a
+\textit{Loss bounds.} The registered linear betting construction requires predictable nonnegative stakes, nonnegative factors under a justified support bound, and the conditional no-positive-mean null. The book's 25\% daily loss limit is assumed, not enforced. On a
 constructed zero-mean law with rare crashes, the original statistic crossed its
 evidence threshold on 870 of 2,000 five-year paths (43.5\%), against a nominal
 bound of 5\%. The grader now reports crossings as diagnostics only and
@@ -1267,7 +1226,7 @@ none of these results is a record of executed trades.
 DRR separates three layers: the operator core, a validation substrate, and
 domain adapters. Claims are typed by evidence class:
 \begin{itemize}
-\item \emph{Specification}: the code does what the definition says (property
+\item \emph{Specification}: agreement with the definition on tested cases (property
 tests, and a JavaScript port checked against Python to $10^{-9}$).
 \item \emph{Calibration}: error rates on systems with a known truth
 (Sections~\ref{sec:calroot}--\ref{sec:nulls}).
@@ -1288,13 +1247,14 @@ lists the current entries that this paper relies on.
 \toprule
 Claim & Class & Status\\
 \midrule
-Thm.~\ref{thm:suff}, Props.~\ref{prop:exact}--\ref{prop:rev} & proof & proven\\
-v2 rooting FWER on stationary AR, fGn ($H\le0.85$), GARCH & sim. & supported\\
-v2 rooting FWER at fGn $H=0.95$ & sim. & borderline (two studies)\\
+Thm.~\ref{thm:suff}, Prop.~\ref{prop:exact}, Prop.~\ref{prop:rev}(i)--(ii) & proof & conditional\\
+Fixed-lag null width & theory & asymptotic\\
+v2 rooting FWER on tested AR, fGn, GARCH settings & sim. & mixed at high memory\\
+v2 rooting FWER at fGn $H=0.95$ & sim. & mixed across studies\\
 v2 rooting on coherent oscillators, trends, random walks & sim. & not controlled\\
 v3 prewhitened rooting: size and exact-lag recovery & sim. & supported; reconstructed\\
 $\Lambda$: size and power on 16 families & sim. & supported; reconstructed\\
-v3 findings F1--F12 under an new reconstruction & sim. & 12 reported; see text\\
+v3 findings F1--F12 under a new reconstruction & sim. & 12 reported; see text\\
 Phase test: 1:2 and 2:3 coupling & sim. & supported (8 of 9 hyp.)\\
 Phase test: 1:1 non-inferiority to rooting & sim. & not supported\\
 DRR-Mellin recovery superiority & sim. & partially supported\\
@@ -1337,21 +1297,15 @@ intended use.
 score, with performance and limitations documented in the studied settings.
 Rooting is a lag-localized lead--lag screen. Its family-wise error is
 bounded under the complete null and the idealized conditions of Prop.~\ref{prop:exact}, and its
-measured family-wise error is near nominal on the stationary processes tested,
-with short or moderately long memory and heavy-tailed volatility. In the studied linear settings, rooting's power was comparable to Granger's. $\Lambda$ tests the stationary Gaussian monotone-spectrum null; its calibration was evaluated in simulated settings. Rejection does not by itself identify a physical spectral line. Depth,
+measured family-wise error varied by study. In a separate raw lagged-correlation comparison (DRR-WR-001 \cite{drr}), 29 of 400 independent AR(1) trials at $\phi=.97$ and 34 of 400 fGn trials at $H=.90$ produced an edge. Both Wilson lower bounds exceed .05. In the studied linear settings, rooting's observed power was comparable to Granger's. $\Lambda$ targets the stationary Gaussian monotone-spectrum null. Its calibration was evaluated in simulated settings. Rejection alone does not identify a physical spectral line. Depth,
 reported as $D^*$, says how rhythmic a trace is relative to memory, not whether
 it is. The pieces are standard: surrogates, red-noise nulls, isotonic regression,
-and prewhitening. What is new is the theorem that ties the distribution of depth to
-the spectrum and the resulting redefinition of resonance. Also new is the explicit composition of
-these pieces under one ledger in which failures are first-class results.
+and prewhitening. We apply Gaussian standardization to exactly invariant scores and propose a working spectral definition of resonance. The evidence ledger records the limitations and failures of these procedures.
 
-\textit{What it is not.} Rooting is pairwise. On held-out 1:1 couplings without delay at 250 Hz, rooting named the true direction in only 40.5--51.8\% of detections, versus 86--95\% at 100 Hz in development. A common driver of two channels
-creates edges that no pairwise method can reject. In the breakdown study, a
+\textit{What it is not.} Rooting is pairwise. On held-out 1:1 couplings without delay at 250 Hz, rooting named the true direction in only 40.5--51.8\% of detections, versus 86--95\% at 100 Hz in development. A common driver
+can induce lead--lag associations without direct coupling. In the breakdown study, a
 common driver triggered DRR alarms in 62.5\% of replicates. Conditioning sets as
-in PCMCI \cite{pcmci} are the natural next step. The rooting null is not valid
-for near-deterministic oscillators that share a frequency, for shared trends, or
-for integrated series. Each of these needs a seam correction, detrending, or
-differencing chosen and justified by the analyst. The implemented circular-shift sampler retains constrained offsets and a wrap seam; their separate effects on rooting remain untested. Thm.~\ref{thm:suff} is a
+in PCMCI \cite{pcmci} are a possible next step. The implemented test showed inflated rejection in specific coherent-oscillator, shared-trend and random-walk designs. Proposed corrections need separate validation. The relative contributions of the offset constraint and the wrap seam in these designs remain unresolved. Thm.~\ref{thm:suff} is a
 statement about Gaussian processes. Non-Gaussian phase structure (for example,
 intermittent bursts) is exactly where depth's phase and amplitude components
 could carry information beyond the spectrum, and that remains untested. The
@@ -1375,7 +1329,7 @@ result in this paper is simulation evidence.
 
 \textit{Limitations.} There is no independent confirmatory external evidence
 for any operator. The one supported external test was registered privately,
-used one rig, and its holdout has since been reused. The v3 operators (prewhitened rooting and $\Lambda$) are in the
+used one rig, and its holdout has since been reused. The exported target-specific Burg method differs from the per-channel AIC residual method evaluated here. The v3 operators (prewhitened rooting and $\Lambda$) are in the
 package only as the reconstruction module \code{drr\_framework.v3\_reconstruction},
 not yet in the analysis API. The original study scripts and artifacts are lost.
 The public reconstruction shows no statistically significant difference from
