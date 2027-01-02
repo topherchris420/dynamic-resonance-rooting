@@ -150,6 +150,8 @@ Here, `candidate_edges` holds the exploratory results and `significant_edges` ho
 | Did the UCI hydraulic valve test pass? | **Supported on this rig.** The paired configuration-bootstrap 95% interval for the macro-F1 gain was +0.0309 to +0.1835. | [Benchmark report](experiments/hydraulic_holdout/REPORT.md) · [Frozen replay](experiments/hydraulic_holdout/README.md#run) |
 | Did the external NOAA wind-series test pass? | **Not supported.** The full DRR detector exceeded the registered false-alarm tolerance on the QBO holdout. | [External evidence](docs/external-evidence.md) · [Result artifact](results/expected/qbo_structural_change_benchmark.json) |
 
+**Review the claim, not just the number.** The [Proof Room evidence guide](docs/evidence-review.md) provides four small logic investigations, a runnable Lean companion and a checklist for distinguishing conjectures, proofs, numerical evidence and formally verified statements. It does not formalize DRR or alter any measured result.
+
 <a id="how-the-pieces-fit"></a>
 
 The core estimates spectra, resonance depth and directed lag relationships. The validation substrate tests those operators against known answers and counterexamples. Domain adapters apply them to particular data and carry their own evidence. [Architecture](docs/architecture.md) · [Paired robustness benchmarks](docs/ROBUSTNESS_BENCHMARK.md) · [Limitations](DRR_LIMITATIONS.md)
