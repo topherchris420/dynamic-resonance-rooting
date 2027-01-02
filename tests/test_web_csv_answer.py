@@ -152,12 +152,10 @@ def test_cautions_are_plain_and_follow_the_settings():
 
 
 def test_delays_read_naturally_at_any_sampling_rate():
-    words = node(
-        """
+    words = node("""
         const A = require('./assets/web-demo/csv-analysis.js');
         console.log(JSON.stringify([0.00005, 0.03, 1, 2.5, 60, 90, 3600, 10800, 86400, 3 * 86400].map(A.duration)));
-        """
-    )
+        """)
     assert words == [
         "0.05 ms",
         "30 ms",
