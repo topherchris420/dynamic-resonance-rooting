@@ -18,7 +18,7 @@ import pytest
 
 from drr_framework._spectral import hilbert, welch
 from drr_framework.calibration import simulate_directed_pair
-from drr_framework.modules import DepthCalculator
+from drr_framework.modules import DepthCalculator, RootingAnalyzer as Frozen
 from drr_framework.rooting import RootingAnalyzer
 from drr_framework.whitening import default_whitening_order, select_whitening_filter
 
@@ -134,36 +134,44 @@ def test_rooting_scores_lags_and_candidates_match_python():
     assert js["candidates"] == expected
 
 
-def test_javascript_surrogate_test_holds_its_size_and_finds_real_edges():
+@pytest.mark.parametrize(
+    "sampler, draws", [("legacy_separated", 49), ("uniform", 49), ("uniform", 199)]
+)
+def test_javascript_surrogate_test_holds_its_size_and_finds_real_edges(sampler, draws):
     js = _run_node(
         "const rng = DRR.createRng(11);\n"
         "const trials = 300, n = 256;\n"
         "let nullHits = 0, coupledHits = 0;\n"
         "for (let i = 0; i < trials; i += 1) {\n"
         "  const cols = [0, 1, 2].map(() => Float64Array.from({length: n}, rng.normal));\n"
-        "  const r = DRR.rooting(cols, {maxLag: 4, nSurrogates: 49, seed: 1000 + i});\n"
+        "  const r = DRR.rooting(cols, {maxLag: 4, nSurrogates: input.draws, circularSampler: input.sampler, seed: 1000 + i});\n"
         "  if (r.significant_edges.length) nullHits += 1;\n"
         "  const driven = Float64Array.from(cols[1], (v, t) =>\n"
         "    0.5 * cols[0][(t - 2 + n) % n] + 0.866 * v);\n"
-        "  const c = DRR.rooting([cols[0], driven, cols[2]], {maxLag: 4, nSurrogates: 49,\n"
+        "  const c = DRR.rooting([cols[0], driven, cols[2]], {maxLag: 4, nSurrogates: input.draws, circularSampler: input.sampler,\n"
         "    seed: 5000 + i});\n"
         "  if (c.significant_edges.some(e => e.source === 0 && e.target === 1 && e.lag === 2))\n"
         "    coupledHits += 1;\n"
         "}\n"
         "process.stdout.write(JSON.stringify({nullRate: nullHits / trials,\n"
         "  power: coupledHits / trials}));",
-        {},
+        {"draws": draws, "sampler": sampler},
     )
     assert js["nullRate"] <= 0.09
-    assert js["power"] >= 0.95
+    if sampler == "uniform" and draws == 49:
+        # Near-aligned shifts now count. Preserve this measured power loss
+        # explicitly, and check the original power target with more draws.
+        assert js["power"] == pytest.approx(244 / 300)
+    else:
+        assert js["power"] >= 0.95
 
 
-def test_javascript_offsets_are_uniform_over_valid_configurations():
+def test_legacy_javascript_offsets_match_frozen_support():
     js = _run_node(
         "const rng = DRR.createRng(5);\n"
         "const counts = {};\n"
         "for (let i = 0; i < 24000; i += 1) {\n"
-        "  const key = DRR.circularShiftOffsets(12, 3, 3, rng).join(',');\n"
+        "  const key = DRR.legacySeparatedOffsets(12, 3, 3, rng).join(',');\n"
         "  counts[key] = (counts[key] || 0) + 1;\n"
         "}\n"
         "process.stdout.write(JSON.stringify(counts));",
@@ -171,15 +179,14 @@ def test_javascript_offsets_are_uniform_over_valid_configurations():
     )
     rng = np.random.default_rng(0)
     python_support = {
-        ",".join(map(str, RootingAnalyzer._circular_shift_offsets(12, 3, 3, rng)))
-        for _ in range(5000)
+        ",".join(map(str, Frozen._circular_shift_offsets(12, 3, 3, rng))) for _ in range(5000)
     }
     assert set(js) == python_support
     expected = 24000 / len(js)
     assert max(abs(count - expected) for count in js.values()) < 0.15 * expected
 
 
-def test_default_rooting_output_is_unchanged_for_saved_windows():
+def test_legacy_rooting_output_is_unchanged_for_saved_windows():
     # Windows saved from the live page replay against this engine, so the default
     # statistic, its surrogate draws and its p-values must not move.
     js = _run_node(
@@ -188,7 +195,7 @@ def test_default_rooting_output_is_unchanged_for_saved_windows():
         "const x = Float64Array.from({length: 512}, () => rng.normal());\n"
         "const cols = [x, Float64Array.from(x, (v, t) => 0.6 * (x[t - 2] || 0) + rng.normal()),\n"
         "  Float64Array.from(x, () => rng.normal())];\n"
-        "const r = DRR.rooting(cols, {maxLag: 6, nSurrogates: 99, alpha: 0.05, seed: 7});\n"
+        "const r = DRR.rooting(cols, {maxLag: 6, nSurrogates: 99, alpha: 0.05, seed: 7, circularSampler: 'legacy_separated'});\n"
         "const text = JSON.stringify(r, (k, v) =>\n"
         "  (v instanceof Float64Array || v instanceof Int32Array) ? Array.from(v) : v);\n"
         "process.stdout.write(JSON.stringify(\n"
@@ -329,3 +336,28 @@ def test_flat_channels_have_no_lead_in_the_browser_either():
         np.reshape(js["scores"], (4, 4)), python["score_matrix"], rtol=0, atol=1e-12
     )
     np.testing.assert_array_equal(np.reshape(js["lags"], (4, 4)), python["effective_lag"])
+
+
+def test_browser_full_group_and_four_row_counterexample():
+    result = _run_node(
+        """
+        const rng = DRR.createRng(5);
+        const counts = Array(16).fill(0);
+        for (let i = 0; i < 32000; i++) {
+          const [a,b] = DRR.circularShiftOffsets(4, 2, rng);
+          counts[4*a+b]++;
+        }
+        const shift = (x, s) => x.map((_, t) => x[(t+4-s)%4]);
+        const hits = [0,0];
+        for (let i=0; i<16; i++) {
+          const cols = [shift([0,1,3,7], i>>2), shift([0,2,5,11], i%4)];
+          const opts = {nSurrogates:99, seed:20270102};
+          hits[0] += DRR.rooting(cols, opts).significant_edges.length;
+          hits[1] += DRR.rooting(cols, {...opts, circularSampler:'legacy_separated'}).significant_edges.length;
+        }
+        process.stdout.write(JSON.stringify({counts, hits}));
+        """,
+        {},
+    )
+    assert max(abs(n - 2000) for n in result["counts"]) < 200
+    assert result["hits"] == [0, 8]

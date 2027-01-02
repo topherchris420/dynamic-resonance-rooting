@@ -45,12 +45,16 @@ function replay(record) {
     !Number.isInteger(record.window_index) || record.window_index < 1 ||
     options?.maxLag !== 6 || options.nSurrogates !== 99 || options.alpha !== 0.05 ||
     options.seed !== record.window_index ||
+    options.circularSampler !== undefined ||
+    (record.circular_sampler !== undefined && record.circular_sampler !== 'uniform') ||
     (record.analysis.whitened !== undefined && !validWhitened(record.analysis.whitened, options))) {
     throw new Error('Not a valid drr-browser-window-v1 record.');
   }
 
   const columns = record.channels.map((channel) => channel.samples);
-  const rooting = DRR.rooting(columns, options);
+  // Untagged records used separated offsets. Never infer the design from results.
+  const circularSampler = record.circular_sampler ?? 'legacy_separated';
+  const rooting = DRR.rooting(columns, { ...options, circularSampler });
   const welch = DRR.welch(columns[0], record.sampling_rate_hz, record.welch_segment);
   const analysis = {
     candidate_edges: rooting.candidate_edges,
@@ -61,7 +65,7 @@ function replay(record) {
   const expected = { ...record.analysis };
   const saved = record.analysis.whitened;
   if (saved !== undefined) {
-    const whitened = DRR.rooting(columns, saved.rooting_options);
+    const whitened = DRR.rooting(columns, { ...saved.rooting_options, circularSampler });
     analysis.whitened = {
       candidate_edges: whitened.candidate_edges,
       significant_edges: whitened.significant_edges,

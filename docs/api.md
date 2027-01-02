@@ -133,8 +133,8 @@ inspection, but they do not enter the NetworkX graph.
 `method` is `"lagged_correlation"` (the default), `"whitened_correlation"`, or
 `"transfer_entropy"`. `"whitened_correlation"` filters every source and the
 target by the target's Burg autoregressive filter before the same
-lagged-correlation search and surrogate test, so each target's own rhythm and
-memory neither hide a lead nor create a reverse one. The filter order is chosen
+lagged-correlation search and surrogate test. This can reduce the effect of
+the target's own memory on the inferred direction. The filter order is chosen
 by AIC up to `whitening_max_order`, which defaults to
 `max(1, min(floor(10 * log10(n)), (n - 1) // 4))`. The other methods ignore
 `whitening_max_order`. The result adds `whitening`:
@@ -143,14 +143,18 @@ by AIC up to `whitening_max_order`, which defaults to
 names the remedy when the filters leave too few rows for `max_lag` and the
 surrogates. [How it works and how it was tested](whitened-rooting.md)
 
-Circular-shift surrogates are scored from one circular cross-correlation table
-instead of rescoring every rolled copy. This is 11–148 times faster in the
-committed benchmark, and the p-values and edges are identical to the frozen
-arithmetic: surrogates whose comparisons fall within a tolerance are recomputed
-exactly. After `analyze`, `surrogate_report` gives `{"engine": "circular_fft" |
-"frozen", "n_surrogates", "exact_rechecks"}` (plus `"max_tolerance"` for the
-fast engine). `RootingAnalyzer(fast_circular_surrogates=False)` keeps the frozen
-arithmetic throughout. [Identity, error model and benchmarks](circular-surrogates.md)
+For circular inference, `RootingAnalyzer()` samples each column offset
+independently and uniformly with replacement, including zero, equal and
+nearby shifts. Both the result and `surrogate_report` include
+`circular_sampler`. For historical replay only, select
+`RootingAnalyzer(circular_sampler="legacy_separated")`. The old sampler
+can inflate false alarms. See the [counterexample and calibration](circular-calibration.md).
+
+The FFT engine rescans numerically ambiguous draws with the direct scorer.
+`RootingAnalyzer(fast_circular_surrogates=False)` uses direct scoring for every
+draw and keeps the chosen sampler. The report gives the engine, draw count,
+exact rechecks and, for FFT scoring, the largest tolerance.
+[Scoring and benchmarks](circular-surrogates.md)
 
 Import the analyzer from `drr_framework`, as above. It is defined in
 `drr_framework.rooting` and rejects an unknown `method`.
@@ -167,11 +171,11 @@ filters.metadata()  # the dictionary rooting results store under "whitening"
 ```
 
 Three nulls are available, each named for the assumption it makes about a
-series. `DRR_BENCHMARKS.md` reports the measured family-wise error of each.
+series. The circular results in `DRR_BENCHMARKS.md` use the historical sampler.
 
 | `surrogate_method` | Assumes | Keeps | Use when |
 | --- | --- | --- | --- |
-| `circular_shift` (default) | stationarity | each series' joint distribution, except at one seam | the series are stationary, whatever their memory or marginal |
+| `circular_shift` (default) | joint invariance under independent cyclic rotations | within-column cyclic order | that symmetry is plausible for the analyzed columns or the retained whitened blocks |
 | `phase_randomization` | a stationary linear Gaussian process | each series' periodogram, hence its sample autocorrelation at every lag | a Gaussian linear null is the right comparison and the seam is a concern |
 | `permutation` | serial independence | each series' marginal distribution | the series are white noise; on AR(1) at 0.9 it reports a false edge 85% of the time |
 

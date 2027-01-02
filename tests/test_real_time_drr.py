@@ -83,9 +83,12 @@ def test_results_are_available_only_once_the_window_is_full():
     assert stream.lead_lag()["score_matrix"].shape == (2, 2)
 
 
-def test_streaming_lead_lag_is_batch_lead_lag_at_every_step():
+@pytest.mark.parametrize("draws", [25, 199])
+def test_streaming_lead_lag_is_batch_lead_lag_at_every_step(draws):
     _, data = generate_coupled_oscillator(random_state=42)
-    options = {"max_lag": 4, "n_surrogates": 25, "random_state": 7}
+    options = {"max_lag": 4, "n_surrogates": draws, "random_state": 7}
+    planted = ("dim_0", "dim_1", 2)
+    hits = []
     stream = RealTimeDRR(window_size=256, n_variables=data.shape[1], sampling_rate=200.0)
     for end, row in enumerate(data, start=1):
         stream.update(row)
@@ -95,7 +98,22 @@ def test_streaming_lead_lag_is_batch_lead_lag_at_every_step():
             np.testing.assert_array_equal(live["score_matrix"], batch["score_matrix"])
             np.testing.assert_array_equal(live["adjusted_p_values"], batch["adjusted_p_values"])
             edges = {(e["source"], e["target"], e["lag"]) for e in live["significant_edges"]}
-            assert ("dim_0", "dim_1", 2) in edges  # the planted lead
+            assert live["effective_lag"][0, 1] == 2
+            assert live["significant_edges"] == batch["significant_edges"]
+            hits.append(planted in edges)
+            if draws == 25:
+                # The historical sampler excluded the competing near shifts.
+                replay = RootingAnalyzer(circular_sampler="legacy_separated").analyze(
+                    data[end - 256 : end], **options
+                )
+                assert planted in {
+                    (e["source"], e["target"], e["lag"]) for e in replay["significant_edges"]
+                }
+    if draws == 25:
+        # One exceedance gives 2/26, above alpha even at the correct lag.
+        assert hits == [False, False, True, True, False, False, True, True, True, False, True]
+    else:
+        assert len(hits) == 11 and all(hits)
 
 
 def test_lead_lag_needs_two_variables():

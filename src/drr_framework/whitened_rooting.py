@@ -522,7 +522,8 @@ def run_study_row(
     section_index = SECTIONS.index(section)
     root = int(config["seed"])
     rng = np.random.default_rng(np.random.SeedSequence([root, section_index, row_index]))
-    analyzer = RootingAnalyzer()
+    # DRR-WR-001 predates the full-group sampler. Keep its recorded design.
+    analyzer = RootingAnalyzer(circular_sampler="legacy_separated")
     events: Dict[str, Dict[str, List[int]]] = {method: {} for method in METHODS}
     for trial in range(trials):
         data = _draw(config, section, row, rng)

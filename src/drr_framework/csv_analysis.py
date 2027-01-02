@@ -23,7 +23,7 @@ from .preprocessing import fractional_difference
 from ._rooting_timeline import rooting_timeline
 
 NULL_ASSUMPTIONS = {
-    "circular_shift": "Stationarity; circular shifts preserve within-channel dependence except at the seam.",
+    "circular_shift": "Joint invariance under independent circular shifts of the analyzed columns (after filtering for whitened scores). Stationarity alone is insufficient.",
     "phase_randomization": "Stationary linear Gaussian processes; each channel's periodogram is preserved.",
     "permutation": "Serial independence; permutation destroys within-channel temporal dependence.",
 }
@@ -449,6 +449,8 @@ def analyze_csv(
         "rooting_method": rooting_method,
         "correction": "max_statistic",
     }
+    if "circular_sampler" in rooting:
+        parameters["circular_sampler"] = rooting["circular_sampler"]
     if fractional_order is not None and fractional_width is not None:
         parameters["fractional_order"] = float(fractional_order)
         parameters["fractional_width"] = int(fractional_width)

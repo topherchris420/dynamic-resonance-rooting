@@ -144,6 +144,7 @@ console.log(JSON.stringify({a:a.payload,b:b.payload,adjusted:Array.from(raw.adju
     a = result["a"]
     assert a == result["b"]
     assert len(a["run_id"]) == 64
+    assert a["provenance"]["parameters"]["circular_sampler"] == "uniform"
     assert a["rooting"]["minimum_attainable_p_value"] == 0.01
     np.testing.assert_array_equal(
         np.array(a["rooting"]["adjusted_p_values"]).ravel(), result["adjusted"]
@@ -206,7 +207,7 @@ def test_explicit_centering_or_differencing_restores_offset_signal_accuracy(diff
         assert result["rooting"]["score_matrix"][source][target] == pytest.approx(
             expected, abs=1e-12
         )
-    assert result["provenance"]["versions"]["adapter"] == "browser-csv-1.0.1"
+    assert result["provenance"]["versions"]["adapter"] == "browser-csv-1.1.0"
     assert result["provenance"]["parameters"]["difference"] == difference
 
 
@@ -243,7 +244,7 @@ def test_conditioning_guard_covers_unobserved_circular_slices():
         ({"window_size": 300}, "power of two"),
         ({"window_size": 512}, "Depth window"),
         ({"max_lag": 0}, "Maximum lag"),
-        ({"max_lag": 128, "n_surrogates": 99}, "impossible"),
+        ({"max_lag": 129, "n_surrogates": 99}, "Maximum lag"),
         ({"max_lag": 64, "n_surrogates": 999}, "Work estimate"),
         ({"alpha": 1}, "Alpha"),
         ({"n_surrogates": -1}, "Surrogate count"),
