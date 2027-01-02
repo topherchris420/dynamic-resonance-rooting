@@ -51,10 +51,20 @@ def test_moving_channels_are_scored_exactly_as_before():
         data[:100, 0] = data[0, 0]  # a long pause, but shorter than every lag segment
         for n_surrogates in (0, 49):
             options = {"max_lag": 5, "n_surrogates": n_surrogates, "random_state": 1}
-            ours = RootingAnalyzer(fast_circular_surrogates=False).analyze(data, **options)
+            ours = RootingAnalyzer(
+                fast_circular_surrogates=False, circular_sampler="legacy_separated"
+            ).analyze(data, **options)
             frozen = modules.RootingAnalyzer().analyze(data, **options)
             for key in ("score_matrix", "effective_lag", "p_values", "adjusted_p_values"):
                 np.testing.assert_array_equal(ours[key], frozen[key])
+
+            # The current sampler changes the reference distribution only.
+            direct = RootingAnalyzer(fast_circular_surrogates=False).analyze(data, **options)
+            fast = RootingAnalyzer().analyze(data, **options)
+            for key in ("score_matrix", "effective_lag"):
+                np.testing.assert_array_equal(direct[key], frozen[key])
+            for key in ("p_values", "adjusted_p_values"):
+                np.testing.assert_array_equal(fast[key], direct[key])
 
 
 def test_input_is_not_modified():
