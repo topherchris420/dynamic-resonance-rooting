@@ -331,28 +331,32 @@ CONFIGURATIONS = [
 ]
 
 
+@pytest.mark.parametrize("sampler", ["uniform", "legacy_separated"])
 @pytest.mark.parametrize("method, n, n_variables, max_lag, n_surrogates", CONFIGURATIONS)
 def test_fast_and_frozen_paths_give_identical_results(
-    method, n, n_variables, max_lag, n_surrogates
+    sampler, method, n, n_variables, max_lag, n_surrogates
 ):
     data = ar_panel(n, n_variables, 0.9, n, lead=(0, 1, min(2, max_lag), 0.3))
     kwargs = dict(max_lag=max_lag, n_surrogates=n_surrogates, random_state=11, method=method)
-    fast = RootingAnalyzer()
+    fast = RootingAnalyzer(circular_sampler=sampler)
     result = fast.analyze(data, **kwargs)
-    reference = RootingAnalyzer(fast_circular_surrogates=False).analyze(data, **kwargs)
+    reference = RootingAnalyzer(fast_circular_surrogates=False, circular_sampler=sampler).analyze(
+        data, **kwargs
+    )
     assert fast.surrogate_report["engine"] == "circular_fft"
     for key in ("score_matrix", "effective_lag", "p_values", "adjusted_p_values"):
         np.testing.assert_array_equal(result[key], reference[key])
     assert result["candidate_edges"] == reference["candidate_edges"]
     assert result["significant_edges"] == reference["significant_edges"]
-    if method == "lagged_correlation":
+    if method == "lagged_correlation" and sampler == "legacy_separated":
         frozen = FROZEN().analyze(data, max_lag=max_lag, n_surrogates=n_surrogates, random_state=11)
         np.testing.assert_array_equal(result["p_values"], frozen["p_values"])
         np.testing.assert_array_equal(result["adjusted_p_values"], frozen["adjusted_p_values"])
 
 
 @pytest.mark.parametrize("name", ["periodic ties", "impulse column", "late step", "offset 1e8"])
-def test_hard_inputs_keep_identical_p_values(name):
+@pytest.mark.parametrize("sampler", ["uniform", "legacy_separated"])
+def test_hard_inputs_keep_identical_p_values(name, sampler):
     if name == "periodic ties":
         base = np.random.default_rng(3).standard_normal((10, 3))
         data = np.tile(base, (60, 1))  # rolls by multiples of 10 reproduce the data exactly
@@ -360,9 +364,10 @@ def test_hard_inputs_keep_identical_p_values(name):
         data = impulse_panel(101)  # short, so many surrogates exclude the impulse
     else:
         data = SUITE[name]
-    fast = RootingAnalyzer()
+    fast = RootingAnalyzer(circular_sampler=sampler)
     result = fast.analyze(data, max_lag=3, n_surrogates=299, random_state=2)
-    reference = FROZEN().analyze(data, max_lag=3, n_surrogates=299, random_state=2)
+    direct = FROZEN() if sampler == "legacy_separated" else RootingAnalyzer(False)
+    reference = direct.analyze(data, max_lag=3, n_surrogates=299, random_state=2)
     np.testing.assert_array_equal(result["p_values"], reference["p_values"])
     np.testing.assert_array_equal(result["adjusted_p_values"], reference["adjusted_p_values"])
     assert result["significant_edges"] == reference["significant_edges"]
@@ -374,14 +379,16 @@ def test_random_numbers_are_drawn_exactly_as_the_frozen_path_draws_them():
     data = ar_panel(500, 3, 0.8, 4)
     rng_fast = np.random.default_rng(99)
     rng_frozen = np.random.default_rng(99)
-    RootingAnalyzer().analyze(data, max_lag=3, n_surrogates=57, random_state=rng_fast)
+    RootingAnalyzer(circular_sampler="legacy_separated").analyze(
+        data, max_lag=3, n_surrogates=57, random_state=rng_fast
+    )
     FROZEN().analyze(data, max_lag=3, n_surrogates=57, random_state=rng_frozen)
     assert rng_fast.bit_generator.state == rng_frozen.bit_generator.state
 
 
 def test_impossible_circular_shift_keeps_the_frozen_error():
     data = ar_panel(9, 3, 0.5, 1)
-    for analyzer in (RootingAnalyzer(), FROZEN()):
+    for analyzer in (RootingAnalyzer(circular_sampler="legacy_separated"), FROZEN()):
         with pytest.raises(ValueError, match="Circular-shift surrogate assignment is impossible"):
             analyzer.analyze(data, max_lag=3, n_surrogates=5, random_state=0)
 

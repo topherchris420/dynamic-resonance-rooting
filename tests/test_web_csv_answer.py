@@ -34,7 +34,7 @@ ORDER = """
 const DRR = require('./assets/web-demo/drr-engine.js');
 const A = require('./assets/web-demo/csv-analysis.js');
 // b repeats a after `lag` samples. Both add noise. `memory` makes the source change slowly.
-function trial({ kind, lag, memory, noise }, seed) {
+function trial({ kind, lag, memory, noise, circularSampler = 'uniform' }, seed) {
   const rng = DRR.createRng(seed), n = 600, before = 60;
   const source = new Float64Array(n + before), step = 2 * Math.PI / (9 + 14 * rng.next());
   let x = 0;
@@ -47,7 +47,7 @@ function trial({ kind, lag, memory, noise }, seed) {
     pair[0][i] = source[i + before] + noise * rng.normal();
     pair[1][i] = source[i + before - lag] + noise * rng.normal();
   }
-  const r = DRR.rooting(pair, { maxLag: 16, nSurrogates: 99, seed, alpha: 0.05 });
+  const r = DRR.rooting(pair, { circularSampler, maxLag: 16, nSurrogates: 99, seed, alpha: 0.05 });
   const edge = r.significant_edges[0];
   if (!edge) return 'none';
   const reverse = r.lags[edge.target * 2 + edge.source];
@@ -152,10 +152,12 @@ def test_cautions_are_plain_and_follow_the_settings():
 
 
 def test_delays_read_naturally_at_any_sampling_rate():
-    words = node("""
+    words = node(
+        """
         const A = require('./assets/web-demo/csv-analysis.js');
         console.log(JSON.stringify([0.00005, 0.03, 1, 2.5, 60, 90, 3600, 10800, 86400, 3 * 86400].map(A.duration)));
-        """)
+        """
+    )
     assert words == [
         "0.05 ms",
         "30 ms",
@@ -181,9 +183,12 @@ def test_delays_read_naturally_at_any_sampling_rate():
     ids=["same moment", "same moment, slow and noisy", "same rhythm", "rhythm with a delay"],
 )
 def test_signals_without_a_clear_order_get_no_leader(settings):
-    """The engine passes most of these pairs and picks a direction for each."""
+    """A weak result and an ambiguous match both leave the leader unnamed."""
+    legacy = node(ORDER, json.dumps(dict(settings, circularSampler="legacy_separated")))
+    assert legacy.get("unclear", 0) >= 60
+    assert legacy.get("a", 0) + legacy.get("b", 0) <= 2
     seen = node(ORDER, json.dumps(settings))
-    assert seen.get("unclear", 0) >= 60
+    assert seen.get("unclear", 0) + seen.get("none", 0) >= 98
     assert seen.get("a", 0) + seen.get("b", 0) <= 2
 
 

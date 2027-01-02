@@ -6,8 +6,8 @@ the SHA-256 of ``modules.py`` and refuse to verify once it changes (for example
 ``experiments/lead_lag_breakdown/calibration/lock.json``), so statistics added
 after them extend that class here instead of editing it.
 
-:class:`RootingAnalyzer` passes ``"lagged_correlation"`` and
-``"transfer_entropy"`` to the frozen class unchanged. For
+:class:`RootingAnalyzer` uses the frozen statistics with independent uniform
+circular shifts for new tests. For
 ``"whitened_correlation"`` it runs the frozen pipeline (input checks, surrogate
 p-values, edge rules and result keys) on scores computed from target-whitened
 blocks, and adds a ``whitening`` entry to the result.
@@ -16,12 +16,11 @@ Circular-shift surrogates of the lagged and whitened statistics are scored
 through :mod:`drr_framework.circular_surrogates`: one circular
 cross-correlation table per analysis instead of a full recomputation per
 surrogate. Comparisons that the fast arithmetic cannot settle are recomputed
-with the frozen code, so p-values and edges equal the frozen path's.
+with the frozen code, so both engines compare the same draws.
 ``RootingAnalyzer(fast_circular_surrogates=False)`` uses the frozen arithmetic
 throughout.
 
-One result differs from the frozen class on purpose: columns that do not move
-score 0 at every level. The frozen class can score two of them 1.0.
+Constant columns score 0 at every level. The frozen class can score two of them 1.0.
 """
 
 from typing import Any, Callable, Dict, Optional, Tuple
@@ -54,6 +53,11 @@ _EXACT_BATCH_ENTRIES = 4_000_000
 class RootingAnalyzer(modules.RootingAnalyzer):
     """Analyze directed dependencies among system components.
 
+    ``circular_sampler="uniform"`` draws every column offset independently
+    with replacement, including zero. Exact randomization validity requires
+    invariance under these rotations. Use ``"legacy_separated"`` only to
+    reproduce past runs. It can be severely anti-conservative.
+
     ``fast_circular_surrogates`` (default ``True``) scores circular-shift
     surrogates from one circular cross-correlation table; ``False`` keeps the
     frozen per-surrogate arithmetic. Both give the same p-values. After each
@@ -61,7 +65,12 @@ class RootingAnalyzer(modules.RootingAnalyzer):
     surrogates were recomputed exactly.
     """
 
-    def __init__(self, fast_circular_surrogates: bool = True) -> None:
+    def __init__(
+        self, fast_circular_surrogates: bool = True, *, circular_sampler: str = "uniform"
+    ) -> None:
+        if circular_sampler not in ("uniform", "legacy_separated"):
+            raise ValueError("circular_sampler must be 'uniform' or 'legacy_separated'")
+        self.circular_sampler = circular_sampler
         self.fast_circular_surrogates = bool(fast_circular_surrogates)
         self.surrogate_report: Dict[str, Any] = {}
 
@@ -88,9 +97,8 @@ class RootingAnalyzer(modules.RootingAnalyzer):
           both series with the target's whitening filter: a Burg
           autoregressive filter, order chosen by AIC up to
           ``whitening_max_order`` (default ``floor(10 * log10(n))``, at most
-          ``(n - 1) // 4``). The filter turns the target into nearly white
-          innovations while keeping any lagged relationship, so the target's
-          own rhythm and memory neither hide a lead nor create a reverse one.
+          ``(n - 1) // 4``). The filter aims to reduce the effect of the target's
+          rhythm and memory on estimated leads.
           The result adds a ``whitening`` entry with the selected orders and
           filter coefficients. ``results/expected/whitened_rooting_study.json``
           compares the two statistics.
@@ -99,7 +107,9 @@ class RootingAnalyzer(modules.RootingAnalyzer):
           actually used.
 
         ``whitening_max_order`` is used only by ``"whitened_correlation"``.
-        Surrogate nulls, p-values and edge rules are those of
+        Circular shifts act on raw columns or, after whitening, on the
+        retained columns jointly across target blocks. The latter needs
+        symmetry of the filtered blocks. P-value and edge rules follow
         :meth:`drr_framework.modules.RootingAnalyzer.analyze`.
         """
         if method not in ROOTING_METHODS:
@@ -109,7 +119,17 @@ class RootingAnalyzer(modules.RootingAnalyzer):
             )
         self.surrogate_report = {}
         if method != "whitened_correlation":
-            return super().analyze(
+            if (
+                self.circular_sampler == "uniform"
+                and surrogate_method == "circular_shift"
+                and n_surrogates > 0
+            ):
+                # Use the same reduction layout as the stacked surrogate scorer,
+                # including when a draw reproduces a Fortran-ordered input.
+                data = np.ascontiguousarray(data)
+                if data.ndim == 2 and data.shape[0] < max_lag + 2:
+                    raise ValueError("max_lag must leave at least two overlapping samples")
+            result = super().analyze(
                 data,
                 max_lag=max_lag,
                 n_surrogates=n_surrogates,
@@ -119,25 +139,40 @@ class RootingAnalyzer(modules.RootingAnalyzer):
                 surrogate_method=surrogate_method,
                 correction=correction,
             )
-        run = _WhitenedRun(
-            whitening_max_order,
-            n_surrogates,
-            surrogate_method,
-            fast_circular_surrogates=self.fast_circular_surrogates,
-        )
-        result = run.analyze(
-            data,
-            max_lag=max_lag,
-            n_surrogates=n_surrogates,
-            random_state=random_state,
-            alpha=alpha,
-            method=method,
-            surrogate_method=surrogate_method,
-            correction=correction,
-        )
-        result["whitening"] = run.whitened.metadata()
-        self.surrogate_report = run.surrogate_report
+        else:
+            run = _WhitenedRun(
+                self.circular_sampler,
+                whitening_max_order,
+                n_surrogates,
+                surrogate_method,
+                fast_circular_surrogates=self.fast_circular_surrogates,
+            )
+            result = run.analyze(
+                data,
+                max_lag=max_lag,
+                n_surrogates=n_surrogates,
+                random_state=random_state,
+                alpha=alpha,
+                method=method,
+                surrogate_method=surrogate_method,
+                correction=correction,
+            )
+            result["whitening"] = run.whitened.metadata()
+            self.surrogate_report = run.surrogate_report
+        if surrogate_method == "circular_shift" and n_surrogates:
+            self.surrogate_report["circular_sampler"] = self.circular_sampler
+            result["circular_sampler"] = self.circular_sampler
         return result
+
+    def _generate_surrogate(
+        self, data: np.ndarray, max_lag: int, rng: np.random.Generator, surrogate_method: str
+    ) -> np.ndarray:
+        if surrogate_method == "circular_shift" and self.circular_sampler == "uniform":
+            offsets = _draw_offsets(
+                self.circular_sampler, data.shape[0], data.shape[1], max_lag, 1, rng
+            )
+            return _rolled_columns(data, offsets[0])
+        return super()._generate_surrogate(data, max_lag, rng, surrogate_method)
 
     def _lagged_correlation_scores(
         self, data: np.ndarray, max_lag: int
@@ -158,8 +193,7 @@ class RootingAnalyzer(modules.RootingAnalyzer):
         """Surrogate p-values, through the circular table where it applies.
 
         Only circular-shift surrogates of lagged correlation take the fast
-        path. Offsets are drawn in the frozen order, the frozen feasibility
-        error is raised unchanged, and data outside
+        path. Both paths use the same offsets. Data outside
         :func:`~drr_framework.circular_surrogates.fast_path_supported` keeps
         the frozen arithmetic.
         """
@@ -173,7 +207,9 @@ class RootingAnalyzer(modules.RootingAnalyzer):
         )
         if fast:
             n_samples, n_variables = data.shape
-            if n_samples < n_variables * (max_lag + 1):
+            if self.circular_sampler == "legacy_separated" and n_samples < n_variables * (
+                max_lag + 1
+            ):
                 raise ValueError(_CIRCULAR_SHIFT_IMPOSSIBLE)
             fast = fast_path_supported(data[None])
         if not fast:
@@ -189,7 +225,9 @@ class RootingAnalyzer(modules.RootingAnalyzer):
             )
 
         rng = np.random.default_rng(random_state)
-        offsets = _draw_offsets(self, n_samples, n_variables, max_lag, n_surrogates, rng)
+        offsets = _draw_offsets(
+            self.circular_sampler, n_samples, n_variables, max_lag, n_surrogates, rng
+        )
 
         def exact(selected: np.ndarray) -> np.ndarray:
             stack = np.stack([_rolled_columns(data, row) for row in selected])
@@ -231,17 +269,21 @@ def _frozen_report(n_surrogates: int) -> Dict[str, Any]:
 
 
 def _draw_offsets(
-    analyzer: modules.RootingAnalyzer,
+    sampler: str,
     n_rows: int,
     n_variables: int,
     max_lag: int,
     n_surrogates: int,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """Every surrogate's offsets, drawn in the order the frozen path draws them."""
+    """Sample the full product of cyclic groups, or replay the old design."""
+    if sampler == "uniform":
+        # Each row is a fresh group element. Do not discard the identity,
+        # repeated draws, equal offsets or shifts within the lag search.
+        return rng.integers(n_rows, size=(n_surrogates, n_variables))
     return np.stack(
         [
-            analyzer._circular_shift_offsets(n_rows, n_variables, max_lag + 1, rng)
+            modules.RootingAnalyzer._circular_shift_offsets(n_rows, n_variables, max_lag + 1, rng)
             for _ in range(n_surrogates)
         ]
     )
@@ -304,13 +346,11 @@ def _fast_circular_statistics(
     return p_values, adjusted_p_values, report
 
 
-def _check_rows(
-    whitened: WhitenedTargets, max_lag: int, n_surrogates: int, surrogate_method: str
-) -> None:
+def _check_rows(whitened: WhitenedTargets, max_lag: int, legacy_spacing: bool) -> None:
     """Fail clearly when the whitening filters leave too few rows."""
     n_variables = whitened.blocks.shape[0]
     needed = max_lag + 2
-    if n_surrogates > 0 and surrogate_method == "circular_shift":
+    if legacy_spacing:
         needed = max(needed, n_variables * (max_lag + 1))
     if whitened.rows_used < needed:
         orders = ", ".join(str(order) for order in whitened.orders)
@@ -334,11 +374,13 @@ class _WhitenedRun(modules.RootingAnalyzer):
 
     def __init__(
         self,
+        circular_sampler: str,
         max_order: Optional[int],
         n_surrogates: int,
         surrogate_method: str,
         fast_circular_surrogates: bool = True,
     ):
+        self.circular_sampler = circular_sampler
         self.max_order = max_order
         self.n_surrogates = n_surrogates
         self.surrogate_method = surrogate_method
@@ -358,7 +400,13 @@ class _WhitenedRun(modules.RootingAnalyzer):
     ) -> Tuple[np.ndarray, np.ndarray, str]:
         """Score every source against each target on that target's block."""
         whitened = whiten_targets(data, self.max_order)
-        _check_rows(whitened, max_lag, self.n_surrogates, self.surrogate_method)
+        _check_rows(
+            whitened,
+            max_lag,
+            self.n_surrogates > 0
+            and self.surrogate_method == "circular_shift"
+            and self.circular_sampler == "legacy_separated",
+        )
         self._whitened = whitened
         n_variables = whitened.blocks.shape[0]
         scores = np.zeros((n_variables, n_variables), dtype=float)
@@ -384,8 +432,7 @@ class _WhitenedRun(modules.RootingAnalyzer):
         """Surrogate p-values for whitened scores.
 
         Each surrogate draws one transform per variable and applies it to that
-        variable's column in every block, which matches transforming the raw
-        series before a circular filter. Scores are computed in batches, and
+        variable's column in every retained block. Filters stay fixed. Scores are computed in batches, and
         the p-value formulas are those of the frozen ``_surrogate_statistics``.
         """
         p_values = np.full_like(observed, np.nan, dtype=float)
@@ -404,7 +451,9 @@ class _WhitenedRun(modules.RootingAnalyzer):
             and surrogate_method == "circular_shift"
             and fast_path_supported(blocks)
         ):
-            offsets = _draw_offsets(self, n_rows, n_variables, max_lag, n_surrogates, rng)
+            offsets = _draw_offsets(
+                self.circular_sampler, n_rows, n_variables, max_lag, n_surrogates, rng
+            )
 
             def exact(selected: np.ndarray) -> np.ndarray:
                 size = selected.shape[0]
@@ -462,15 +511,13 @@ class _WhitenedRun(modules.RootingAnalyzer):
             if n_rows % 2 == 0:
                 rotation[-1] = 1.0
             return np.fft.irfft(spectrum * rotation, n=n_rows, axis=1)
-        surrogate = np.empty_like(blocks)
         if surrogate_method == "permutation":
+            surrogate = np.empty_like(blocks)
             for index in range(n_variables):
                 surrogate[:, :, index] = blocks[:, rng.permutation(n_rows), index]
             return surrogate
-        offsets = self._circular_shift_offsets(n_rows, n_variables, max_lag + 1, rng)
-        for index, shift in enumerate(offsets):
-            surrogate[:, :, index] = np.roll(blocks[:, :, index], int(shift), axis=1)
-        return surrogate
+        offsets = _draw_offsets(self.circular_sampler, n_rows, n_variables, max_lag, 1, rng)
+        return _rolled_blocks(blocks, offsets[0])
 
 
 __all__ = ["ROOTING_METHODS", "RootingAnalyzer"]

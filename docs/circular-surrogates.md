@@ -1,12 +1,10 @@
 # Circular-shift surrogates from one FFT table
 
-**Status:** engineering change to the exported analyzer
-`drr_framework.RootingAnalyzer` (`src/drr_framework/rooting.py`). It changes no
-statistic, metric definition, null, p-value rule, registered criterion or
-sealed result. With the same data and seed, p-values and edges are identical to
-the frozen path, and `RootingAnalyzer(fast_circular_surrogates=False)` keeps
-the frozen arithmetic bit for bit. Work started from commit
-`ef750316f3d7823cc679ad374ef02e824abb9b20`.
+The [sampler correction and calibration](circular-calibration.md) changed which
+offsets are drawn for new analyses on January 2, 2027. This page documents the
+FFT scoring engine and its historical benchmarks. Equal p-values and edges
+refer to comparing the FFT and direct engines **on the same draws**.
+The engine work started from commit `ef750316f3d7823cc679ad374ef02e824abb9b20`.
 
 Nothing here bears on financial alpha. A faster or more accurate surrogate null
 says nothing about whether a lead-lag edge predicts returns. DRR-ALPHA-VAL-001
@@ -46,8 +44,7 @@ target block.
 
 The rooting analyzers use the engine only for `surrogate_method="circular_shift"`
 with `n_surrogates > 0`, when the data pass `fast_path_supported`. They draw
-offsets with the frozen generator in the frozen order, so the random state
-after the call is unchanged. They then score every surrogate from the table
+offsets from the selected sampler in the same order as direct scoring. They then score every surrogate from the table
 and recompute, with the frozen scorer, every surrogate for which a comparison
 might come out differently (see *Floating-point error model* below). The
 frozen p-value formulas are then applied to the result.
@@ -58,11 +55,11 @@ rechecks and the largest tolerance.
 
 | Caller | Analyzer | Effect |
 |---|---|---|
-| `drr_framework.RootingAnalyzer`, the `DynamicResonanceRooting` pipeline, `drr-analyze` (`csv_analysis`) | `rooting.RootingAnalyzer` | fast path, identical results |
-| DRR-WR-001 (`whitened_rooting`) | `rooting.RootingAnalyzer` | fast path, artifact byte-identical (below) |
+| `drr_framework.RootingAnalyzer`, the `DynamicResonanceRooting` pipeline, `drr-analyze` (`csv_analysis`) | `rooting.RootingAnalyzer` | uniform shifts by default |
+| DRR-WR-001 (`whitened_rooting`) | `rooting.RootingAnalyzer` | explicit legacy replay (below) |
 | `finance/quote_signal.py` | `rooting.RootingAnalyzer` | `n_surrogates=0`: frozen path, unchanged |
 | Sealed and calibration studies (`dependent_noise`, `calibration`, `robustness_benchmark`, `v3_reconstruction`, `validation`, `benchmarks_suite`, `resonance_math_benchmark`) | `modules.RootingAnalyzer` | untouched; no pinned file changed |
-| Browser engine (`DRR.rooting`) | JavaScript | untouched |
+| Browser engine (`DRR.rooting`) | JavaScript | uniform shifts for new windows |
 
 A later fix makes one deliberate exception to "identical": channels that do not
 move now score 0 in `rooting.RootingAnalyzer`, where the frozen class can score
@@ -120,9 +117,8 @@ floating point breaks one, the counterexample is a test in
    produce such ties. The fast path cannot resolve a comparison within its
    tolerance, so it rechecks these surrogates. The p-values are identical, and
    the test requires at least one recheck.
-9. **Random numbers.** Offsets come from `_circular_shift_offsets`, drawn in
-   the frozen order. The generator's state after `analyze` is identical to the
-   frozen path's (tested), so a caller's later draws do not move.
+9. **Random numbers.** Both scoring engines share the selected sampler.
+   Only `legacy_separated` follows the frozen generator sequence.
 10. **Circular, not linear.** Zero-padding changes a circular statistic. When
     n is not a product of 2, 3 and 5, the table pads to a fast length of at
     least 2n − 1, which gives the linear correlation without wrap-around. It

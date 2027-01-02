@@ -21,6 +21,7 @@ def test_known_signal_reproduces_and_exports(tmp_path):
     first = analyze_csv(SAMPLE, **OPTIONS, n_surrogates=25)
     second = analyze_csv(SAMPLE, **OPTIONS, n_surrogates=25)
     assert first == second
+    assert first["provenance"]["parameters"]["circular_sampler"] == "uniform"
     assert first["provenance"]["input_sha256"] == hashlib.sha256(SAMPLE.read_bytes()).hexdigest()
     assert first["channels"]["dim_0"]["dominant_frequency_hz"] == pytest.approx(12.5, abs=0.5)
     edge = next(
@@ -266,9 +267,9 @@ def test_whitened_short_csv_reports_remedy(tmp_path, capsys):
     path = tmp_path / "short.csv"
     np.savetxt(path, np.column_stack([walks, rhythm]), delimiter=",", header="a,b,c", comments="")
     args = [str(path), "--columns", "a", "b", "c", "--sampling-rate", "10"]
-    args += ["--window-size", "32", "--max-lag", "12"]
+    args += ["--window-size", "32", "--max-lag", "37"]
 
-    # The raw series have the 39 rows circular shifts need; whitening the rhythm costs more.
+    # There are three raw pairs at lag 37. Whitening leaves fewer than two.
     assert main(args + ["--output-dir", str(tmp_path / "lagged")]) == 0
     capsys.readouterr()
     with pytest.raises(SystemExit) as error:

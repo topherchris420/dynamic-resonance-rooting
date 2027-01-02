@@ -25,7 +25,7 @@ const x = Array.from({length: 512}, (_, i) => Math.sin(i * 0.4) + rng.normal());
 const cols = [x, x.map((_, i) => (x[i - 2] || 0) + 0.1 * rng.normal()),
   x.map(() => rng.normal())];
 const options = {maxLag: 6, nSurrogates: 99, alpha: 0.05, seed: 7};
-const rooting = DRR.rooting(cols, options);
+const rooting = DRR.rooting(cols, {...options, circularSampler: 'legacy_separated'});
 const welch = DRR.welch(cols[0], 100, 256);
 const record = JSON.parse(JSON.stringify({
   schema: 'drr-browser-window-v1',
@@ -78,6 +78,7 @@ const whitened = DRR.rooting(cols, whitenedOptions);
 const welch = DRR.welch(cols[0], 100, 256);
 const base = {
   schema: 'drr-browser-window-v1',
+  circular_sampler: 'uniform',
   window_index: 3,
   sampling_rate_hz: 100,
   depth_window: 256,
@@ -115,13 +116,14 @@ reordered.analysis.whitened.whitening.orders[0] += 1;
 assert.deepEqual(replay(reordered).differences, ['whitened']);
 
 // A record from before the comparison existed still replays.
+assert.throws(() => replay({...base, circular_sampler: 'unknown'}), /valid drr-browser-window/);
 const legacy = copy();
 delete legacy.analysis.whitened;
 assert.equal(replay(legacy).reproduced, true);
 assert.equal('whitened' in replay(legacy), false);
 
 for (const bad of [{...whitenedOptions, method: 'transfer_entropy'},
-  {...whitenedOptions, seed: 4}, {...whitenedOptions, extra: 1}, null]) {
+  {...whitenedOptions, circularSampler: 'legacy_separated'}, {...whitenedOptions, seed: 4}, {...whitenedOptions, extra: 1}, null]) {
   const tampered = copy();
   tampered.analysis.whitened.rooting_options = bad;
   assert.throws(() => replay(tampered), /valid drr-browser-window/);

@@ -358,9 +358,21 @@
     return { scores, lags };
   }
 
-  // Uniform draw over every shift configuration whose pairwise circular
-  // distances are at least `separation` (see RootingAnalyzer._circular_shift_offsets).
-  function circularShiftOffsets(n, k, separation, rng) {
+  // One independent offset per column, with replacement. Reject the short
+  // final bucket when n does not divide the generator's 32-bit range.
+  function circularShiftOffsets(n, k, rng) {
+    if (!Number.isInteger(n) || n < 1 || n > 4294967296) throw new Error('Invalid record length');
+    const width = Math.floor(4294967296 / n);
+    return Array.from({ length: k }, () => {
+      let word;
+      do { word = rng.next() * 4294967296; } while (word >= width * n);
+      return Math.floor(word / width);
+    });
+  }
+
+  // Only for replaying saved windows from before the sampler correction.
+  function legacySeparatedOffsets(n, k, separation, rng) {
+    if (n < k * separation) throw new Error('Circular-shift surrogate assignment is impossible');
     const slack = n - k * separation;
     const pool = slack + k - 1;
     const chosen = new Set();
@@ -489,12 +501,14 @@
     for (let i = 0; i < k; i += 1) { pValues[i * k + i] = 1; adjusted[i * k + i] = 1; }
     if (opts.nSurrogates > 0) {
       const separation = opts.maxLag + 1;
-      if (n < k * separation) throw new Error('Circular-shift surrogate assignment is impossible');
+      const legacy = opts.circularSampler === 'legacy_separated';
       const rng = createRng(opts.seed);
       const exceed = new Float64Array(k * k);
       const maxExceed = new Float64Array(k * k);
       for (let b = 0; b < opts.nSurrogates; b += 1) {
-        const sur = scoreSurrogate(circularShiftOffsets(n, k, separation, rng));
+        const offsets = legacy ? legacySeparatedOffsets(n, k, separation, rng)
+          : circularShiftOffsets(n, k, rng);
+        const sur = scoreSurrogate(offsets);
         let familyMax = -Infinity;
         for (let i = 0; i < k * k; i += 1) if (i % (k + 1) !== 0) familyMax = Math.max(familyMax, sur[i]);
         for (let i = 0; i < k * k; i += 1) {
@@ -529,15 +543,18 @@
   function rooting(columns, options) {
     const opts = Object.assign(
       { maxLag: 1, nSurrogates: 0, alpha: 0.05, seed: 0, method: 'lagged_correlation',
-        whiteningMaxOrder: null },
+        whiteningMaxOrder: null, circularSampler: 'uniform' },
       options || {},
     );
+    if (!['uniform', 'legacy_separated'].includes(opts.circularSampler)) {
+      throw new Error('Unknown circular sampler');
+    }
     const k = columns.length;
     const cols = columns.map((c) => Float64Array.from(c));
     if (opts.method === 'whitened_correlation') {
       const w = whiten(cols, opts.whiteningMaxOrder);
       let needed = opts.maxLag + 2;
-      if (opts.nSurrogates > 0) needed = Math.max(needed, k * (opts.maxLag + 1));
+      if (opts.nSurrogates > 0 && opts.circularSampler === 'legacy_separated') needed = Math.max(needed, k * (opts.maxLag + 1));
       if (w.rowsUsed < needed) {
         throw new Error(`Whitening leaves ${w.rowsUsed} rows (filter orders ${w.orders.join(', ')}), `
           + `but this test needs at least ${needed}; use fewer lags, a lower `
@@ -556,6 +573,9 @@
       throw new Error("method must be 'lagged_correlation' or 'whitened_correlation'");
     }
     const n = cols[0].length;
+    if (opts.nSurrogates > 0 && n < opts.maxLag + 2) {
+      throw new Error('maxLag must leave at least two overlapping samples');
+    }
     const { scores, lags } = laggedCorrelationScores(cols, opts.maxLag);
     const { pValues, adjusted } = surrogatePValues(scores, k, n, opts, (offsets) =>
       laggedCorrelationScores(cols.map((c, v) => roll(c, offsets[v])), opts.maxLag).scores);
@@ -601,6 +621,7 @@
     depth,
     laggedCorrelationScores,
     circularShiftOffsets,
+    legacySeparatedOffsets,
     defaultWhiteningOrder,
     selectWhiteningFilter,
     whiten,

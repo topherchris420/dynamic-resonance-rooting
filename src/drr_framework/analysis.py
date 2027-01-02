@@ -200,7 +200,8 @@ class DynamicResonanceRooting:
             rooting_random_state: Seed for reproducible surrogate generation.
             rooting_alpha: Threshold applied to the selected p-value.
             rooting_surrogate_method: Null model for surrogate generation:
-                ``"circular_shift"`` (stationary), ``"phase_randomization"``
+                ``"circular_shift"`` (joint invariance under independent
+                column rotations), ``"phase_randomization"``
                 (stationary linear Gaussian), or ``"permutation"`` (serially
                 independent).
             rooting_correction: P-value selection rule, either
@@ -306,7 +307,8 @@ class DynamicResonanceRooting:
                 surrogate generation.
             rooting_alpha (float): Threshold applied to the selected p-value.
             rooting_surrogate_method (str): Surrogate null model:
-                ``"circular_shift"`` (stationary), ``"phase_randomization"``
+                ``"circular_shift"`` (joint invariance under independent
+                column rotations), ``"phase_randomization"``
                 (stationary linear Gaussian), or ``"permutation"`` (serially
                 independent).
             rooting_correction (str): P-value selection rule, either

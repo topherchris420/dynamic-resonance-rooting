@@ -214,6 +214,7 @@
     const snapshot = latest;
     const record = {
       schema: 'drr-browser-window-v1',
+      circular_sampler: 'uniform',
       scope: 'One synthetic browser window. This is not a benchmark or evidence of causation.',
       window_index: snapshot.index,
       sampling_rate_hz: FS,
@@ -257,7 +258,7 @@
     let note = 'Recovered means the exact edge and lag passed the max-statistic test. dim_0\'s memory can make lagged correlation also report dim_1 → dim_0; whitened correlation filters that memory out. Lower the coupling to find where power runs out.';
     if (params.coupling === 0) {
       const size = evidence && evidence.calibration.size[0];
-      const measured = size ? ` The calibration study measured ${(size.circular_shift * 100).toFixed(1)}% on white noise.` : '';
+      const measured = size ? ` The earlier separated-shift calibration study measured ${(size.circular_shift * 100).toFixed(1)}% on white noise.` : '';
       note = `Every edge reported now is a false alarm, by either statistic. The test uses a nominal 5% threshold; the observed rate depends on the signal settings.${measured}`;
     } else if (params.coupling <= 0.2) {
       note = 'The link is weak, so some windows will miss it. Watch the Missed counts: this is where detection power runs out for both statistics.';
@@ -278,7 +279,7 @@
     const preset = Object.keys(PRESETS).find((name) => Object.keys(controls).every((key) => PRESETS[name][key] === params[key]));
     const row = study && preset && study.lab.find((r) => r.id === preset);
     if (!row) return '';
-    const head = `Over ${study.lab_trials} windows of this preset in ${study.study_id}`;
+    const head = `Historical separated shifts. Over ${study.lab_trials} windows of this preset in ${study.study_id}`;
     if (row.lagged.exact_count === undefined) {
       return `${head}, lagged correlation raised ${row.lagged.false_alarm_count} false alarms and whitened correlation ${row.whitened.false_alarm_count}.`;
     }

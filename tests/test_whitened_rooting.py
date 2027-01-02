@@ -17,16 +17,14 @@ def _edges(result):
     return [(e["source"], e["target"], e["lag"]) for e in result["significant_edges"]]
 
 
-def test_whitened_finds_the_memory_edge_that_lagged_correlation_misses():
-    # Seed 2 is the first seed on which lagged correlation misses this edge.
+@pytest.mark.parametrize("sampler, lagged_hit", [("legacy_separated", False), ("uniform", True)])
+def test_replay_and_current_decisions_on_memory_example(sampler, lagged_hit):
+    # This sample crossed the threshold when the offset distribution changed.
     data = simulate_directed_pair(512, 0.3, 2, 0.9, np.random.default_rng(2))
-
-    lagged = RootingAnalyzer().analyze(data, max_lag=4, n_surrogates=99, random_state=3)
-    whitened = RootingAnalyzer().analyze(
-        data, max_lag=4, n_surrogates=99, random_state=3, method=WHITENED
-    )
-
-    assert ("dim_0", "dim_1", 2) not in _edges(lagged)
+    analyzer = RootingAnalyzer(circular_sampler=sampler)
+    lagged = analyzer.analyze(data, max_lag=4, n_surrogates=99, random_state=3)
+    whitened = analyzer.analyze(data, max_lag=4, n_surrogates=99, random_state=3, method=WHITENED)
+    assert (("dim_0", "dim_1", 2) in _edges(lagged)) == lagged_hit
     assert _edges(whitened) == [("dim_0", "dim_1", 2)]
 
 
@@ -118,10 +116,13 @@ def test_short_record_raises_a_clear_error():
     rhythm = np.sin(0.5 * np.arange(40)) + 0.05 * rng.standard_normal(40)
     data = np.column_stack([walks, rhythm])
 
-    # Raw data has the 39 rows circular shifts need; whitening the rhythm costs at least 2.
+    # Only the old design requires 39 retained rows for these shifts.
+    RootingAnalyzer().analyze(data, max_lag=12, n_surrogates=9, method=WHITENED)
     RootingAnalyzer().analyze(data, max_lag=12, n_surrogates=9)
     with pytest.raises(ValueError, match="Whitening leaves") as error:
-        RootingAnalyzer().analyze(data, max_lag=12, n_surrogates=9, method=WHITENED)
+        RootingAnalyzer(circular_sampler="legacy_separated").analyze(
+            data, max_lag=12, n_surrogates=9, method=WHITENED
+        )
     assert "fewer lags" in str(error.value) and "whitening_max_order" in str(error.value)
 
 
@@ -262,7 +263,7 @@ def test_batched_whitened_statistics_match_a_direct_loop(surrogate_method):
     off_diagonal = ~np.eye(n_variables, dtype=bool)
     for _ in range(n_surrogates):
         if surrogate_method == "circular_shift":
-            offsets = RootingAnalyzer._circular_shift_offsets(rows, n_variables, max_lag + 1, rng)
+            offsets = rng.integers(rows, size=n_variables)
             draws = [None] * n_variables
         elif surrogate_method == "permutation":
             offsets = [None] * n_variables

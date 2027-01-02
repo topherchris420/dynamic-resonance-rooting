@@ -4,8 +4,8 @@
   else root.DRRCSV = factory(root.DRR);
 })(typeof self !== 'undefined' ? self : this, function (DRR) {
   'use strict';
-  const VERSION = 'browser-csv-1.0.1';
-  const ENGINE = 'f5dab225bcb10b189949d762de467c66adb3fd20';
+  const VERSION = 'browser-csv-1.1.0';
+  const ENGINE = '17aca3cb7d1e4c37aea8eadde4b9a85fedaceb0d';
   const LIMITS = Object.freeze({ bytes: 2 * 1024 * 1024, rows: 8192, columns: 32,
     channels: 8, field: 4096, window: 1024, lag: 128, surrogates: 999,
     work: 100000000, windows: 512, magnitude: 1e100, minRate: 1e-9, maxRate: 1e9 });
@@ -156,7 +156,7 @@
   }
   // The longest delay that can be searched with the test still on.
   function longestLag(samples, channels) {
-    return Math.min(LIMITS.lag, samples - 3, Math.floor(samples / channels) - 1,
+    return Math.min(LIMITS.lag, samples - 3,
       Math.floor(LIMITS.work / ((MIN_COPIES + 1) * perDraw(samples, channels))));
   }
   function validate(data, p) {
@@ -177,7 +177,6 @@
     integer(p.n_surrogates, 0, LIMITS.surrogates, 'Surrogate count');
     integer(p.random_state, 0, 0xffffffff, 'Seed');
     if (!Number.isFinite(p.alpha) || p.alpha <= 0 || p.alpha >= 1) fail('Alpha must be strictly between 0 and 1.');
-    if (p.n_surrogates && n < k * (p.max_lag + 1)) fail('Circular-shift assignment is impossible; reduce lag or channels.');
     // The engine standardizes each channel and evaluates every directed pair at each lag.
     let samples = (p.n_surrogates + 1) * n;
     if (p.timeline_step !== undefined) {
@@ -537,6 +536,7 @@
       n_surrogates: settings.n_surrogates, random_state: settings.random_state, alpha: settings.alpha,
       difference: settings.difference, spectral_method: 'fft', rooting_method: 'lagged_correlation',
       surrogate_method: 'circular_shift', correction: 'max_statistic' };
+    if (p.n_surrogates) p.circular_sampler = 'uniform';
     if (settings.timeline_step !== undefined) p.timeline_step = settings.timeline_step;
     const cols = readColumns(data, p);
     const channels = cols.map((a, i) => {
@@ -553,7 +553,7 @@
     const warnings = [
       'Statistical lead-lag relationships do not establish causation; correlation scores are absolute, not signed.',
       'Resonance depth is descriptive, not a significance test or calibrated probability.',
-      'Circular-shift null assumes stationarity; seams and nonstationarity can distort inference.',
+      'The circular-shift test requires independent rotation symmetry. Seams and trends can distort inference.',
       'Browser surrogate screening uses mulberry32 with replacement across configurations. Python uses NumPy default_rng and supports other nulls; p-values need not match. Neither is a TTS test.',
       'This browser adapter does not include Python fractional differencing, peak confidence, or experimental mathematical features. Numerical peak ties can differ.'
     ];
@@ -572,7 +572,7 @@
         edge_threshold: r.edge_threshold, candidate_edges: r.candidate_edges.map(edge), significant_edges: r.significant_edges.map(edge),
         alpha: p.alpha, n_surrogates: p.n_surrogates, inference_available: p.n_surrogates > 0,
         minimum_attainable_p_value: p.n_surrogates ? r.minimum_attainable_p_value : null,
-        null_assumption: 'Stationarity; circular shift preserves within-channel dependence except at the seam.',
+        null_assumption: 'The joint distribution must be invariant under independent circular shifts. Stationarity alone is insufficient.',
         surrogate_sampling: 'independent uniform admissible configurations; with replacement between draws', correction: 'max_statistic' } };
     if (p.timeline_step !== undefined) {
       warnings.push('Descriptive timeline only. No window-level significance tests. Overlapping windows reuse samples. The whole-record screen does not correct for searching across windows. Noise also has a maximum. Absolute scores can miss polarity reversals.');
